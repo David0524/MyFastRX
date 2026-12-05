@@ -11,6 +11,7 @@
   "dependencies": {
     "@paper-design/shaders-react": "^0.0.84",
     "@remotion/cli": "4.0.548",
+    "@remotion/fonts": "^4.0.548",
     "@remotion/google-fonts": "^4.0.548",
     "@remotion/tailwind-v4": "4.0.548",
     "class-variance-authority": "^0.7.1",

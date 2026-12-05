@@ -1,8 +1,20 @@
-# Video 8 plan: "Feels like an app" (Facebook; hybrid UGC + animation). Dec 5, 2026. Nothing generated yet.
+# Video 8 plan: "Feels like an app" (Facebook; hybrid UGC + animation). Dec 5, 2026.
 
 Client ask: part Higgsfield UGC, part animation. Pharma-ad human trust plus a modern, easy-signup company: "a SaaS feel with a
 human touch". Sources reviewed: myfastrx.com (home, /weight-loss/special/, checkout step 1), CLIENT_BRIEF_GLP1_2026-10.md,
 UGC_PLAYBOOK.md, HANDOVER.md, STORYBOARD_UGC.md, footage/gen/README.md (Videos 1-7), V8_10S_BRIEF.md.
+
+## Decisions (client, Dec 5, 2026)
+- **No Higgsfield generation for now.** Every UGC shot is a labelled blank slot in the Remotion cut until it's generated.
+- **Prices:** keep the current ones (Semaglutide $69 lead). They will change soon, so all price and claim text lives in one
+  file: `remotion/src/myfastrx/offer.ts` (a Tirzepatide twin is already there).
+- **Formats:** Facebook feed **4:5 leads**, 9:16 for Reels/Stories second; each laid out for its format.
+- **"Takes like a minute"** in her mouth: OK.
+- **Provider:** UI only (no AI clinician).
+- **Hook test:** my call: **A (her, "felt like using an APP") vs B (launch-film type, then her)**. B tests the pure-SaaS
+  opener against the human one, which is the real question of this ad. C (screen-first) is held back.
+- **3D (client, Dec 5):** shots 2-3 become a real 3D phone with the camera moving on all three axes, rendered in Blender.
+  See "3D phone shot" below.
 
 ## The idea in one line
 **The technology sits in front, and real people stand behind it.** The animation is the product (clean glass UI, a 4-step
@@ -50,9 +62,29 @@ Two hook variants for testing (the body is shared, so each costs one 5 s clip, ~
   "stays with" the person.
 - Cuts land on taps and checkmarks (sound: soft click + glass tick). Shots hold 2 s or more (house rule).
 
+## 3D phone shot (shots 2-3)
+- **Model:** a generic modern smartphone built in code (`remotion/blender/phone_shot.py`): rounded aluminium frame,
+  frosted back glass, a two-lens camera bump, punch-hole front camera, side buttons. Built ourselves on purpose: free
+  phone models are dated or unclearly licensed, and a copied iPhone would carry Apple's trade dress (the brief: no Apple
+  references).
+- **Screen:** the signup flow itself (`UGC8-phone-screen`, 780x1688, 150 frames), mapped onto the display as an image
+  sequence with a glass reflection over it. Sample data only.
+- **Camera:** on a rig at the phone's centre, keyframed on X, Y and Z (pitch, yaw, roll) plus a dolly: low and angled on
+  entry, square to the screen during the taps (frames ~45-115, so the UI reads), then rolling out the other side.
+- **Look:** Cycles, Poly Haven studio HDRI (CC0) + teal and blue rim lights in brand colours, light depth of field,
+  motion blur, transparent background. Remotion puts the brand backdrop and step labels behind and around it
+  (`Phone3D.tsx`; `UGC8-hookA-3d-*` is the cut with it).
+- **Cost:** free (CPU render). ~6 s a frame at half resolution here; full resolution ~4x that.
+
+## References
+- 3D device motion: Rotato's mockup video examples (the "Focus on floating" revolve), Screenhance's "same app, three
+  motion styles" (back -> side -> screen reveal with a hold on the app), VideoBolt's Neumo Launch (clean SaaS launch).
+- Assets: Poly Haven HDRIs (CC0). Alternatives if we ever want real-time 3D in Remotion: `@remotion/three`
+  (React Three Fiber) and Remotion's `template-three` phone mockup (MIT), with `useOffthreadVideoTexture` for the screen.
+
 ## Build
 - **Animation:** Remotion (`/remotion`), 1080x1920 and 1080x1350 versions laid out separately (not cropped). Glisse for the glass
-  cards, buttons and progress; snapcn `cursor-track` / `button-press` / `check-cycle` for taps and ticks. Screens use sample
+  cards, buttons and progress; coded touch indicators for taps (snapcn components load Google Fonts on import, so they stay out of this cut). Screens use sample
   data only, in the checkout's look (as Video 7's `tools/vid7-screens.py` did).
 - **Edit and finish:** the proven, client-approved chain. `tools/finish.py` (1.15x, end card at 1x),
   `tools/captions-social.py` (TikTok Sans word pills), `tools/music-upbeat.py` or `music-pop.py` (original bed), end card v3,
