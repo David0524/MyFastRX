@@ -8,3 +8,6 @@ out
 
 # Blender renders (rebuild with blender/phone_shot.py; see blender/README.md)
 public/3d/
+# UGC8: copies of repo assets and generated audio (sources: ads/ugc8, ads/glp1-glass)
+public/ugc8_audio_*.wav
+public/ugc8_doorstep.mp4

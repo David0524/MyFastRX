@@ -1,0 +1,20 @@
+// Colours: brand (navy, blue, teal) + the live checkout's UI system.
+export const C = {
+  navy: "#001D45",
+  blue: "#0071FE",
+  teal: "#14A3B8",
+  ui: "#3C83F6",
+  uiDark: "#2F6FDB",
+  uiTint: "#EEF4FF",
+  ink: "#0F1729",
+  ink2: "#475569",
+  muted: "#64748B",
+  faint: "#94A3B8",
+  border: "#E1E7EF",
+  field: "#F6F8FB",
+  green: "#16A34A",
+  amber: "#B45309",
+  amberBg: "#FEF3C7",
+  white: "#FFFFFF",
+  paper: "#F7F7F7",
+};

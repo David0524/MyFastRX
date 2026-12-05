@@ -1,0 +1,155 @@
+{
+  "_doc": "Shared by Remotion (UI textures, graphics) and Blender (ads/ugc8/blender). Layout in points on a 360 pt wide phone screen; y from the top of the screen. Timeline in frames of shot 2 (30 fps), frame 0 = the first frame of the shot (Blender frame 1).",
+  "screen": {
+    "w": 360,
+    "h": 765,
+    "radius": 48,
+    "statusBar": 44
+  },
+  "px_per_pt": 4.5,
+  "layout": {
+    "logo": {
+      "x": 120,
+      "y": 58,
+      "w": 120,
+      "h": 28
+    },
+    "tracker": {
+      "x": 16,
+      "y": 100,
+      "w": 328,
+      "h": 30
+    },
+    "title": {
+      "x": 16,
+      "y": 152,
+      "w": 328,
+      "h": 28
+    },
+    "state": {
+      "x": 16,
+      "y": 196,
+      "w": 328,
+      "h": 70
+    },
+    "name": {
+      "x": 16,
+      "y": 282,
+      "w": 328,
+      "h": 70
+    },
+    "email": {
+      "x": 16,
+      "y": 368,
+      "w": 328,
+      "h": 70
+    },
+    "button": {
+      "x": 16,
+      "y": 462,
+      "w": 328,
+      "h": 50
+    },
+    "plan": {
+      "x": 16,
+      "y": 196,
+      "w": 328,
+      "h": 214
+    },
+    "button2": {
+      "x": 16,
+      "y": 430,
+      "w": 328,
+      "h": 50
+    },
+    "fine": {
+      "x": 16,
+      "y": 496,
+      "w": 328,
+      "h": 16
+    }
+  },
+  "timeline": {
+    "frames": 195,
+    "typeState": [
+      8,
+      22
+    ],
+    "lift": {
+      "tracker": 32,
+      "state": 36,
+      "name": 40,
+      "button": 44,
+      "dur": 20
+    },
+    "typeName": [
+      56,
+      66
+    ],
+    "typeEmail": [
+      60,
+      78
+    ],
+    "tapButton": 84,
+    "progress": [
+      90,
+      102
+    ],
+    "land": {
+      "button": 96,
+      "name": 99,
+      "state": 102,
+      "tracker": 105,
+      "dur": 16
+    },
+    "toStep2": [
+      110,
+      124
+    ],
+    "planLift": [
+      124,
+      146
+    ],
+    "tapPlan": 150,
+    "sweep": [
+      138,
+      162
+    ],
+    "planLand": [
+      160,
+      178
+    ],
+    "toReview": [
+      174,
+      188
+    ]
+  },
+  "cards": {
+    "tracker": {
+      "pad": 10,
+      "radius": 14,
+      "thick": 1.6
+    },
+    "state": {
+      "pad": 12,
+      "radius": 16,
+      "thick": 1.6
+    },
+    "name": {
+      "pad": 12,
+      "radius": 16,
+      "thick": 1.6
+    },
+    "button": {
+      "pad": 0,
+      "radius": 10,
+      "thick": 2.4
+    },
+    "plan": {
+      "pad": 0,
+      "radius": 14,
+      "thick": 2.0
+    }
+  },
+  "_cards_doc": "pad/radius in pt; thick in mm (the slab's physical thickness in Blender)."
+}

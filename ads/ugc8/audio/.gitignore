@@ -1,0 +1,3 @@
+# regenerable stems (python3 sfx.py / music-upbeat.py); the mixes are kept
+music_*.wav
+sfx_*.wav
