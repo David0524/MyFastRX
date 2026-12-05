@@ -7,7 +7,7 @@ UGC_PLAYBOOK.md, HANDOVER.md, STORYBOARD_UGC.md, footage/gen/README.md (Videos 1
 ## Decisions (client, Dec 5, 2026)
 - **No Higgsfield generation for now.** Every UGC shot is a labelled blank slot in the Remotion cut until it's generated.
 - **Prices:** keep the current ones (Semaglutide $69 lead). They will change soon, so all price and claim text lives in one
-  file: `remotion/src/myfastrx/offer.ts` (a Tirzepatide twin is already there).
+  file: `remotion/src/ugc8/offer.ts`.
 - **Formats:** Facebook feed **4:5 leads**, 9:16 for Reels/Stories second; each laid out for its format.
 - **"Takes like a minute"** in her mouth: OK.
 - **Provider:** UI only (no AI clinician).
@@ -62,7 +62,7 @@ Two hook variants for testing (the body is shared, so each costs one 5 s clip, ~
   "stays with" the person.
 - Cuts land on taps and checkmarks (sound: soft click + glass tick). Shots hold 2 s or more (house rule).
 
-## 3D phone shot (shots 2-3)
+## 3D phone shot (shots 2-3): SUPERSEDED Dec 5 by the rebuild in `ads/ugc8/` (DIRECTION.md, README.md)
 - **Model:** a generic modern smartphone built in code (`remotion/blender/phone_shot.py`): rounded aluminium frame,
   frosted back glass, a two-lens camera bump, punch-hole front camera, side buttons. Built ourselves on purpose: free
   phone models are dated or unclearly licensed, and a copied iPhone would carry Apple's trade dress (the brief: no Apple
