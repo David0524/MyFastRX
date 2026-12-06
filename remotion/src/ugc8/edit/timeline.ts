@@ -34,7 +34,7 @@ export const shotAt = (hook: Hook, id: ShotId) => shotList(hook).find((s) => s.i
 export const geo = (fmt: Fmt) =>
   fmt === "4x5"
     ? { W: 1080, H: 1350, cx: 540, top: 92, capBottom: 1248, capBottomCards: 792, cardTop: 830, maxW: 920 }
-    : { W: 1080, H: 1920, cx: 510, top: 300, capBottom: 1236, capBottomCards: 868, cardTop: 900, maxW: 820 };
+    : { W: 1080, H: 1920, cx: 510, top: 300, capBottom: 1236, capBottomCards: 768, cardTop: 800, maxW: 820 };
 export type Geo = ReturnType<typeof geo>;
 
 // ---- words on screen (caption spelling). Each line: text, start/end in seconds from its shot's start.
