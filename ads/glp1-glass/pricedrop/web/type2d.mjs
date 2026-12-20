@@ -135,7 +135,7 @@ function drawWord(g, el, f, W, cam, camStill) {
       settled = q >= 1;
     }
   } else {
-    const an = oversize(f, el.f_in, el.f_land, 1.35); if (!an) return;
+    const an = oversize(f, el.f_in, el.f_land, el.f_in === 0 ? 1.2 : 1.35, 0, el.f_in === 0 ? 0 : 2); if (!an) return;   // frame 0 at full strength
     scaled(g, L.x, L.baseline - L.px * CAP / 2, an.s); a = an.a; settled = an.done;
   }
   txt(g, el.text, L.x, L.baseline, {px: L.px, wt: 900, color: W.ink, align: 'center', track: -0.01, alpha: a, id: el.id, role: 'headline',
@@ -181,9 +181,10 @@ function drawBenefit(g, el, f, W, cam, camStill) {
   } else if (el.act === 'strike') {
     const sm = oversize(f, el.f_in, el.f_in + 4, 1.18, 30); if (!sm) return;
     smallA = sm.a; smallS = sm.s;
-    const no = oversize(f, el.f_land - 4, el.f_land, 1.7);
+    // the words land and hold, THEN the strike is drawn across them (reads as struck out, not a typo), THEN NO stamps
+    const no = oversize(f, el.f_land - 3, el.f_land, 1.7);
     bigA = no ? no.a : 0; bigS = no ? no.s : 1;
-    strike = clamp((f - (el.f_land - 4)) / 4); strikeA = 1;   // client: the strike stays to the end of the beat
+    strike = clamp((f - (el.f_land - 8)) / 5); strikeA = 1;   // client: the strike stays to the end of the beat
   } else {   // slide
     const p1 = clamp((f - el.f_in) / (el.f_land - el.f_in)), p2 = clamp((f - el.f_in - 3) / (el.f_land - el.f_in));
     if (f < el.f_in) return;
