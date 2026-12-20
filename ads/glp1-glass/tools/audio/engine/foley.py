@@ -134,3 +134,15 @@ def v1_check_tap(variant=0):
     a, on, pk = clip(os.path.join(OWL, 'Impacts', 'tap.wav'), length_ms=180, fade_out_ms=80, hpf=300, lpf=5500,
                      rate=[1.0, 1.03, 0.97][variant % 3])
     return a, on
+
+def v1_phone_tap():
+    """Fingertip on a phone screen (option (a) agreed: Owlish recorded tap, high-passed lighter/glassier)."""
+    a, on, pk = clip(os.path.join(OWL, 'Impacts', 'tap.wav'), length_ms=140, fade_out_ms=70, hpf=1400, lpf=9000)
+    return a, on
+
+def v1_air_swell(length_s=0.75):
+    """A very soft air swell for the camera dive: a slow real page-flip breath (StarNinjas book_flip.10), band-limited,
+    faded in, sync = its energy peak."""
+    a, on, pk = clip(os.path.join(FLIP, 'book_flip.10.ogg'), length_ms=length_s * 1000 + 300, fade_in_ms=int(length_s * 600),
+                     fade_out_ms=250, hpf=500, lpf=6000)
+    return a, pk
