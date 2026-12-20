@@ -478,7 +478,7 @@ MUSIC = [   # sync points for the music session; every one tolerates +-0.3 s
     dict(f=45, kind='accent', label='Accent: $58 lands, VO "dropped" (f%d)' % _w('dropped')),
     dict(f=EV['whip'] - 15, kind='fill', label='Drum fill into the whip'),
     dict(f=EV['tirz'], kind='accent', label='Stab: $79 lands'),
-    dict(f=EV['sweep_tirz'] + 18, kind='accent', label='Accent under "seventy-nine" (VO f%d)' % _w('$79')),
+    dict(f=round(round(_w('$79') / 7.5) * 7.5), kind='accent', label='Accent under "seventy-nine" (VO f%d), nearest 8th' % _w('$79')),
     dict(f=EV['b1'], kind='accent', label='Stab: SAME PRICE (VO "Same" f%d)' % _w('Same')),
     dict(f=EV['b2'], kind='accent', label='Stab: NO stamps (VO "No" f%d)' % _w('No')),
     dict(f=EV['b3'], kind='accent', label='Stab + 1/8 delay throw: DELIVERED (VO f%d)' % _w('Delivered')),

@@ -60,10 +60,10 @@
     "grid": "4.1"
    },
    {
-    "f": 229,
+    "f": 232,
     "kind": "accent",
-    "label": "Accent under \"seventy-nine\" (VO f229)",
-    "grid": "4.4+4f"
+    "label": "Accent under \"seventy-nine\" (VO f229), nearest 8th",
+    "grid": "4.4+7f"
    },
    {
     "f": 285,
