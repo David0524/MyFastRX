@@ -1,7 +1,7 @@
 // Frame assembly for the Video 2 animatic. One output frame = the average of K sub-frames spread over a 180-degree
 // shutter (motion blur) with Halton sub-pixel jitter (anti-aliasing), each sub-frame = 3D plate + type at that instant.
 // Never interpolates across a cut. Deterministic: no clocks, no Math.random, everything is a function of the frame.
-import * as S3 from './scene3d.mjs';
+import * as S3 from './plates2d.mjs';   // Cycles sprites only (the three.js vials are retired)
 import * as T2 from './type2d.mjs';
 
 let TL, R, F, gl3, comp, cg, out, og, acc, overlay = false, logo;
@@ -31,7 +31,7 @@ function motionPx(f) {
     const fast = ['gravity', 'slideR'].includes(el.anim_in) ? 600 : el.anim_in === 'strike' ? 120 : 100;
     if (el.f_in != null && el.f_land != null && f >= el.f_in - 1 && f <= el.f_land + 1) m = Math.max(m, fast);
     if (el.f_out != null && f >= el.f_out - 1 && f <= el.f_gone) m = Math.max(m, 600);
-    if (el.kind === 'endcard' && f >= 359 && f <= 424) m = Math.max(m, 60);
+    if (el.kind === 'endcard' && f >= el.f_in - 1 && f <= el.stagger.logo[1] + 4) m = Math.max(m, 60);
   }
   return m;
 }
@@ -108,7 +108,7 @@ export function renderFrame(fi, opts = {}) {
   if (opts.meta !== false) {      // exact-time pass (no jitter, no blur) for QA measurements
     const L = layer(fi, 0, 0, true);
     contrast(L.meta, L.bg);
-    lastMeta = {f: fi, spp, cam: L.cam, items: L.meta, vials: ['sema', 'tirz'].map(id => ({id, ...S3.vialScreen(id, fi)}))};
+    lastMeta = {f: fi, spp, cam: L.cam, items: L.meta, missing_plates: S3.missingPlates(), vials: ['sema', 'tirz'].map(id => ({id, ...S3.vialScreen(id, fi)}))};
   }
   if (overlay) drawOverlay(og, fi);
   return spp;

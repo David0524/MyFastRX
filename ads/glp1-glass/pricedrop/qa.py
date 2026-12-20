@@ -141,9 +141,11 @@ for s in texts:
     if 'fda-approved' in low or 'fda approved' in low: hits.append(('FDA-approved outside the disclaimer', s))
 check('banned copy absent (on-screen + VO + labels)', not hits, f'{hits}' if hits else f'{len(texts)} strings scanned')
 fpb = TL['music']['frames_per_beat']
-off = [s['id'] for s in TL['sfx'] if s['kind'] in ('impact', 'pop', 'glass', 'sting') and min(s['f'] % fpb, fpb - s['f'] % fpb) > 0
+off = [s['id'] for s in TL['sfx'] if s['kind'] in ('impact', 'stamp') and min(s['f'] % fpb, fpb - s['f'] % fpb) > 0
        and abs((s['f'] % fpb) - fpb / 2) > 0.5]
-check('hits on the 120 BPM grid (beat or 8th)', not off, f'off-grid: {off}' if off else f'{sum(s["kind"] in ("impact","pop","glass","sting") for s in TL["sfx"])} hits checked')
+check('hits on the 120 BPM grid (beat or 8th)', not off, f'off-grid: {off}' if off else f'{sum(s["kind"] in ("impact","stamp") for s in TL["sfx"])} hits checked')
+bad_sfx = [s['id'] for s in TL['sfx'] if s['kind'] not in Q.get('allowed_sfx', [s['kind']])]
+check('no chimes / bells / tonal SFX (client)', not bad_sfx, f'not allowed: {bad_sfx}' if bad_sfx else f'kinds used: {sorted({s["kind"] for s in TL["sfx"]})}')
 dp = os.path.join(D, 'determinism.json')
 if os.path.exists(dp):
     dj = json.load(open(dp)); check('determinism (same frame twice -> identical hash)', dj['ok'], json.dumps(dj['hashes']))

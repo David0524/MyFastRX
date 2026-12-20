@@ -177,7 +177,7 @@ function drawBenefit(g, el, f, W, cam, camStill) {
     smallA = sm.a; smallS = sm.s;
     const no = oversize(f, el.f_land - 4, el.f_land, 1.7);
     bigA = no ? no.a : 0; bigS = no ? no.s : 1;
-    strike = clamp((f - (el.f_land - 4)) / 4); strikeA = 1 - clamp((f - (el.f_land + 8)) / 6);
+    strike = clamp((f - (el.f_land - 4)) / 4); strikeA = 1;   // client: the strike stays to the end of the beat
   } else {   // slide
     const p1 = clamp((f - el.f_in) / (el.f_land - el.f_in)), p2 = clamp((f - el.f_in - 3) / (el.f_land - el.f_in));
     if (f < el.f_in) return;
