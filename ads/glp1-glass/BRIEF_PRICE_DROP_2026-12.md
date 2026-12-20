@@ -38,3 +38,8 @@ Two 15-20 s ads, each in 9:16, 4:5 and 1:1 (6 MP4s). Pricing is the hero; price 
 - **Vials render in Blender Cycles** (three.js for previz); see `../research/02_3d_vials.md`.
 - **Higgsfield models:** stills via Nano Banana 3 vs GPT Image 2.6 bake-off; talking head via Seedance 2.6 (1080p) vs
   Higgsfield Intone, driven by a pre-recorded exact-script voice track; Sync Lipsync 3 for word fixes.
+- **Video 2 has no on-camera person** (client, Dec 20: "go with your recommendations"): VO + type + 3D vials only, as
+  briefed, so the two ads stay distinct (person-led vs product-and-price).
+- **Higgsfield access:** via the official CLI (`@higgsfield/cli` 1.2.2, signed in, workspace selected). Seedance 2.6 isn't
+  offered to this account by the CLI: use **Seedance 2.5** (480p drafts at 3 cr/s, finalize the chosen take at 1080p,
+  16 cr/s). Nano Banana 3 = 0.75 cr, GPT Image 2.6 high 2k = 2 cr. Plan shows "standby": jobs may be refused.
