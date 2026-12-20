@@ -124,7 +124,7 @@ def main():
     g_bed = json.load(open(os.path.join(OUT, name + '_bed_meta.json')))['master_gain_db']
     vo = load_vo(a.vo, a.vo_offset)
     s2 = V2A.build(sync=S, name=name + '_ducked'); s2.sfx = sfx; s2.parts += extras(S, V2A.G, S['end']); s2.duck_key = vo
-    s2.duck = {'depth_db': 4, 'mid_extra_db': 3, 'thresh_db': -42, 'knee_db': 10, 'attack_ms': 25, 'release_ms': 250}
+    s2.duck = {'depth_db': 4, 'mid_extra_db': 3, 'thresh_db': -42, 'knee_db': 10, 'attack_ms': 50, 'release_ms': 400, 'hold_ms': 160, 'lookahead_ms': 50}
     s2.master['fixed_gain_db'] = g_bed + a.music_under_db
     ducked, _, _, _ = render_song(s2, OUT)
     n = int(S['end'] * SR)
