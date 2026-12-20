@@ -95,7 +95,10 @@ function draw(t){
   // disclaimer, always
   let dk=0; if(IN && DD && t>=IN.t0){ const i=Math.round((t-IN.t0)*TL.fps); dk=DD[Math.min(DD.length-1,Math.max(0,i))]||0; }
   const dcol=`rgba(${Math.round(255+(51-255)*dk)},${Math.round(255+(71-255)*dk)},${Math.round(255+(96-255)*dk)},${.86+.1*dk})`, dsh=`0 1px 2px rgba(0,0,0,${.55*(1-dk)})`;
-  h+=`<div class="disc" style="bottom:${L.h-L.discB}px"><div style="color:${dcol};text-shadow:${dsh};font-size:${L.discFs}px;line-height:1.28;max-width:${L.discW}px">${TL.disclaimer}</div></div>`;
+  // during the dive the phone's screen (the end card itself) carries the disclaimer at legible size (>= 22 px from
+  // ~0.36 s before the cut), so this copy hands off to it rather than sitting over the page
+  const dOp=IN?1-ease((t-(IN.t1-0.36))/0.30):1;
+  h+=`<div class="disc" style="bottom:${L.h-L.discB}px;opacity:${dOp}"><div style="color:${dcol};text-shadow:${dsh};font-size:${L.discFs}px;line-height:1.28;max-width:${L.discW}px">${TL.disclaimer}</div></div>`;
   ov.innerHTML=h; place();
 }
 // card + vial as one centred pair: measure the card's layout width (transforms excluded), then shift both
