@@ -23,7 +23,7 @@ RIG = dict(light='light', dark='navy', end='light')
 VIAL_MM = V.VIAL_H              # 51 mm incl. the flip-off button: the sprite's "on-screen height" maps to this
 FRAME_MARGIN = 1.18             # frame height = vial height x this (room for highlights, refraction, blur)
 WIDTH_MM = 36.0                 # sprite width in mm (vial 24 mm + crown/rim highlights + margin)
-ELEV = dict(hero=5.0, pair=8.0, card=8.0)   # camera elevation: a little above so the meniscus line reads (lookdev)
+ELEV = dict(hero=7.0, pair=7.0, card=9.0)   # lookdev iteration 2: heroes/pairs 7 deg, cut-outs 9 deg (the liquid surface reads)
 
 def job_kind(j): return 'card' if j.get('card') else ('pair' if j['id'].endswith('_pair') else 'hero')
 
@@ -32,7 +32,8 @@ def build(j, fill, sweep_p=None):
     root, _ = V.build_vial(DRUG[j['vial']], loc=(0, 0, 0), rot_deg=j['rot'][0], name=j['id'], fill=fill)
     (V.rig_light if RIG[j['world']] == 'light' else V.rig_navy)()
     fh = VIAL_MM * FRAME_MARGIN
-    V.frame_cam(target_z_mm=VIAL_MM / 2, frame_h_mm=fh, elev_deg=ELEV[job_kind(j)], lens=100.0, fstop=16.0)
+    cam = V.frame_cam(target_z_mm=VIAL_MM / 2, frame_h_mm=fh, elev_deg=ELEV[job_kind(j)], lens=100.0, fstop=16.0)   # on the rig axis
+    V.liquid_lights(cam, fill, RIG[j['world']], [(DRUG[j['vial']], (0, 0), j['rot'][0])])   # lookdev meniscus kicker + cap light
     if sweep_p is not None:   # the travelling light: a tall thin emissive strip crossing in front, left -> right (smoothstep).
         # Glossy/transmission-only (diffuse visibility off), so it draws one moving highlight down the glass, cap and
         # crimp without washing the paper label.
@@ -58,14 +59,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--jobs', default=None); ap.add_argument('--only', default=None, help='comma list of render names (e.g. still)')
     ap.add_argument("--samples", type=int, default=128); ap.add_argument('--force', action='store_true'); ap.add_argument('--list', action='store_true')
+    # GitHub Actions fan-out (.github/workflows/v2-render.yml): --shard I/N keeps every N-th (job, render) pair of the
+    # flattened list, starting at I; --out-root writes <out-root>/<job>/ instead of pricedrop/plates/<job>/
+    ap.add_argument('--shard', default=None); ap.add_argument('--out-root', default=None)
     a = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
     jobs = [j for j in TL['plates'] if not a.jobs or j['id'] in a.jobs.split(',')]
     if a.list:
         for j in jobs: print(j['id'], len(j['renders']), 'renders, home', j['home'])
         return
     for j in jobs:
-        out = os.path.join(PD, 'plates', j['id']); os.makedirs(out, exist_ok=True)
+        out = os.path.join(a.out_root or os.path.join(PD, 'plates'), j['id']); os.makedirs(out, exist_ok=True)
         names = [n for n in j['renders'] if not a.only or n in a.only.split(',')]
+        if a.shard:
+            si, sn = map(int, a.shard.split('/')); flat = [(jj['id'], n) for jj in jobs for n in jj['renders']]
+            mine = {k for i, k in enumerate(flat) if i % sn == si}; names = [n for n in names if (j['id'], n) in mine]
+            if not names: continue
         todo = [n for n in names if a.force or not os.path.exists(os.path.join(out, n + '.png'))]
         built_key, root, rx, ry = None, None, 0, 0
         spp = a.samples      # 128 for everything visible (lookdev: hero quality; 64 can boil on glass in motion)
