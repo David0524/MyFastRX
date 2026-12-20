@@ -194,7 +194,7 @@ def mat_liquid():
     p = principled(nt, **{'Base Color': (1, 1, 1, 1), 'Roughness': 0.0, 'IOR': 1.336, 'Transmission Weight': 1.0})
     link(nt, p.outputs['BSDF'], out.inputs['Surface'])
     va = nt.nodes.new('ShaderNodeVolumeAbsorption')
-    va.inputs['Color'].default_value = (0.86, 0.95, 1.0, 1); va.inputs['Density'].default_value = 22.0
+    va.inputs['Color'].default_value = (0.84, 0.94, 1.0, 1); va.inputs['Density'].default_value = 40.0   # faint cool tint: liquid vs empty glass
     link(nt, va.outputs[0], out.inputs['Volume'])
     return m
 
@@ -233,13 +233,18 @@ def mat_alu():
 def mat_button(col):
     """Matte polypropylene flip-off button (a glossy cap is one of the main CG tells)."""
     m, nt, out = new_mat('pp_button')
-    p = principled(nt, **{'Base Color': srgb(col), 'Roughness': 0.48, 'Specular IOR Level': 0.42,
-                          'Subsurface Weight': 0.12, 'Subsurface Scale': 0.0008})
+    p = principled(nt, **{'Base Color': srgb(col), 'Roughness': 0.5, 'Specular IOR Level': 0.45,
+                          'Subsurface Weight': 0.12, 'Subsurface Scale': 0.0008,
+                          'Coat Weight': 0.12, 'Coat Roughness': 0.32})
     tc = nt.nodes.new('ShaderNodeTexCoord')
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3000.0
     link(nt, tc.outputs['Object'], nz.inputs['Vector'])
-    b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = 0.08; b.inputs['Distance'].default_value = 0.00001
-    link(nt, nz.outputs['Fac'], b.inputs['Height']); link(nt, b.outputs['Normal'], p.inputs['Normal'])
+    st = nt.nodes.new('ShaderNodeTexVoronoi'); st.inputs['Scale'].default_value = 9000.0     # moulded matte stipple
+    link(nt, tc.outputs['Object'], st.inputs['Vector'])
+    h = math_node(nt, 'ADD', math_node(nt, 'MULTIPLY', nz.outputs['Fac'], 0.5), st.outputs['Distance'])
+    link(nt, math_node(nt, 'ADD', 0.44, math_node(nt, 'MULTIPLY', nz.outputs['Fac'], 0.12)), p.inputs['Roughness'])
+    b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = 0.22; b.inputs['Distance'].default_value = 0.000008
+    link(nt, h, b.inputs['Height']); link(nt, b.outputs['Normal'], p.inputs['Normal'])
     link(nt, p.outputs['BSDF'], out.inputs['Surface'])
     return m
 
@@ -266,7 +271,6 @@ def mat_label(drug, back=False):
     link(nt, alb.outputs['Color'], p.inputs['Base Color'])
     # paper 0.52, ink/varnish 0.36
     r = math_node(nt, 'ADD', 0.52, math_node(nt, 'MULTIPLY', ink.outputs['Color'], -0.16))
-    link(nt, r, p.inputs['Roughness'])
     # paper fibre: anisotropic noise along the web direction + fine grain
     f1 = nt.nodes.new('ShaderNodeTexNoise'); f1.inputs['Scale'].default_value = 1.0; f1.inputs['Detail'].default_value = 6
     fm = nt.nodes.new('ShaderNodeMapping'); fm.inputs['Scale'].default_value = (900.0, 260.0, 1.0)
@@ -274,13 +278,14 @@ def mat_label(drug, back=False):
     f2 = nt.nodes.new('ShaderNodeTexNoise'); f2.inputs['Scale'].default_value = 2400.0
     link(nt, tc.outputs['UV'], f2.inputs['Vector'])
     h = math_node(nt, 'ADD', f1.outputs['Fac'], math_node(nt, 'MULTIPLY', f2.outputs['Fac'], 0.5))
-    b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = 0.18; b.inputs['Distance'].default_value = 0.000006
+    link(nt, math_node(nt, 'ADD', r, math_node(nt, 'MULTIPLY', math_node(nt, 'SUBTRACT', f1.outputs['Fac'], 0.5), 0.14)), p.inputs['Roughness'])
+    b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = 0.3; b.inputs['Distance'].default_value = 0.000008
     link(nt, h, b.inputs['Height']); link(nt, b.outputs['Normal'], p.inputs['Normal'])
     link(nt, p.outputs['BSDF'], out.inputs['Surface'])
     return m
 
 # ------------------------------------------------------------------------------------------------ vial parts
-LABEL_W, LABEL_H, LABEL_Z0 = 62.0, 20.5, 4.0
+LABEL_W, LABEL_H, LABEL_Z0 = 62.0, 20.5, 2.6     # label 2.6-23.1 mm: ~3 mm of liquid + meniscus show above it
 FILL_Z = 26.3                     # default fill line (mm above the base): just above the label top (24.5)
 FILL_Z_MIN, FILL_Z_MAX = 1.45, 29.4   # inner bottom centre .. start of the inner shoulder
 
@@ -289,7 +294,7 @@ def fill_to_z(fill):
     if fill is None: return FILL_Z
     return fill if fill > 1 else FILL_Z_MIN + fill * (FILL_Z_MAX - FILL_Z_MIN - 1.0)
 
-def make_label(name, drug, r_in=12.035, thick=0.085, seg_u=640):
+def make_label(name, drug, r_in=12.035, thick=0.11, seg_u=640):
     """Wrap-around label as a thin solid: outer printed face, inner (glued) face, edges. The front centre of the
     artwork faces -Y. The two free ends lift off the glass by up to 0.16 mm (real labels do, at the seam)."""
     span = LABEL_W / (r_in + thick)            # radians
@@ -398,8 +403,8 @@ def seal_rfun(r, z, th):
     return r
 
 def button_profile():
-    P = [(0.0, 50.75)]
-    P += [(8.0, 50.78), (8.15, 50.72), (8.35, 50.72), (8.5, 50.8)]      # faint concentric moulding ring
+    P = [(0.0, 50.60), (6.9, 50.60), (7.05, 50.64), (7.2, 50.74), (7.35, 50.79)]   # recessed centre disc (0.2 mm)
+    P += [(8.0, 50.8), (8.15, 50.72), (8.35, 50.72), (8.5, 50.8)]                  # concentric moulding ring
     P += [(9.95, 50.8)]
     P += arc(9.95, 50.3, 0.5, math.pi / 2, 0, 8)[1:]
     P += [(10.45, 48.35)]
@@ -413,6 +418,12 @@ def button_rfun(r, z, th):
     if r > 9.5 and z > 48.9 and abs(d) < 0.07:
         return r - 0.45 * (1 - (abs(d) / 0.07) ** 2)
     return r
+
+def receivers(name):
+    c = bpy.data.collections.get(name)
+    if c is None:
+        c = bpy.data.collections.new(name)
+    return c
 
 def fill_receivers():
     c = bpy.data.collections.get('fill_receivers')
@@ -444,6 +455,8 @@ def build_vial(drug, loc=(0, 0, 0), rot_deg=0.0, name=None, fill=None):
     rc = fill_receivers()
     for o in (lb, bt, se):
         rc.objects.link(o)
+    receivers('liquid_receivers').objects.link(lq)
+    receivers('cap_receivers').objects.link(bt)
     for o in (g, lq):
         o.visible_shadow = True
     root.location = Vector(loc)
@@ -480,7 +493,12 @@ def sweep(color, rough=0.85, floor_rough=0.32, name='sweep'):
     mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'
     mix.inputs['Factor'].default_value = 0.05; mix.inputs['A'].default_value = color
     link(nt, nzt.outputs['Color'], mix.inputs['B'])
-    link(nt, mix.outputs['Result'], p.inputs['Base Color'])
+    # contact darkening: short-range AO (4 mm) so the vial sits on the sweep instead of floating
+    ao = nt.nodes.new('ShaderNodeAmbientOcclusion'); ao.samples = 16; ao.inputs['Distance'].default_value = 0.004
+    aom = nt.nodes.new('ShaderNodeMix'); aom.data_type = 'RGBA'; aom.blend_type = 'MULTIPLY'
+    link(nt, math_node(nt, 'SUBTRACT', 1.0, ao.outputs['AO']), aom.inputs['Factor'])
+    link(nt, mix.outputs['Result'], aom.inputs['A']); aom.inputs['B'].default_value = (0.25, 0.26, 0.28, 1)
+    link(nt, aom.outputs['Result'], p.inputs['Base Color'])
     # satin floor (soft, faint reflection of the vial), matte cove/wall
     sep = nt.nodes.new('ShaderNodeSeparateXYZ'); link(nt, tc.outputs['Object'], sep.inputs[0])
     t = math_node(nt, 'DIVIDE', sep.outputs['Z'], 0.03, clamp=True)
@@ -506,11 +524,11 @@ def area(name, size, loc, target, power, color=(1, 1, 1), shape='RECTANGLE', spr
     ob.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
     ob.visible_camera = cam
     if linked:
-        ob.light_linking.receiver_collection = fill_receivers()
+        ob.light_linking.receiver_collection = fill_receivers() if linked is True else receivers(linked)
     return ob
 
 def card(name, size, loc, target, color=(0, 0, 0, 1), emission=0.0, cam=False):
-    if os.environ.get('VIAL_NOFLAGS'): return None
+    if os.environ.get('VIAL_NOFLAGS') and emission == 0: return None
     """Flag (black) or bounce card (white). Invisible to the camera, visible to reflections/refraction."""
     me = bpy.data.meshes.new(name)
     w, h = size
@@ -609,24 +627,24 @@ def frame_cam(target_z_mm, frame_h_mm, elev_deg=3.0, azim_deg=0.0, lens=100.0, f
 
 SHOTS = {
     # name: vials [(drug, (x,y) mm, rot deg)], rig, camera kwargs
-    'sema_light':  dict(vials=[('semaglutide', (0, 0), 0)], rig='light', cam=dict(target_z_mm=26, frame_h_mm=100, elev_deg=2)),
-    'tirz_navy':   dict(vials=[('tirzepatide', (0, 0), 0)], rig='navy', cam=dict(target_z_mm=26, frame_h_mm=100, elev_deg=2)),
+    'sema_light':  dict(vials=[('semaglutide', (0, 0), 0)], rig='light', cam=dict(target_z_mm=25, frame_h_mm=100, elev_deg=7)),
+    'tirz_navy':   dict(vials=[('tirzepatide', (0, 0), 0)], rig='navy', cam=dict(target_z_mm=25, frame_h_mm=100, elev_deg=7)),
     'pair_light':  dict(vials=[('semaglutide', (-15.5, -4), 8), ('tirzepatide', (15.5, 4), -8)], rig='light',
-                        cam=dict(target_z_mm=26, frame_h_mm=134, elev_deg=3)),
+                        cam=dict(target_z_mm=25, frame_h_mm=134, elev_deg=7)),
     'pair_navy':   dict(vials=[('semaglutide', (-15.5, -4), 8), ('tirzepatide', (15.5, 4), -8)], rig='navy',
-                        cam=dict(target_z_mm=26, frame_h_mm=134, elev_deg=3)),
+                        cam=dict(target_z_mm=25, frame_h_mm=134, elev_deg=7)),
     'macro_light': dict(vials=[('semaglutide', (0, 0), 12)], rig='light',
-                        cam=dict(target_z_mm=35.5, frame_h_mm=44, elev_deg=9, azim_deg=-14, fstop=11, focus_y_mm=-8.0)),
+                        cam=dict(target_z_mm=36.5, frame_h_mm=44, elev_deg=16, azim_deg=-14, fstop=11, focus_y_mm=-6.0)),
     'macro_navy':  dict(vials=[('tirzepatide', (0, 0), 12)], rig='navy',
-                        cam=dict(target_z_mm=35.5, frame_h_mm=44, elev_deg=9, azim_deg=-14, fstop=11, focus_y_mm=-8.0)),
-    'sema_navy':   dict(vials=[('semaglutide', (0, 0), 0)], rig='navy', cam=dict(target_z_mm=26, frame_h_mm=100, elev_deg=2)),
-    'tirz_light':  dict(vials=[('tirzepatide', (0, 0), 0)], rig='light', cam=dict(target_z_mm=26, frame_h_mm=100, elev_deg=2)),
+                        cam=dict(target_z_mm=36.5, frame_h_mm=44, elev_deg=16, azim_deg=-14, fstop=11, focus_y_mm=-6.0)),
+    'sema_navy':   dict(vials=[('semaglutide', (0, 0), 0)], rig='navy', cam=dict(target_z_mm=25, frame_h_mm=100, elev_deg=7)),
+    'tirz_light':  dict(vials=[('tirzepatide', (0, 0), 0)], rig='light', cam=dict(target_z_mm=25, frame_h_mm=100, elev_deg=7)),
     # end-card cut-outs: front 3/4, raised camera so the meniscus reads as an ellipse; use with --transparent
-    'sema_alpha':  dict(vials=[('semaglutide', (0, 0), -14)], rig='light', res=(1125, 1800),
-                        cam=dict(target_z_mm=25.5, frame_h_mm=76, elev_deg=9, azim_deg=-22)),
-    'tirz_alpha':  dict(vials=[('tirzepatide', (0, 0), -14)], rig='light', res=(1125, 1800),
-                        cam=dict(target_z_mm=25.5, frame_h_mm=76, elev_deg=9, azim_deg=-22)),
-    'turntable':   dict(vials=[('semaglutide', (0, 0), 0)], rig='light', cam=dict(target_z_mm=26, frame_h_mm=100, elev_deg=2), spin=True),
+    'sema_alpha':  dict(vials=[('semaglutide', (0, 0), 8)], rig='light', res=(1125, 1800),
+                        cam=dict(target_z_mm=25.5, frame_h_mm=76, elev_deg=9)),   # camera on the rig axis (flags stay at the edges); vial turned 8 deg
+    'tirz_alpha':  dict(vials=[('tirzepatide', (0, 0), 8)], rig='light', res=(1125, 1800),
+                        cam=dict(target_z_mm=25.5, frame_h_mm=76, elev_deg=9)),   # camera on the rig axis (flags stay at the edges); vial turned 8 deg
+    'turntable':   dict(vials=[('semaglutide', (0, 0), 0)], rig='light', cam=dict(target_z_mm=25, frame_h_mm=100, elev_deg=7), spin=True),
 }
 
 def render_settings(samples, scale, exposure=0.0, threshold=0.01):
@@ -710,7 +728,7 @@ def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     _MATS.clear()
 
-def build_shot(name, fill=None, rig=None):
+def build_shot(name, fill=None, rig=None):  # noqa: builds vials, set, camera, liquid/cap lights
     S = SHOTS[name]
     reset()
     roots = []
@@ -718,8 +736,36 @@ def build_shot(name, fill=None, rig=None):
         r, _ = build_vial(drug, loc=(x * MM, y * MM, 0), rot_deg=rot, name=f'{drug}_{len(roots)}', fill=fill)
         roots.append(r)
     (rig_light if (rig or S['rig']) == 'light' else rig_navy)()
-    frame_cam(**S['cam'])
+    cam = frame_cam(**S['cam'])
+    liquid_lights(cam, fill, rig or S['rig'], S['vials'])
     return S, roots
+
+def liquid_lights(cam, fill, rig, vials):
+    """Make the fill line unmistakable: a thin horizontal kicker behind the vial(s), placed where the near-flat liquid
+    surface mirrors it into the lens (behind by d, raised by d*tan(camera elevation)), light-linked to the liquid only so
+    it draws a bright meniscus line without adding a highlight to the glass or the set. A broad soft light linked to the
+    flip-off buttons gives the caps a gentle highlight across the top."""
+    zf = fill_to_z(fill) * MM
+    fwd = (Vector((0, 0, 0.025)) - cam.location); fwd.z = 0; fwd.normalize()
+    elev = math.atan2(cam.location.z - zf, (cam.location.xy - Vector((0, 0))).length)
+    d = 0.10
+    xs = [x * MM for _, (x, y), _ in vials]
+    cx = sum(xs) / len(xs)
+    p = Vector((cx, 0, 0)) + fwd * d
+    p.z = zf + 0.6 * MM + d * math.tan(elev)
+    # an emissive strip, not a lamp: the path is liquid reflection -> glass -> strip, and light linking would credit
+    # it to the glass. Seen only by glossy/transmission rays; the cap hides it on the direct line of sight.
+    k = float(os.environ.get('VIAL_KICK', 2.5 if rig == 'light' else 5.0))
+    kc = card('meniscus_kicker', (0.30, 0.016), tuple(p), (cx, 0, zf), color=(1, 1, 1, 1), emission=k)
+    if kc is not None:
+        kc.visible_diffuse = False; kc.visible_volume_scatter = False
+        # emit only for rays that came through glass (transmission depth >= 2): the floor/sweep never see it
+        nt = kc.data.materials[0].node_tree
+        em = [n for n in nt.nodes if n.type == 'EMISSION'][0]
+        lp = nt.nodes.new('ShaderNodeLightPath')
+        gate = math_node(nt, 'GREATER_THAN', lp.outputs['Transmission Depth'], 1.5)
+        link(nt, math_node(nt, 'MULTIPLY', gate, k), em.inputs['Strength'])
+    area('cap_soft', (0.14, 0.10), (-0.04, -0.09, 0.16), (cx, 0, 0.051), 2.2 if rig == 'light' else 1.6, linked='cap_receivers')
 
 def main():
     argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]

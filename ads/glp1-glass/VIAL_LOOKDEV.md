@@ -9,7 +9,7 @@ panels, the label's cut ends and the back window (glued label side with faint mi
 Note: it was rendered before the liquid tint was added.
 
 **End-card cut-outs** (orchestrator request): `previews/vial_lookdev/alpha/vial_sema_alpha.png`,
-`vial_tirz_alpha.png` (1125×1800, 16-bit RGBA, straight alpha, vial ≈1270 px tall, front view from 22° left and 9° up,
+`vial_tirz_alpha.png` (1125×1800, 16-bit RGBA, straight alpha, vial ≈1270 px tall, front view, camera 9° up, vial turned 8°,
 light set, 128 spp) and `shadow_sema.png` / `shadow_tirz.png` (same framing, shadow-only RGBA, cool near-black RGB,
 alpha = shadow density). Composite order on the card: card → shadow (alpha-over) → vial. The glass refracts the
 pale light-set sweep, so it sits naturally on #F7F7F7 → #E6EDF7. Regenerate:
@@ -106,6 +106,19 @@ product. Text is brand navy #001D45 on both.
 - Cycles: adaptive sampling (threshold 0.01, min 32), OIDN with albedo+normal and the accurate prefilter, 24 bounces
   (transmission 24, glossy 8, diffuse 3), refractive caustics on, filter glossy 0.4, indirect clamp 6, path guiding on,
   fixed seed 7, 16-bit PNG.
+
+## Iteration 2 (orchestrator review, Dec 20): liquid, contact, caps, label
+
+| Note | Change |
+|---|---|
+| "I don't see the liquid" (client) | Label lowered 1.4 mm (now 2.6–23.1 mm), so ~3 mm of liquid plus the meniscus show above it. Liquid absorption 22→40 (faint cool tint, still clear). Cameras raised: heroes/pairs 7°, alphas 9°, macro 16°, so the liquid surface reads as an ellipse. A **meniscus kicker** (`liquid_lights()`): a thin emissive strip behind the vial, placed where the near-flat liquid surface mirrors it into the lens (`d·tan(camera elevation)` above the fill line). It is invisible to the camera and diffuse rays, and its emission is gated to rays whose transmission depth is ≥ 2, so only light seen through the glass picks it up: no floor or backdrop spill. On navy it draws a bright line; on light it gives the liquid band its sheen. A light-linked lamp cannot do this: Cycles credits the path (liquid reflection → glass → lamp) to the glass, so linking to the liquid blocks it. |
+| Vials float on the light sweep | 4 mm contact AO multiplied into the sweep's base colour (also carried by the ratio shadow pass). |
+| Caps read as flat CG plastic | Recessed 0.2 mm centre disc + moulded ring in the profile, Voronoi stipple + noise bump, roughness 0.44–0.56 variation, light 0.12 coat, and a soft top light linked to the buttons only. |
+| Label reads like a decal | Edge thickness 0.085→0.11 mm, fibre bump strength 0.18→0.3, fibre-driven roughness variation (±0.07). |
+| (self-review) A hard-edged dark rectangle in the liquid on the first alpha | The alpha camera was swung 22° off the rig axis, which brought a black flag into the refraction. The alpha camera now stays on axis and the vial turns 8° instead. |
+
+Timing impact: contact AO and the kicker add ~5–10 % per frame. The cut-outs dropped to ~370 s each because no other render
+was sharing the CPU.
 
 ## Entry points (for the animatic / sprite sessions)
 
