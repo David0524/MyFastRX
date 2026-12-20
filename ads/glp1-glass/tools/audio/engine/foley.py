@@ -21,6 +21,13 @@ def _load(path):
 
 def _env(m): return np.sqrt(np.convolve(m ** 2, np.ones(96) / 96, 'same'))
 
+def _attack(m, ipeak):
+    """Sync point of the main hit: the last upward crossing of half the peak envelope before the energy peak
+    (robust for two-stage sounds such as a light flap followed by the thump)."""
+    e = _env(m); half = 0.5 * e[ipeak]
+    below = np.nonzero(e[:ipeak + 1] < half)[0]
+    return ((below[-1] + 1) if len(below) else 0) / SR
+
 def clip(path, start_ms=0, length_ms=None, fade_in_ms=1, fade_out_ms=30, lpf=None, hpf=None, gain_db=0.0, rate=1.0):
     """Load a recording, cut/fade/filter it; returns (stereo audio, onset_s, peak_s)."""
     m = _load(path)
@@ -41,7 +48,8 @@ def clip(path, start_ms=0, length_ms=None, fade_in_ms=1, fade_out_ms=30, lpf=Non
     rms = np.sqrt(np.mean(x[0][act] ** 2)) + 1e-9
     x = x * (10 ** (-20 / 20) / rms) * fx.db(gain_db)
     if np.abs(x).max() > 0.95: x *= 0.95 / np.abs(x).max()
-    e = _env(x[0]); onset = int(np.argmax(e > 0.5 * e.max())) / SR; peak = int(np.argmax(e)) / SR   # main transient
+    e = _env(x[0]); ip = int(np.argmax(e)); peak = ip / SR
+    onset = _attack(x[0], ip)                                                  # perceptual attack (steepest rise)
     return x, onset, peak
 
 def stack(layers):
@@ -105,5 +113,24 @@ def thud_felt():
     from . import sfxlib
     k = fx.lpf(sfxlib.kit_hit(36, 118, 0.8), 220, 2); k = k * (10 ** (-17 / 20) / (np.sqrt(np.mean(k[0][:int(0.15 * SR)] ** 2)) + 1e-9))
     b, on, _ = clip(os.path.join(KEN, 'bookClose.ogg'), length_ms=200, fade_out_ms=70, lpf=1500)
-    e = _env(k[0]); kon = int(np.argmax(e > 0.5 * e.max())) / SR
+    kon = _attack(k[0], int(np.argmax(_env(k[0]))))
     return stack([(k, kon, 0), (b, on, -8)])
+
+# ---- Video 1 soft UI foley (client: felt, not heard)
+def v1_card_tick(variant=0):
+    """A soft card 'tick': the first ~60 ms of a real page flick (Kenney bookFlip3/2), softened."""
+    f = ['bookFlip3.ogg', 'bookFlip2.ogg'][variant % 2]
+    a, on, pk = clip(os.path.join(KEN, f), length_ms=65, fade_out_ms=40, hpf=900, lpf=7000)
+    return a, on
+
+def v1_fabric_swish(variant=0):
+    """Light fabric movement on the card build (Kenney clothBelt2), ~0.3 s, sync = energy peak."""
+    a, on, pk = clip(os.path.join(KEN, 'clothBelt2.ogg'), start_ms=[0, 120][variant % 2], length_ms=320, fade_in_ms=60,
+                     fade_out_ms=120, hpf=400, lpf=8000)
+    return a, pk
+
+def v1_check_tap(variant=0):
+    """A very soft tap for the check marks (Owlish Media 'tap', recorded), low-passed so it sits under the card."""
+    a, on, pk = clip(os.path.join(OWL, 'Impacts', 'tap.wav'), length_ms=180, fade_out_ms=80, hpf=300, lpf=5500,
+                     rate=[1.0, 1.03, 0.97][variant % 3])
+    return a, on

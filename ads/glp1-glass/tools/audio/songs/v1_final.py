@@ -60,7 +60,12 @@ def main():
     master = FX.limiter(master * FX.db(-16.0 - lufs(master)), -1.65)          # re-normalise after the cut
     # 3) mix: VO at -17 LUFS, ducked bed, then the whole mix to -16 LUFS / -1.5 dBTP
     vo_ = vo_ * FX.db(-17.0 - lufs(vo_))
-    mix = vo_ + ducked
+    # 2b) soft foley (recorded CC0, levelled 18-24 dB under the VO's speech loudness; cues in v1_sfx_cues.json)
+    import v1_sfx
+    speech_idx = np.concatenate([np.arange(int(l[1] * SR), int(l[2] * SR)) for l in lines])
+    vo_speech = pyln_meter().integrated_loudness(vo_[:, speech_idx].T.astype(np.float64))
+    sfx, sfx_rep = v1_sfx.render(n, vo_speech)
+    mix = vo_ + ducked + sfx
     g = -16.0 - lufs(mix)
     for _ in range(4):
         z = FX.limiter(mix * FX.db(g), -1.65)
@@ -72,6 +77,10 @@ def main():
     sf.write(os.path.join(OUTD, 'v1_music_ducked_at_mix_level.wav'), (ducked * FX.db(g)).T, SR, subtype='PCM_24')
     sf.write(os.path.join(OUTD, 'v1_vo_at_mix_level.wav'), (vo_ * FX.db(g)).T, SR, subtype='PCM_24')
     sf.write(os.path.join(OUTD, 'v1_mix_preview.wav'), mix.T, SR, subtype='PCM_24')
+    sf.write(os.path.join(OUTD, 'v1_sfx_at_mix_level.wav'), (sfx * FX.db(g)).T, SR, subtype='PCM_24')
+    for r in sfx_rep:                                         # measured: cue level vs the VO's speech loudness
+        i = int(r['at'] * SR); seg = sfx[:, max(0, i - int(0.15 * SR)):i + int(0.15 * SR)]
+        r['measured_db_under_vo'] = round(float(vo_speech - v1_sfx.active_rms_db(seg)), 1)
     mp3(os.path.join(OUTD, 'v1_mix_preview.wav'), os.path.join(OUTD, 'v1_mix_preview.mp3'), 192)
     mp3(os.path.join(OUTD, 'v1_music_master.wav'), os.path.join(OUTD, 'v1_music_master.mp3'), 192)
     r1 = report(master, os.path.join(OUTD, 'v1_music_master.wav'), target_lufs=-16)
@@ -91,7 +100,7 @@ def main():
            'vo_lufs_in_speech': round(seg_lufs(vo_mix, speech), 2),
            'music_lufs_in_speech': round(seg_lufs(mus_mix, speech), 2),
            'music_lufs_in_gaps': round(seg_lufs(mus_mix, gaps), 2),
-           'music_under_vo_gap_lu': r3.get('music_under_vo_gap_lu'),
+           'music_under_vo_gap_lu': r3.get('music_under_vo_gap_lu'), 'sfx': sfx_rep,
            'sync_s': {'lift': G.sec(LIFT), 'bass_in': G.sec(BASS_IN), 'button': G.sec(BUTTON), 'end': END_S,
                       'hooks': [round(G.sec(b), 3) for b in GAP_BEATS]}, 'bpm': G.bpm, 'frames_per_beat': G.frames_per_beat()}
     json.dump(out, open(os.path.join(OUTD, 'v1_final_qc.json'), 'w'), indent=1, default=float)

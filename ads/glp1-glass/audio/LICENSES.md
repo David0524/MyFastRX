@@ -32,7 +32,7 @@ Downloaded 2026-12-20 from OpenGameArt; each page lists "License(s): CC0" (read 
 |---|---|---|---|---|
 | Kenney, "50 RPG sound effects" | opengameart.org/content/50-rpg-sound-effects · `RPGsounds_Kenney.zip` (sha256 3ae398ad63e293f9c450bda22d5d81c3af69c74df66fc1400f33c012c0bbc231) | page: CC0; `license.txt`: "License (CC0) … You may use these … in personal and commercial projects. Credit … would be nice but is not mandatory." | real object foley (books, leather, cloth) | bookFlip1 fa81ac2f…, bookFlip2 3409042a…, bookFlip3 c85db5dc…, bookClose 81e97653…, bookPlace1 26f3ce60…, bookPlace2 831874e8…, bookPlace3 b1afa711…, dropLeather 097e1d3b…, clothBelt2 d545b1d9… |
 | StarNinjas, "10 book page flips" | opengameart.org/content/10-book-page-flips · `book_flips_-_starninjas.zip` (sha256 0ff49c3677ea0e64544aeda3a0aa2ce71ee5d42b266da9e54421252a5ca5f20f) | page: CC0 | yes: "sound effects of me flipping a book's pages" | book_flip.4 4b66e2f2…, book_flip.5 3fd510b2…, book_flip.6 f8ce9310…, book_flip.10 f9244aaf… |
-| Owlish Media, "Sound effects pack" | opengameart.org/content/sound-effects-pack · `Owlish Media Sound Effects.zip` | page: CC0 | yes: "sound effects I've recorded over the years" | Impacts/slap2.wav 2b51f0b3f88e2df9a15d367c8864070b386d15a198577c4d7c7a19b3998361e3, Paper/pencil-scratch-1.wav 391d6c6bd63d4b0de754278993eca2bf0b2ece366c10d22cdcb22480b2ea2ad4 |
+| Owlish Media, "Sound effects pack" | opengameart.org/content/sound-effects-pack · `Owlish Media Sound Effects.zip` | page: CC0 | yes: "sound effects I've recorded over the years" | Impacts/slap2.wav 2b51f0b3f88e2df9a15d367c8864070b386d15a198577c4d7c7a19b3998361e3, Impacts/tap.wav 0802bdebc98e4c596bf0c1654e56f2f66d4d876b9123769525fcec7ff8b241cf (V1), Paper/pencil-scratch-1.wav 391d6c6bd63d4b0de754278993eca2bf0b2ece366c10d22cdcb22480b2ea2ad4 |
 
 Roles: stamp = Owlish hand slap + Kenney book set down + book close; card flicks = Kenney bookFlip3/2 (trimmed);
 marker strike = strongest 2-8 kHz stroke of Owlish pencil-scratch-1; soft lands = Kenney bookClose / bookPlace2/1
@@ -41,6 +41,12 @@ marker strike = strongest 2-8 kHz stroke of Owlish pencil-scratch-1; soft lands 
 real kick/floor tom/crash (Unruly) + a sine sub. No Wyzowl (synthesised) sounds remain in Video 2. Not used:
 BBC RemArc (non-commercial), Freesound (login), kenney.nl direct (refused automated download; same CC0 pack taken
 from OpenGameArt instead), packs whose pages don't say they are recordings (swishes, air-whoosh).
+
+### Video 1 soft foley (same CC0 sources; cues in `tools/audio/songs/v1_sfx_cues.json`)
+Card land = first ~60 ms of Kenney bookFlip3/bookFlip2 (real page flick), softened; card build = Kenney clothBelt2
+(real cloth swish); check marks = Owlish Media Impacts/tap.wav (recorded tap), low-passed. Each set 20-24 dB under
+the VO's speech loudness (measured about 23 dB under in `audio/v1_final/v1_final_qc.json`). Vial glass tink: not
+used (a glass ting is what the client rejected). Phone fingertip tap + push-in whoosh: pending exact times.
 
 ## Software (licences cover the tools, not our audio output)
 
