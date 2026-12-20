@@ -44,3 +44,9 @@ Edit: lines cut at the breaths between them and placed per src/timeline.mjs VO_E
 
 Fonts (on-screen, not audio): Geist Medium/SemiBold/Bold, SIL Open Font License 1.1,
 https://github.com/vercel/geist-font  (license copy: assets/fonts/OFL-Geist.txt)
+
+======================================================================
+MUSIC + SFX, price-drop ads (Dec 2026)
+======================================================================
+Sources, versions and licences: audio/LICENSES.md (all sample libraries CC0 1.0; Surge XT/Dragonfly are GPL tools
+whose output we own). Re-download with tools/audio/fetch_libs.sh. Plan, sketches and QC: MUSIC_PLAN_2026-12.md.

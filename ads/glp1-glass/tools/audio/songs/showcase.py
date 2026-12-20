@@ -1,7 +1,7 @@
 """Instrument showcase (~30 s): the raw palette, layered in two-bar steps so each family is heard entering.
 Original progression and parts. 110 BPM, D major.
   bars 0-1  real drums (Karoryfer Unruly kit, multi-mic)       bars 2-3  + bass guitar (Big Little Bass)
-  bars 4-5  + clean + muted electric guitars                     bars 6-7  + piano (Osiris) and Surge EP
+  bars 4-5  + clean + muted electric guitars                     bars 6-7  + piano (VCSL Steinway B) and Surge EP
   bars 8-9  + claps, shaker, tambourine, Surge pluck hook        bars 10-11 electronic: supersaw stabs, sub, pad,
             sidechain pump, whoosh+pop hits, riser, one-beat gap  bar 12 layered impact + button chord + tail"""
 import os, sys
@@ -65,7 +65,7 @@ def build():
         v = T.voicing(ch(bar), 57, 74, prev); prev = v; o = bar * 4
         pn += [(o, 1.8, n, 76) for n in v] + [(o + 2.5, 1.3, n, 64) for n in v[1:]]
         ep += [(o + 1.0, 0.4, n, 70) for n in v] + [(o + 3.0, 0.8, n, 66) for n in v]
-    parts.append(Part('piano', I.piano_osiris(), T.humanize(pn, seed=6, ms=6, vel=5, bpm=G.bpm), gain_db=-3,
+    parts.append(Part('piano', I.piano_steinway(), T.humanize(pn, seed=6, ms=6, vel=5, bpm=G.bpm), gain_db=-3,
                       chain=[lambda x: fx.hpf(x, 120, 2)], sends={'hall': -14}))
     parts.append(Part('surge_ep', I.surge('Keys/DX EP'), ep, gain_db=-11, pan=0.25, chain=[lambda x: fx.hpf(x, 200, 2)],
                       sends={'delay': -18}))
@@ -116,7 +116,7 @@ def build():
     # button chord (bar 12): piano + brass + saw + bass, ringing out
     v = T.voicing('Dadd9', 62, 81)
     parts += [
-        Part('btn_piano', I.piano_osiris(seed=3), [(48, 9, n, 96) for n in [50, 57] + v], gain_db=-2, sends={'hall': -8},
+        Part('btn_piano', I.piano_steinway(seed=3), [(48, 9, n, 96) for n in [50, 57] + v], gain_db=-2, sends={'hall': -8},
              render_opts={'release': 1.2}),
         Part('btn_brass', I.brass('TrumpetStac'), [(48, 0.5, n, 110) for n in [62, 66, 69]], gain_db=-8, sends={'hall': -6}),
         Part('btn_horn', I.brass('FHornStac'), [(48, 0.6, n, 110) for n in [50, 57, 62]], gain_db=-9, sends={'hall': -6}),

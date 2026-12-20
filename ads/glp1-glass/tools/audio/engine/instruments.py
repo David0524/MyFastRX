@@ -46,7 +46,16 @@ SURGE_T = {'Plucks/Nice Pluck 1': 0, 'Plucks/Nice Pluck 2': 0, 'Plucks/Nice Pluc
            'Polysynths/Uni 1': 12, 'Basses/Sub 1': 12, 'Basses/Sub 2': 12, 'Basses/Rubber Bass': 12, 'Basses/Smoothie': 12,
            'Basses/Square Bass': 12, 'Basses/FM Bass 1': 24, 'Basses/Deep End': 24, 'Pads/Bright': 0, 'Pads/Sawteeth': 0,
            'Pads/MKS-70 Warm Pad': 12, 'Pads/Sunday': 0, 'Pads/Pad 1': 0, 'Leads/Butter': 0, 'Leads/Sine Lead': 0,
-           'Brass/Synth Brass 1': 0, 'Brass/OB-8 Jump': 12}
+           'Brass/Synth Brass 1': 0, 'Brass/OB-8 Jump': 12,
+           'Polysynths/Poly Ahhs': 0, 'Pads/Ooh': 0, 'Basses/Distorted FM': 12, 'Basses/Dist Bass 1': 24, 'Basses/Attacky': 24}
 
 def surge(patch, **params):
     return Inst('surge', patch, {'transpose': SURGE_T.get(patch, 0), 'params': params or None})
+def brush_kit(seed=1): return Inst('sfz', 'unruly-drums/Programs/02-kit-brushes.sfz', {'seed': seed})
+def vibes(seed=31): return Inst('sfz', VCSL + 'Vibraphone - Soft Mallets.sfz', {'seed': seed})
+def marimba(seed=32): return Inst('sfz', VCSL + 'Marimba.sfz', {'seed': seed})
+def sleigh(seed=33): return Inst('sfz', VCSL + 'Sleigh Bells.sfz', {'seed': seed})
+# brightness check (C5, vel 90; dB of 0.8-1.6k / 1.6-3.2k / 3.2-6.4k vs 0.4-0.8k): Upright KW -17/-26/-34,
+# Osiris natural -23/-46/-57, VCSL Steinway B -7/-19/-25, VCSL Yamaha upright -1/-10/-30
+def piano_yamaha(seed=9): return Inst('sfz', 'vcsl/Chordophones/Zithers/Upright Piano, Yamaha.sfz', {'seed': seed})
+def piano_steinway(seed=9): return Inst('sfz', 'vcsl/Chordophones/Zithers/Grand Piano, Steinway B.sfz', {'seed': seed})

@@ -171,14 +171,19 @@ def render_song(song: Song, outdir, stems=True, verbose=True):
     if m.get('glue', True): y = fx.comp(y, thresh=m.get('glue_thresh', -14), ratio=2.0, attack_ms=30, release_ms=150)
     if m.get('tone'): y = fx.eq(y, m['tone'])
     target = m.get('target_lufs', -14.0); ceil = m.get('ceiling_db', -1.0)
-    g_db = target - lufs(y)
-    for _ in range(4):
-        z = y * fx.db(g_db)
+    if m.get('fixed_gain_db') is not None:          # e.g. a ducked variant measured at the bed's own gain
+        g_db = m['fixed_gain_db']; z = y * fx.db(g_db)
         if m.get('soft_clip', True): z = fx.soft_clip(z, ceil + 0.6, knee=0.75)
         z = fx.limiter(z, ceil - 0.15)
-        err = target - lufs(z)
-        if abs(err) < 0.1: break
-        g_db += err
+    else:
+        g_db = target - lufs(y)
+        for _ in range(4):
+            z = y * fx.db(g_db)
+            if m.get('soft_clip', True): z = fx.soft_clip(z, ceil + 0.6, knee=0.75)
+            z = fx.limiter(z, ceil - 0.15)
+            err = target - lufs(z)
+            if abs(err) < 0.1: break
+            g_db += err
     master = z
     # fades: 5 ms in, natural tail then 30 ms out at the very end
     master[:, :int(0.005 * SR)] *= np.linspace(0, 1, int(0.005 * SR))[None, :]

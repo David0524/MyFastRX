@@ -12,7 +12,8 @@ DRAGONFLY = os.path.join(TOOLS, 'dragonfly', 'usr', 'lib', 'vst3')
 
 def st(x):
     x = np.asarray(x, np.float32)
-    return np.vstack([x, x]) if x.ndim == 1 else x
+    if x.ndim == 1: return np.vstack([x, x])
+    return np.vstack([x[0], x[0]]) if x.shape[0] == 1 else x
 
 def db(g): return 10 ** (g / 20.0)
 
@@ -215,3 +216,33 @@ def soft_clip(x, ceiling_db=-0.5, knee=0.6):
     c = db(ceiling_db); a = np.abs(x) / c
     y = np.where(a < knee, a, knee + (1 - knee) * np.tanh((a - knee) / (1 - knee)))
     return (np.sign(x) * y * c).astype(np.float32)
+
+def section(x, t0, t1, fn, xfade=0.01):
+    """Apply fn only between t0 and t1 seconds (short crossfades at both edges)."""
+    n = x.shape[1]; i0, i1 = int(t0 * SR), min(n, int(t1 * SR)); f = int(xfade * SR)
+    a, b = max(0, i0 - f), min(n, i1 + f)
+    seg = st(fn(x[:, a:b].copy()))[:, :b - a]
+    w = np.ones(b - a, np.float32)
+    w[:i0 - a] = np.linspace(0, 1, i0 - a) if i0 > a else w[:0]
+    if b > i1: w[-(b - i1):] = np.linspace(1, 0, b - i1)
+    y = x.copy(); y[:, a:b] = x[:, a:b] * (1 - w) + seg * w
+    return y
+
+def build_sweep(x, t0, t1, f_start=150, f_end=1200, kind='highpass'):
+    """Build-up: high-pass rises over [t0, t1] (thins the mix before the drop/button)."""
+    return section(x, t0, t1, lambda s: filter_sweep(s, f_start, f_end, kind, curve=1.6))
+
+def mute(x, t0, t1, fade=0.004):
+    """Hard gap (e.g. the one-beat silence before the button), short fades to avoid clicks."""
+    n = x.shape[1]; i0, i1 = int(t0 * SR), min(n, int(t1 * SR)); f = int(fade * SR)
+    g = np.ones(n, np.float32); g[i0:i1] = 0
+    g[max(0, i0 - f):i0] = np.linspace(1, 0, i0 - max(0, i0 - f)); g[i1:i1 + f] = np.linspace(0, 1, len(g[i1:i1 + f]))
+    return x * g[None, :]
+
+def tremolo(x, beat_s, per_beat=2, depth=0.6, phase=0.0, shape=3.0, t0=0.0, t1=None):
+    """Tempo-synced volume chop (future-bass wobble): gain dips `per_beat` times per beat between t0 and t1."""
+    n = x.shape[1]; t = np.arange(n) / SR
+    ph = ((t - t0) / beat_s * per_beat + phase) % 1.0
+    g = 1 - depth * (ph ** (1 / shape))          # fast recover, slow dip-in = pumping chop
+    g = np.where((t >= t0) & (t < (t1 if t1 is not None else 1e9)), g, 1.0)
+    return (x * g[None, :]).astype(np.float32)
