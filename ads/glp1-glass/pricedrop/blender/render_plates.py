@@ -59,14 +59,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--jobs', default=None); ap.add_argument('--only', default=None, help='comma list of render names (e.g. still)')
     ap.add_argument("--samples", type=int, default=128); ap.add_argument('--force', action='store_true'); ap.add_argument('--list', action='store_true')
+    # GitHub Actions fan-out (.github/workflows/v2-render.yml): --shard I/N keeps every N-th (job, render) pair of the
+    # flattened list, starting at I; --out-root writes <out-root>/<job>/ instead of pricedrop/plates/<job>/
+    ap.add_argument('--shard', default=None); ap.add_argument('--out-root', default=None)
     a = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
     jobs = [j for j in TL['plates'] if not a.jobs or j['id'] in a.jobs.split(',')]
     if a.list:
         for j in jobs: print(j['id'], len(j['renders']), 'renders, home', j['home'])
         return
     for j in jobs:
-        out = os.path.join(PD, 'plates', j['id']); os.makedirs(out, exist_ok=True)
+        out = os.path.join(a.out_root or os.path.join(PD, 'plates'), j['id']); os.makedirs(out, exist_ok=True)
         names = [n for n in j['renders'] if not a.only or n in a.only.split(',')]
+        if a.shard:
+            si, sn = map(int, a.shard.split('/')); flat = [(jj['id'], n) for jj in jobs for n in jj['renders']]
+            mine = {k for i, k in enumerate(flat) if i % sn == si}; names = [n for n in names if (j['id'], n) in mine]
+            if not names: continue
         todo = [n for n in names if a.force or not os.path.exists(os.path.join(out, n + '.png'))]
         built_key, root, rx, ry = None, None, 0, 0
         spp = a.samples      # 128 for everything visible (lookdev: hero quality; 64 can boil on glass in motion)

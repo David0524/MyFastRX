@@ -1,0 +1,98 @@
+# Video 2 vial plates on GitHub-hosted runners (free for this public repo).
+# Trigger: push a change to ads/glp1-glass/pricedrop/gh_render/request.json on this branch, e.g.
+#   {"id": "r1", "shards": 16, "samples": 128, "jobs": "", "only": ""}
+# Each shard renders every N-th (job, render) pair with pricedrop/blender/render_plates.py --shard i/N; the collect job
+# commits all PNGs once to ads/glp1-glass/pricedrop/gh_render/out/<id>/<job>/<name>.png on the same branch.
+name: v2-render
+on:
+  push:
+    branches: [claude/wonderful-dirac-d2v7ho]
+    paths: [ads/glp1-glass/pricedrop/gh_render/request.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: v2-render
+  cancel-in-progress: false
+env:
+  SPARSE: |
+    ads/glp1-glass/tools/blender
+    ads/glp1-glass/pricedrop/blender
+    ads/glp1-glass/pricedrop/timeline_gia4.json
+    ads/glp1-glass/pricedrop/timeline_talia1.json
+    ads/glp1-glass/pricedrop/gh_render
+    ads/glp1-glass/assets/fonts
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.p.outputs.shards }}
+      id: ${{ steps.p.outputs.id }}
+      samples: ${{ steps.p.outputs.samples }}
+      jobs: ${{ steps.p.outputs.jobs }}
+      only: ${{ steps.p.outputs.only }}
+      n: ${{ steps.p.outputs.n }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {filter: 'blob:none', sparse-checkout: ads/glp1-glass/pricedrop/gh_render, sparse-checkout-cone-mode: false}
+      - id: p
+        run: |
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import json
+          r = json.load(open('ads/glp1-glass/pricedrop/gh_render/request.json'))
+          n = int(r.get('shards', 16))
+          print('shards=' + json.dumps(list(range(n))))
+          print('n=%d' % n)
+          print('id=' + str(r['id'])); print('samples=%d' % int(r.get('samples', 128)))
+          print('jobs=' + (r.get('jobs') or '')); print('only=' + (r.get('only') or ''))
+          P
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {filter: 'blob:none', sparse-checkout: '${{ env.SPARSE }}', sparse-checkout-cone-mode: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: System libraries for bpy
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libegl1 fonts-dejavu-core
+      - name: bpy 5.3.1
+        run: pip install -q bpy==5.3.1 pillow numpy
+      - name: Vial assets (label art, CC0 HDRI)
+        working-directory: ads/glp1-glass
+        run: python3 tools/blender/label_art.py && bash tools/blender/fetch_assets.sh
+      - name: Render shard ${{ matrix.shard }}/${{ needs.plan.outputs.n }}
+        working-directory: ads/glp1-glass
+        run: |
+          A="--shard ${{ matrix.shard }}/${{ needs.plan.outputs.n }} --samples ${{ needs.plan.outputs.samples }} --out-root $RUNNER_TEMP/out"
+          [ -n "${{ needs.plan.outputs.jobs }}" ] && A="$A --jobs ${{ needs.plan.outputs.jobs }}"
+          [ -n "${{ needs.plan.outputs.only }}" ] && A="$A --only ${{ needs.plan.outputs.only }}"
+          rc=0; python3 pricedrop/blender/render_plates.py $A > $RUNNER_TEMP/render.log 2>&1 || rc=$?
+          grep -E '^PLATE|Error|Traceback' $RUNNER_TEMP/render.log || true
+          [ $rc -eq 0 ] || { tail -40 $RUNNER_TEMP/render.log; exit $rc; }
+      - uses: actions/upload-artifact@v4
+        with: {name: 'shard-${{ matrix.shard }}', path: '${{ runner.temp }}/out', retention-days: 3}
+  collect:
+    needs: [plan, render]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {filter: 'blob:none', sparse-checkout: ads/glp1-glass/pricedrop/gh_render, sparse-checkout-cone-mode: false}
+      - uses: actions/download-artifact@v4
+        with: {path: '${{ runner.temp }}/shards', pattern: 'shard-*'}
+      - name: Commit the plates to the branch
+        run: |
+          D=ads/glp1-glass/pricedrop/gh_render/out/${{ needs.plan.outputs.id }}; mkdir -p "$D"
+          for s in "$RUNNER_TEMP"/shards/shard-*; do cp -r "$s"/. "$D"/; done
+          N=$(find "$D" -name '*.png' | wc -l); echo "plates: $N"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git sparse-checkout add "$D"; git add -f "$D"
+          git commit -qm "V2 plates rendered on GitHub Actions: run ${{ needs.plan.outputs.id }} ($N PNGs, ${{ needs.plan.outputs.samples }} spp, ${{ needs.plan.outputs.n }} shards)"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin ${{ github.ref_name }} && git push -q origin HEAD:${{ github.ref_name }} && exit 0; sleep $((i*5)); done; exit 1
