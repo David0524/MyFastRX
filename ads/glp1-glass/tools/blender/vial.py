@@ -1,0 +1,741 @@
+#!/usr/bin/env python3
+"""Procedural ISO 8362-1 10R injection vial + studio rig, Blender 5.3.1 Cycles (CPU + OIDN), built entirely in code.
+
+Run with the bpy wheel (pip install bpy==5.3.1, Python 3.13):
+  python tools/blender/vial.py --shot sema_light [--samples 128] [--scale 1.0] [--out DIR] [--frame N --frames 48]
+  python tools/blender/vial.py --list
+Needs: tools/blender/label_art.py run first (label textures) and fetch_assets.sh (Poly Haven CC0 HDRI, optional).
+
+Units: metres, built from millimetre numbers (MM = 0.001) so camera f-stops and DOF are physical.
+Geometry (mm), ISO 8362-1 10R: body OD 24.0 / wall 1.0, neck OD 16.5, bore 12.6, crown OD 20.0, h 45.0, heel R2.
+Seal ISO 8362-3 20 mm (alu shell + matte PP flip-off button). Grey bromobutyl serum stopper. Paper label 62 x 20.5 mm.
+See ../../VIAL_LOOKDEV.md for the decisions behind every number."""
+import argparse, json, math, os, sys, time
+import bpy
+from mathutils import Vector, Matrix
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+CACHE = os.path.join(HERE, 'cache')
+MM = 0.001
+SEG = 256                                   # radial segments (smooth silhouettes at 1080p macro)
+
+def srgb(c):
+    """sRGB 0-255 tuple -> linear RGBA for node colours."""
+    def f(v):
+        v /= 255.0
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    return (f(c[0]), f(c[1]), f(c[2]), 1.0)
+
+BRAND = {'navy': (0, 29, 69), 'blue': (0, 113, 254), 'teal': (20, 163, 184)}
+DRUGS = {
+    'semaglutide': dict(cap=BRAND['teal']),
+    'tirzepatide': dict(cap=BRAND['blue']),
+}
+
+# ------------------------------------------------------------------------------------------------ profile helpers
+def arc(cx, cz, r, a0, a1, n):
+    return [(cx + r * math.cos(a0 + (a1 - a0) * i / n), cz + r * math.sin(a0 + (a1 - a0) * i / n)) for i in range(n + 1)]
+
+def two_arc_shoulder(r_body, z1, R1, r_neck, R2, n1=22, n2=14):
+    """S-shoulder: convex arc (radius R1) leaving the body wall, tangent to a concave arc (radius R2) entering the neck.
+    Returns points and the z where the neck wall starts."""
+    c1 = (r_body - R1, z1)
+    c2r = r_neck + R2
+    cphi = (c2r - c1[0]) / (R1 + R2)
+    phi = math.acos(max(-1, min(1, cphi)))
+    c2 = (c2r, c1[1] + (R1 + R2) * math.sin(phi))
+    pts = arc(c1[0], c1[1], R1, 0, phi, n1)
+    pts += arc(c2[0], c2[1], R2, phi + math.pi, math.pi, n2)[1:]
+    return pts, c2[1]
+
+def dedupe(pts, eps=1e-6):
+    out = []
+    for p in pts:
+        if not out or abs(p[0] - out[-1][0]) > eps or abs(p[1] - out[-1][1]) > eps:
+            out.append(p)
+    return out
+
+def glass_profile():
+    """Closed half-section (r, z) in mm: outer surface bottom->lip, then inner surface lip->bottom."""
+    P = []
+    # outer bottom: slight push-up dome, then heel R2
+    for i in range(13):
+        r = 9.6 * i / 12
+        P.append((r, 0.45 * (1 - (r / 9.6) ** 2)))
+    P += arc(10.0, 2.0, 2.0, -math.pi / 2, 0, 16)
+    sh, zneck = two_arc_shoulder(12.0, 29.5, 4.0, 8.25, 2.0)
+    P += [(12.0, 2.0 + (29.5 - 2.0) * i / 10) for i in range(1, 11)]
+    P += sh
+    # neck up to the crown; crown underside fillet, R0.8 corners, flat lip top, R0.8 into the bore
+    P += [(8.25, zneck + (39.4 - zneck) * i / 4) for i in range(1, 5)]
+    P += arc(8.85, 39.4, 0.6, math.pi, math.pi / 2, 6)          # neck -> crown underside (concave fillet)
+    P += arc(9.2, 40.8, 0.8, -math.pi / 2, 0, 8)
+    P += arc(9.2, 44.2, 0.8, 0, math.pi / 2, 8)
+    P += arc(7.1, 44.2, 0.8, math.pi / 2, math.pi, 8)
+    # inner: bore down, inner shoulder (offset ~1-2 mm), inner wall, inner heel, inner push-up
+    inner_up = []
+    for i in range(13):
+        r = 9.8 * i / 12
+        inner_up.append((r, 1.0 + 0.45 * (1 - (r / 9.8) ** 2)))
+    inner_up += arc(9.8, 2.2, 1.2, -math.pi / 2, 0, 12)
+    ish, izneck = two_arc_shoulder(11.0, 29.4, 2.8, 6.3, 1.4)
+    inner_up += [(11.0, 2.2 + (29.4 - 2.2) * i / 10) for i in range(1, 11)]
+    inner_up += ish
+    inner_up += [(6.3, izneck + (44.2 - izneck) * i / 8) for i in range(1, 9)]
+    P += list(reversed(inner_up))[1:]
+    return dedupe(P), dict(zneck=zneck, inner=inner_up)
+
+def revolve(name, prof, seg=SEG, rfun=None, closed_top_bottom=True):
+    """Revolve an open (r,z) polyline (mm) around Z. Points with r==0 become poles. rfun(r,z,theta)->r perturbs."""
+    verts, faces, rings = [], [], []
+    for (r, z) in prof:
+        if r < 1e-6:
+            rings.append([len(verts)]); verts.append((0, 0, z * MM))
+        else:
+            ring = []
+            for k in range(seg):
+                th = 2 * math.pi * k / seg
+                rr = rfun(r, z, th) if rfun else r
+                ring.append(len(verts)); verts.append((rr * math.cos(th) * MM, rr * math.sin(th) * MM, z * MM))
+            rings.append(ring)
+    for a, b in zip(rings[:-1], rings[1:]):
+        if len(a) == 1 and len(b) == 1:
+            continue
+        if len(a) == 1:
+            for k in range(seg): faces.append((a[0], b[k], b[(k + 1) % seg]))
+        elif len(b) == 1:
+            for k in range(seg): faces.append((a[k], b[0], a[(k + 1) % seg]))
+        else:
+            for k in range(seg): faces.append((a[k], b[k], b[(k + 1) % seg], a[(k + 1) % seg]))
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.validate(); me.update()
+    fix_normals(me)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.shade_smooth()
+    return ob
+
+def fix_normals(me):
+    import bmesh
+    bm = bmesh.new(); bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me); bm.free()
+
+# ------------------------------------------------------------------------------------------------ node helpers
+def new_mat(name):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        nt.nodes.remove(n)
+    out = nt.nodes.new('ShaderNodeOutputMaterial')
+    return m, nt, out
+
+def principled(nt, **kw):
+    p = nt.nodes.new('ShaderNodeBsdfPrincipled')
+    for k, v in kw.items():
+        p.inputs[k].default_value = v
+    return p
+
+def link(nt, a, b):
+    nt.links.new(a, b)
+
+def math_node(nt, op, a=None, b=None, clamp=False):
+    n = nt.nodes.new('ShaderNodeMath'); n.operation = op; n.use_clamp = clamp
+    for i, v in enumerate((a, b)):
+        if v is None: continue
+        if isinstance(v, (int, float)): n.inputs[i].default_value = v
+        else: link(nt, v, n.inputs[i])
+    return n.outputs[0]
+
+# ------------------------------------------------------------------------------------------------ materials
+def mat_glass():
+    m, nt, out = new_mat('glass_borosilicate')
+    p = principled(nt, **{'Base Color': (1, 1, 1, 1), 'Roughness': 0.0, 'IOR': 1.471, 'Transmission Weight': 1.0,
+                          'Transmission Dispersion Scale': float(os.environ.get('VIAL_DISP', '0.0')), 'Transmission Dispersion Abbe Number': 65.0,
+                          'Specular IOR Level': 0.5})
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    # micro roughness: very low-amplitude noise (0.0-0.012)
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 900.0; nz.inputs['Detail'].default_value = 4
+    link(nt, tc.outputs['Object'], nz.inputs['Vector'])
+    micro = math_node(nt, 'MULTIPLY', math_node(nt, 'SUBTRACT', nz.outputs['Fac'], 0.35, clamp=True), 0.03)
+    # one faint fingerprint smudge on the upper body, left-back of the hero highlight: concentric ridges in a soft blob
+    fp_c = Vector((-0.0085, -0.0075, 0.0285))     # object space, metres
+    mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Location'].default_value = -fp_c
+    link(nt, tc.outputs['Object'], mp.inputs['Vector'])
+    dist = nt.nodes.new('ShaderNodeVectorMath'); dist.operation = 'LENGTH'
+    sc = nt.nodes.new('ShaderNodeVectorMath'); sc.operation = 'MULTIPLY'; sc.inputs[1].default_value = (1.0, 1.0, 0.75)
+    link(nt, mp.outputs['Vector'], sc.inputs[0]); link(nt, sc.outputs['Vector'], dist.inputs[0])
+    blob = math_node(nt, 'SUBTRACT', 1.0, math_node(nt, 'DIVIDE', dist.outputs['Value'], 0.0062), clamp=True)
+    blob = math_node(nt, 'POWER', blob, 1.6)
+    wnz = nt.nodes.new('ShaderNodeTexNoise'); wnz.inputs['Scale'].default_value = 260.0
+    link(nt, tc.outputs['Object'], wnz.inputs['Vector'])
+    ridge = math_node(nt, 'SINE', math_node(nt, 'ADD', math_node(nt, 'MULTIPLY', dist.outputs['Value'], 2 * math.pi / 0.00045),
+                                            math_node(nt, 'MULTIPLY', wnz.outputs['Fac'], 9.0)))
+    ridge = math_node(nt, 'MULTIPLY', math_node(nt, 'ADD', ridge, 1.0), 0.5)
+    fp = math_node(nt, 'MULTIPLY', math_node(nt, 'MULTIPLY', blob, ridge), 0.075)
+    link(nt, math_node(nt, 'ADD', micro, fp), p.inputs['Roughness'])
+    # tube-drawing lines: noise stretched along Z -> faint waviness in the reflections of the strip lights
+    dn = nt.nodes.new('ShaderNodeTexNoise'); dn.inputs['Scale'].default_value = 1.0; dn.inputs['Detail'].default_value = 3
+    dm = nt.nodes.new('ShaderNodeMapping'); dm.inputs['Scale'].default_value = (2600.0, 2600.0, 40.0)
+    link(nt, tc.outputs['Object'], dm.inputs['Vector']); link(nt, dm.outputs['Vector'], dn.inputs['Vector'])
+    bump = nt.nodes.new('ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.35; bump.inputs['Distance'].default_value = 0.000004
+    link(nt, dn.outputs['Fac'], bump.inputs['Height']); link(nt, bump.outputs['Normal'], p.inputs['Normal'])
+    link(nt, p.outputs['BSDF'], out.inputs['Surface'])
+    # faint green-blue body tint, visible only on long paths (edges, the thick neck)
+    va = nt.nodes.new('ShaderNodeVolumeAbsorption')
+    va.inputs['Color'].default_value = (0.80, 0.95, 0.92, 1); va.inputs['Density'].default_value = float(os.environ.get('VIAL_ABS', '9.0'))
+    link(nt, va.outputs[0], out.inputs['Volume'])
+    return m
+
+def mat_liquid():
+    m, nt, out = new_mat('liquid_aqueous')
+    p = principled(nt, **{'Base Color': (1, 1, 1, 1), 'Roughness': 0.0, 'IOR': 1.336, 'Transmission Weight': 1.0})
+    link(nt, p.outputs['BSDF'], out.inputs['Surface'])
+    va = nt.nodes.new('ShaderNodeVolumeAbsorption')
+    va.inputs['Color'].default_value = (0.86, 0.95, 1.0, 1); va.inputs['Density'].default_value = 22.0
+    link(nt, va.outputs[0], out.inputs['Volume'])
+    return m
+
+def mat_rubber():
+    m, nt, out = new_mat('rubber_bromobutyl')
+    p = principled(nt, **{'Base Color': srgb((128, 131, 135)), 'Roughness': 0.6, 'Specular IOR Level': 0.45,
+                          'Sheen Weight': 0.35, 'Sheen Roughness': 0.4})
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2500.0
+    link(nt, tc.outputs['Object'], nz.inputs['Vector'])
+    b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = 0.15; b.inputs['Distance'].default_value = 0.00001
+    link(nt, nz.outputs['Fac'], b.inputs['Height']); link(nt, b.outputs['Normal'], p.inputs['Normal'])
+    link(nt, p.outputs['BSDF'], out.inputs['Surface'])
+    return m
+
+def mat_alu():
+    """Clear-lacquered aluminium: anisotropic around the axis, faint embossed texture (as the client's vial image)."""
+    m, nt, out = new_mat('aluminium_seal')
+    p = principled(nt, **{'Base Color': srgb((222, 224, 227)), 'Metallic': 1.0, 'Roughness': 0.34,
+                          'Anisotropic': 0.55, 'Coat Weight': 0.35, 'Coat Roughness': 0.12})
+    tg = nt.nodes.new('ShaderNodeTangent'); tg.direction_type = 'RADIAL'; tg.axis = 'Z'
+    link(nt, tg.outputs['Tangent'], p.inputs['Tangent'])
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    vor = nt.nodes.new('ShaderNodeTexVoronoi'); vor.inputs['Scale'].default_value = 1400.0
+    link(nt, tc.outputs['Object'], vor.inputs['Vector'])
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 6000.0
+    link(nt, tc.outputs['Object'], nz.inputs['Vector'])
+    h = math_node(nt, 'ADD', math_node(nt, 'MULTIPLY', vor.outputs['Distance'], 0.6), math_node(nt, 'MULTIPLY', nz.outputs['Fac'], 0.4))
+    b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = 0.22; b.inputs['Distance'].default_value = 0.000008
+    link(nt, h, b.inputs['Height']); link(nt, b.outputs['Normal'], p.inputs['Normal'])
+    rough = math_node(nt, 'ADD', 0.30, math_node(nt, 'MULTIPLY', nz.outputs['Fac'], 0.1))
+    link(nt, rough, p.inputs['Roughness'])
+    link(nt, p.outputs['BSDF'], out.inputs['Surface'])
+    return m
+
+def mat_button(col):
+    """Matte polypropylene flip-off button (a glossy cap is one of the main CG tells)."""
+    m, nt, out = new_mat('pp_button')
+    p = principled(nt, **{'Base Color': srgb(col), 'Roughness': 0.48, 'Specular IOR Level': 0.42,
+                          'Subsurface Weight': 0.12, 'Subsurface Scale': 0.0008})
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3000.0
+    link(nt, tc.outputs['Object'], nz.inputs['Vector'])
+    b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = 0.08; b.inputs['Distance'].default_value = 0.00001
+    link(nt, nz.outputs['Fac'], b.inputs['Height']); link(nt, b.outputs['Normal'], p.inputs['Normal'])
+    link(nt, p.outputs['BSDF'], out.inputs['Surface'])
+    return m
+
+def mat_label(drug, back=False):
+    m, nt, out = new_mat(f'label_{drug}' + ('_back' if back else ''))
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    alb = nt.nodes.new('ShaderNodeTexImage')
+    alb.image = bpy.data.images.load(os.path.join(CACHE, f'label_{drug}_albedo.png'), check_existing=True)
+    alb.interpolation = 'Cubic'
+    ink = nt.nodes.new('ShaderNodeTexImage')
+    ink.image = bpy.data.images.load(os.path.join(CACHE, f'label_{drug}_ink.png'), check_existing=True)
+    ink.image.colorspace_settings.name = 'Non-Color'
+    link(nt, tc.outputs['UV'], alb.inputs['Vector']); link(nt, tc.outputs['UV'], ink.inputs['Vector'])
+    if back:
+        # glued side seen through the back window: white stock with the print faintly showing through, mirrored by UV
+        mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.inputs['Factor'].default_value = 0.10
+        mix.inputs['A'].default_value = srgb((236, 236, 232))
+        link(nt, alb.outputs['Color'], mix.inputs['B'])
+        p = principled(nt, **{'Roughness': 0.7, 'Specular IOR Level': 0.3})
+        link(nt, mix.outputs['Result'], p.inputs['Base Color'])
+        link(nt, p.outputs['BSDF'], out.inputs['Surface'])
+        return m
+    p = principled(nt, **{'Roughness': 0.5, 'Specular IOR Level': 0.5, 'Coat Weight': 0.0})
+    link(nt, alb.outputs['Color'], p.inputs['Base Color'])
+    # paper 0.52, ink/varnish 0.36
+    r = math_node(nt, 'ADD', 0.52, math_node(nt, 'MULTIPLY', ink.outputs['Color'], -0.16))
+    link(nt, r, p.inputs['Roughness'])
+    # paper fibre: anisotropic noise along the web direction + fine grain
+    f1 = nt.nodes.new('ShaderNodeTexNoise'); f1.inputs['Scale'].default_value = 1.0; f1.inputs['Detail'].default_value = 6
+    fm = nt.nodes.new('ShaderNodeMapping'); fm.inputs['Scale'].default_value = (900.0, 260.0, 1.0)
+    link(nt, tc.outputs['UV'], fm.inputs['Vector']); link(nt, fm.outputs['Vector'], f1.inputs['Vector'])
+    f2 = nt.nodes.new('ShaderNodeTexNoise'); f2.inputs['Scale'].default_value = 2400.0
+    link(nt, tc.outputs['UV'], f2.inputs['Vector'])
+    h = math_node(nt, 'ADD', f1.outputs['Fac'], math_node(nt, 'MULTIPLY', f2.outputs['Fac'], 0.5))
+    b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = 0.18; b.inputs['Distance'].default_value = 0.000006
+    link(nt, h, b.inputs['Height']); link(nt, b.outputs['Normal'], p.inputs['Normal'])
+    link(nt, p.outputs['BSDF'], out.inputs['Surface'])
+    return m
+
+# ------------------------------------------------------------------------------------------------ vial parts
+LABEL_W, LABEL_H, LABEL_Z0 = 62.0, 20.5, 4.0
+FILL_Z = 26.3                     # default fill line (mm above the base): just above the label top (24.5)
+FILL_Z_MIN, FILL_Z_MAX = 1.45, 29.4   # inner bottom centre .. start of the inner shoulder
+
+def fill_to_z(fill):
+    """fill: None -> FILL_Z; 0..1 -> fraction of the cylindrical inner body height; >1 -> millimetres."""
+    if fill is None: return FILL_Z
+    return fill if fill > 1 else FILL_Z_MIN + fill * (FILL_Z_MAX - FILL_Z_MIN - 1.0)
+
+def make_label(name, drug, r_in=12.035, thick=0.085, seg_u=640):
+    """Wrap-around label as a thin solid: outer printed face, inner (glued) face, edges. The front centre of the
+    artwork faces -Y. The two free ends lift off the glass by up to 0.16 mm (real labels do, at the seam)."""
+    span = LABEL_W / (r_in + thick)            # radians
+    a_mid = -math.pi / 2
+    a0 = a_mid - span / 2
+    verts, faces, uvs, mats = [], [], [], []
+    nz = 2
+    def lift(u):
+        e = 3.0 / LABEL_W
+        t = max(0.0, (e - u) / e, (u - (1 - e)) / e)
+        return 0.16 * t * t
+    def add_face(idx, uv, mi):
+        faces.append(idx); uvs.append(uv); mats.append(mi)
+    grid = {}
+    for side, r0 in (('o', r_in + thick), ('i', r_in)):
+        for i in range(seg_u + 1):
+            u = i / seg_u
+            a = a0 + span * u
+            rr = r0 + lift(u)
+            for j in range(nz):
+                z = LABEL_Z0 + LABEL_H * j / (nz - 1)
+                grid[(side, i, j)] = len(verts)
+                verts.append((rr * math.cos(a) * MM, rr * math.sin(a) * MM, z * MM))
+    # outer face: art runs left->right as seen from the front (-Y), i.e. u increases with angle reversed
+    for i in range(seg_u):
+        for j in range(nz - 1):
+            q = [grid[('o', i, j)], grid[('o', i + 1, j)], grid[('o', i + 1, j + 1)], grid[('o', i, j + 1)]]
+            uv = [(i / seg_u, j / (nz - 1)), ((i + 1) / seg_u, j / (nz - 1)), ((i + 1) / seg_u, (j + 1) / (nz - 1)), (i / seg_u, (j + 1) / (nz - 1))]
+            add_face(q, uv, 0)
+            qi = [grid[('i', i, j)], grid[('i', i, j + 1)], grid[('i', i + 1, j + 1)], grid[('i', i + 1, j)]]
+            uvi = [(i / seg_u, j / (nz - 1)), (i / seg_u, (j + 1) / (nz - 1)), ((i + 1) / seg_u, (j + 1) / (nz - 1)), ((i + 1) / seg_u, j / (nz - 1))]
+            add_face(qi, uvi, 1)
+    white = (0.5, 0.45)
+    for i in range(seg_u):      # top and bottom edges
+        add_face([grid[('o', i, nz - 1)], grid[('o', i + 1, nz - 1)], grid[('i', i + 1, nz - 1)], grid[('i', i, nz - 1)]], [white] * 4, 0)
+        add_face([grid[('o', i, 0)], grid[('i', i, 0)], grid[('i', i + 1, 0)], grid[('o', i + 1, 0)]], [white] * 4, 0)
+    for i in (0, seg_u):        # the two cut ends
+        add_face([grid[('o', i, 0)], grid[('o', i, nz - 1)], grid[('i', i, nz - 1)], grid[('i', i, 0)]], [white] * 4, 0)
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    uvl = me.uv_layers.new(name='UVMap')
+    k = 0
+    for poly, uv in zip(me.polygons, uvs):
+        for li, c in zip(poly.loop_indices, uv):
+            uvl.data[li].uv = c
+    me.polygons.foreach_set('material_index', mats)
+    fix_normals(me)
+    me.shade_smooth()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.data.materials.append(mat_label(drug)); ob.data.materials.append(mat_label(drug, back=True))
+    # sharp edges on the thin rims
+    for poly in me.polygons:
+        if poly.material_index == 0 and abs(poly.normal.z) > 0.5:
+            poly.use_smooth = False
+    return ob
+
+def liquid_profile(inner, fill_z=FILL_Z, ov=0.03, rise=0.9, decay=0.75):
+    """Liquid: bottom/wall follow the glass inner surface pushed 0.03 mm into the glass (standard Cycles practice for a
+    glass/liquid interface), top = meniscus: concave, rising ~0.9 mm at the wall (water on clean borosilicate)."""
+    P = []
+    for (r, z) in inner:
+        if z > fill_z: break
+        P.append((r + (ov if r > 0 else 0), z - ov))
+    rw = 11.0 + ov
+    P.append((rw, fill_z + rise))
+    for i in range(1, 25):
+        r = rw * (1 - i / 24) ** 1.0
+        d = rw - r
+        P.append((r, fill_z + rise * math.exp(-d / decay)))
+    P[-1] = (0.0, fill_z)
+    return dedupe(P)
+
+def stopper_profile():
+    zb = 36.6                                            # plug ~8.4 mm deep: visible through the neck below the seal
+    P = [(0.0, zb + 0.35)]
+    P += [(1.6 * i / 4, zb + 0.35 - 0.35 * math.sin(math.pi / 2 * i / 4)) for i in range(1, 5)]   # centre dimple
+    P += [(5.6, zb)]
+    P += arc(5.6, zb + 0.7, 0.7, -math.pi / 2, 0, 6)[1:]
+    # plug sits 0.03 mm inside the 12.6 bore: an interference fit would make two faceted surfaces intersect (sawtooth)
+    P = [(min(r, 6.27), z) for r, z in P]
+    P += [(6.27, 44.6), (6.27, 45.0), (9.6, 45.0)]
+    P += arc(9.6, 45.3, 0.3, -math.pi / 2, 0, 4)[1:]
+    P += [(9.9, 47.5)] + arc(9.6, 47.5, 0.3, 0, math.pi / 2, 4)[1:] + [(0.0, 47.8)]
+    return dedupe(P)
+
+def seal_profile():
+    """20 mm crimp seal, 0.2 mm alu, crimp rolled under the glass crown. Closed (outer then inner)."""
+    outer = [(8.88, 39.96), (9.3, 39.86)]
+    outer += arc(9.85, 40.4, 0.55, -math.pi / 2, 0, 8)[1:]
+    outer += [(10.4, 41.2), (10.4, 47.2)]
+    outer += arc(9.8, 47.2, 0.6, 0, math.pi / 2, 8)[1:]
+    outer += [(6.0, 47.8)]
+    inner = [(6.0, 47.62), (9.8, 47.62)]
+    inner += arc(9.8, 47.22, 0.4, math.pi / 2, 0, 6)[1:]
+    inner += [(10.2, 41.2)]
+    inner += arc(9.85, 40.4, 0.35, 0, -math.pi / 2, 6)[1:]
+    inner += [(9.3, 40.06), (8.88, 40.12)]
+    return outer + inner + [outer[0]]
+
+def seal_rfun(r, z, th):
+    # crimp wrinkles: 20 soft folds plus irregularity, only in the rolled zone
+    if z < 41.3:
+        w = min(1.0, (41.3 - z) / 0.9)
+        return r + w * w * 0.028 * math.sin(20 * th + 0.7 * math.sin(3 * th))   # smooth folds; >~12 verts per fold at SEG=256
+    return r
+
+def button_profile():
+    P = [(0.0, 50.75)]
+    P += [(8.0, 50.78), (8.15, 50.72), (8.35, 50.72), (8.5, 50.8)]      # faint concentric moulding ring
+    P += [(9.95, 50.8)]
+    P += arc(9.95, 50.3, 0.5, math.pi / 2, 0, 8)[1:]
+    P += [(10.45, 48.35)]
+    P += arc(10.15, 48.35, 0.3, 0, -math.pi / 2, 5)[1:]
+    P += [(8.0, 48.05), (5.8, 48.05), (5.8, 47.85), (0.0, 47.85)]
+    return dedupe(P)
+
+def button_rfun(r, z, th):
+    # moulded tear-off notch on the rim (as on real flip-off buttons, and the client's reference vial)
+    d = math.atan2(math.sin(th - 0.0), math.cos(th - 0.0))
+    if r > 9.5 and z > 48.9 and abs(d) < 0.07:
+        return r - 0.45 * (1 - (abs(d) / 0.07) ** 2)
+    return r
+
+def fill_receivers():
+    c = bpy.data.collections.get('fill_receivers')
+    if c is None:
+        c = bpy.data.collections.new('fill_receivers')
+    return c
+
+_MATS = {}
+def shared_mats():
+    if not _MATS:
+        _MATS.update(glass=mat_glass(), liquid=mat_liquid(), rubber=mat_rubber(), alu=mat_alu())
+    return _MATS
+
+def build_vial(drug, loc=(0, 0, 0), rot_deg=0.0, name=None, fill=None):
+    M = shared_mats()
+    name = name or drug
+    root = bpy.data.objects.new(f'{name}_root', None)
+    bpy.context.scene.collection.objects.link(root)
+    gp, info = glass_profile()
+    parts = []
+    g = revolve(f'{name}_glass', gp); g.data.materials.append(M['glass']); parts.append(g)
+    lq = revolve(f'{name}_liquid', liquid_profile(info['inner'], fill_z=fill_to_z(fill))); lq.data.materials.append(M['liquid']); parts.append(lq)
+    st = revolve(f'{name}_stopper', stopper_profile()); st.data.materials.append(M['rubber']); parts.append(st)
+    se = revolve(f'{name}_seal', seal_profile(), rfun=seal_rfun); se.data.materials.append(M['alu']); parts.append(se)
+    bt = revolve(f'{name}_button', button_profile(), rfun=button_rfun); bt.data.materials.append(mat_button(DRUGS[drug]['cap'])); parts.append(bt)
+    lb = make_label(f'{name}_label', drug); parts.append(lb)
+    for o in parts:
+        o.parent = root
+    rc = fill_receivers()
+    for o in (lb, bt, se):
+        rc.objects.link(o)
+    for o in (g, lq):
+        o.visible_shadow = True
+    root.location = Vector(loc)
+    root.rotation_euler = (0, 0, math.radians(rot_deg))
+    return root, parts
+
+# ------------------------------------------------------------------------------------------------ studio
+def sweep(color, rough=0.85, floor_rough=0.32, name='sweep'):
+    """Cyclorama: floor -> R80 mm cove -> wall, wide enough for any framing."""
+    verts, faces = [], []
+    xs = [-0.6 + 1.2 * i / 8 for i in range(9)]
+    prof = [(y, 0.0) for y in [-0.6, -0.3, -0.1, 0.0, 0.04]]
+    R = 0.16
+    for i in range(1, 25):
+        a = -math.pi / 2 + (math.pi / 2) * i / 24
+        prof.append((0.04 + R * math.cos(a), R + R * math.sin(a)))
+    prof += [(0.04 + R, z) for z in (0.3, 0.5, 0.9)]
+    for (y, z) in prof:
+        for x in xs:
+            verts.append((x, y, z - 0.00002))
+    n = len(xs)
+    for j in range(len(prof) - 1):
+        for i in range(n - 1):
+            faces.append((j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i))
+    me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); me.shade_smooth()
+    fix_normals(me)
+    ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob)
+    m, nt, out = new_mat('sweep_mat')
+    p = principled(nt, **{'Base Color': color, 'Roughness': rough, 'Specular IOR Level': 0.25})
+    # very faint large-scale tonal variation so the sweep never looks like a flat CG fill
+    tc = nt.nodes.new('ShaderNodeTexCoord')
+    nzt = nt.nodes.new('ShaderNodeTexNoise'); nzt.inputs['Scale'].default_value = 8.0
+    link(nt, tc.outputs['Object'], nzt.inputs['Vector'])
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'
+    mix.inputs['Factor'].default_value = 0.05; mix.inputs['A'].default_value = color
+    link(nt, nzt.outputs['Color'], mix.inputs['B'])
+    link(nt, mix.outputs['Result'], p.inputs['Base Color'])
+    # satin floor (soft, faint reflection of the vial), matte cove/wall
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ'); link(nt, tc.outputs['Object'], sep.inputs[0])
+    t = math_node(nt, 'DIVIDE', sep.outputs['Z'], 0.03, clamp=True)
+    link(nt, math_node(nt, 'ADD', floor_rough, math_node(nt, 'MULTIPLY', t, rough - floor_rough)), p.inputs['Roughness'])
+    link(nt, math_node(nt, 'ADD', 0.5, math_node(nt, 'MULTIPLY', t, -0.25)), p.inputs['Specular IOR Level'])
+    link(nt, p.outputs['BSDF'], out.inputs['Surface'])
+    ob.data.materials.append(m)
+    return ob
+
+def area(name, size, loc, target, power, color=(1, 1, 1), shape='RECTANGLE', spread=180.0, cam=False, caustics=False, linked=False):
+    ld = bpy.data.lights.new(name, 'AREA'); ld.shape = shape
+    if shape in ('RECTANGLE', 'ELLIPSE'):
+        ld.size, ld.size_y = size
+    else:
+        ld.size = size[0]
+    ld.energy = power * LIGHT_SCALE; ld.color = color; ld.spread = math.radians(spread)
+    ld.use_shadow = True
+    try: ld.is_caustics_light = caustics
+    except Exception: pass
+    ob = bpy.data.objects.new(name, ld); bpy.context.scene.collection.objects.link(ob)
+    ob.location = Vector(loc)
+    d = Vector(target) - Vector(loc)
+    ob.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+    ob.visible_camera = cam
+    if linked:
+        ob.light_linking.receiver_collection = fill_receivers()
+    return ob
+
+def card(name, size, loc, target, color=(0, 0, 0, 1), emission=0.0, cam=False):
+    if os.environ.get('VIAL_NOFLAGS'): return None
+    """Flag (black) or bounce card (white). Invisible to the camera, visible to reflections/refraction."""
+    me = bpy.data.meshes.new(name)
+    w, h = size
+    me.from_pydata([(-w / 2, -h / 2, 0), (w / 2, -h / 2, 0), (w / 2, h / 2, 0), (-w / 2, h / 2, 0)], [], [(0, 1, 2, 3)])
+    ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob)
+    ob.location = Vector(loc)
+    d = Vector(target) - Vector(loc)
+    ob.rotation_euler = d.to_track_quat('Z', 'Y').to_euler()
+    m, nt, out = new_mat(name + '_mat')
+    if emission > 0:
+        e = nt.nodes.new('ShaderNodeEmission'); e.inputs['Color'].default_value = color; e.inputs['Strength'].default_value = emission
+        link(nt, e.outputs[0], out.inputs['Surface'])
+    else:
+        p = principled(nt, **{'Base Color': color, 'Roughness': 1.0, 'Specular IOR Level': 0.0})
+        link(nt, p.outputs['BSDF'], out.inputs['Surface'])
+    me.materials.append(m)
+    ob.visible_camera = cam
+    ob.visible_shadow = False
+    return ob
+
+def world(strength, rot_deg=0.0, tint=(1, 1, 1, 1)):
+    w = bpy.data.worlds.new('studio'); bpy.context.scene.world = w
+    w.use_nodes = True
+    nt = w.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    out = nt.nodes.new('ShaderNodeOutputWorld')
+    bg = nt.nodes.new('ShaderNodeBackground'); bg.inputs['Strength'].default_value = strength
+    hdr = os.path.join(CACHE, 'monochrome_studio_02_2k.exr')
+    if os.path.exists(hdr):
+        tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping')
+        mp.inputs['Rotation'].default_value = (0, 0, math.radians(rot_deg))
+        env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(hdr, check_existing=True)
+        link(nt, tc.outputs['Generated'], mp.inputs['Vector']); link(nt, mp.outputs['Vector'], env.inputs['Vector'])
+        mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'; mix.inputs['Factor'].default_value = 1.0
+        link(nt, env.outputs['Color'], mix.inputs['A']); mix.inputs['B'].default_value = tint
+        link(nt, mix.outputs['Result'], bg.inputs['Color'])
+    else:
+        bg.inputs['Color'].default_value = (0.5, 0.5, 0.5, 1)
+    link(nt, bg.outputs[0], out.inputs['Surface'])
+    w.cycles_visibility.camera = False
+
+def camera(loc, target, lens=100.0, fstop=22.0, focus=None):
+    cd = bpy.data.cameras.new('cam'); cd.lens = lens
+    cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 36.0; cd.sensor_width = 36.0
+    cd.clip_start = 0.01; cd.clip_end = 10
+    ob = bpy.data.objects.new('cam', cd); bpy.context.scene.collection.objects.link(ob)
+    ob.location = Vector(loc)
+    ob.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
+    bpy.context.scene.camera = ob
+    if fstop:
+        cd.dof.use_dof = True; cd.dof.aperture_fstop = fstop
+        cd.dof.aperture_blades = 7; cd.dof.aperture_rotation = math.radians(10)
+        cd.dof.focus_distance = (Vector(focus or target) - Vector(loc)).length
+    return ob
+
+def rig_light():
+    """Bright field (pharma packshot): pale sweep, two tall strip lights behind-side for clean vertical highlights,
+    a top softbox, a soft key on the wall behind the vial, black flags just out of frame for dark glass edges,
+    a big low front fill so the label reads evenly."""
+    sweep(srgb((232, 235, 240)), rough=0.7, floor_rough=0.7)    # uniform: no visible floor/cove seam
+    world(0.12, rot_deg=40)
+    area('strip_L', (0.035, 0.24), (-0.15, 0.10, 0.07), (0, 0, 0.026), 6.0)
+    area('strip_R', (0.035, 0.24), (0.15, 0.10, 0.07), (0, 0, 0.026), 6.0)
+    area('top', (0.22, 0.22), (0.02, -0.06, 0.30), (0, 0, 0.03), 8.0)
+    area('fill', (0.45, 0.35), (-0.20, -0.40, 0.10), (0, 0, 0.025), 12.0)
+    area('fill_R', (0.30, 0.30), (0.25, -0.35, 0.05), (0, 0, 0.025), 10.0, linked=True)
+    area('wall_glow', (0.14, 0.10), (0.0, 0.035, 0.012), (0, 0.13, 0.10), 2.0, spread=120)
+    card('flag_L', (0.04, 0.22), (-0.048, 0.055, 0.06), (0, 0, 0.06))
+    card('flag_R', (0.04, 0.22), (0.048, 0.055, 0.06), (0, 0, 0.06))
+
+def rig_navy():
+    """Dark field on brand navy: strips behind the vial draw bright edge lines, a cool glow on the wall gives depth,
+    a restrained front fill keeps the white label clean but not glaring."""
+    sweep(srgb((5, 26, 60)), rough=0.7)
+    world(0.03, rot_deg=40, tint=(0.75, 0.85, 1.0, 1))
+    area('strip_L', (0.03, 0.24), (-0.10, 0.12, 0.07), (0, 0, 0.026), 16.0)
+    area('strip_R', (0.03, 0.24), (0.10, 0.12, 0.07), (0, 0, 0.026), 16.0)
+    area('top', (0.16, 0.16), (0.0, 0.0, 0.28), (0, 0, 0.03), 2.5)
+    area('fill', (0.40, 0.30), (-0.22, -0.40, 0.11), (0, 0, 0.025), 4.0)
+    area('fill_label', (0.40, 0.30), (-0.18, -0.42, 0.09), (0, 0, 0.02), 40.0, linked=True)
+    area('wall_glow', (0.12, 0.08), (0.0, 0.035, 0.010), (0, 0.13, 0.10), 1.6, color=(0.55, 0.75, 1.0), spread=110)
+    card('flag_L', (0.05, 0.24), (-0.09, -0.02, 0.05), (0, 0, 0.05))
+    card('flag_R', (0.05, 0.24), (0.09, -0.02, 0.05), (0, 0, 0.05))
+
+# ------------------------------------------------------------------------------------------------ shots
+LIGHT_SCALE = 0.05
+VIAL_H = 51.0     # mm incl. button
+def frame_cam(target_z_mm, frame_h_mm, elev_deg=3.0, azim_deg=0.0, lens=100.0, fstop=22.0, target_xy=(0, 0), focus_y_mm=0.0):
+    vfov = 2 * math.atan(18.0 / lens)
+    dist = (frame_h_mm / 2) / math.tan(vfov / 2) * MM
+    t = Vector((target_xy[0] * MM, target_xy[1] * MM, target_z_mm * MM))
+    e, a = math.radians(elev_deg), math.radians(azim_deg)
+    loc = t + Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e))) * dist
+    focus = Vector((target_xy[0] * MM, focus_y_mm * MM, target_z_mm * MM))
+    return camera(loc, t, lens=lens, fstop=fstop, focus=focus)
+
+SHOTS = {
+    # name: vials [(drug, (x,y) mm, rot deg)], rig, camera kwargs
+    'sema_light':  dict(vials=[('semaglutide', (0, 0), 0)], rig='light', cam=dict(target_z_mm=26, frame_h_mm=100, elev_deg=2)),
+    'tirz_navy':   dict(vials=[('tirzepatide', (0, 0), 0)], rig='navy', cam=dict(target_z_mm=26, frame_h_mm=100, elev_deg=2)),
+    'pair_light':  dict(vials=[('semaglutide', (-15.5, -4), 8), ('tirzepatide', (15.5, 4), -8)], rig='light',
+                        cam=dict(target_z_mm=26, frame_h_mm=134, elev_deg=3)),
+    'pair_navy':   dict(vials=[('semaglutide', (-15.5, -4), 8), ('tirzepatide', (15.5, 4), -8)], rig='navy',
+                        cam=dict(target_z_mm=26, frame_h_mm=134, elev_deg=3)),
+    'macro_light': dict(vials=[('semaglutide', (0, 0), 12)], rig='light',
+                        cam=dict(target_z_mm=35.5, frame_h_mm=44, elev_deg=9, azim_deg=-14, fstop=11, focus_y_mm=-8.0)),
+    'macro_navy':  dict(vials=[('tirzepatide', (0, 0), 12)], rig='navy',
+                        cam=dict(target_z_mm=35.5, frame_h_mm=44, elev_deg=9, azim_deg=-14, fstop=11, focus_y_mm=-8.0)),
+    'sema_navy':   dict(vials=[('semaglutide', (0, 0), 0)], rig='navy', cam=dict(target_z_mm=26, frame_h_mm=100, elev_deg=2)),
+    'tirz_light':  dict(vials=[('tirzepatide', (0, 0), 0)], rig='light', cam=dict(target_z_mm=26, frame_h_mm=100, elev_deg=2)),
+    # end-card cut-outs: front 3/4, raised camera so the meniscus reads as an ellipse; use with --transparent
+    'sema_alpha':  dict(vials=[('semaglutide', (0, 0), -14)], rig='light', res=(1125, 1800),
+                        cam=dict(target_z_mm=25.5, frame_h_mm=76, elev_deg=9, azim_deg=-22)),
+    'tirz_alpha':  dict(vials=[('tirzepatide', (0, 0), -14)], rig='light', res=(1125, 1800),
+                        cam=dict(target_z_mm=25.5, frame_h_mm=76, elev_deg=9, azim_deg=-22)),
+    'turntable':   dict(vials=[('semaglutide', (0, 0), 0)], rig='light', cam=dict(target_z_mm=26, frame_h_mm=100, elev_deg=2), spin=True),
+}
+
+def render_settings(samples, scale, exposure=0.0, threshold=0.01):
+    sc = bpy.context.scene
+    sc.render.engine = 'CYCLES'
+    cy = sc.cycles
+    cy.device = 'CPU'
+    sc.render.resolution_x, sc.render.resolution_y = 1080, 1920
+    sc.render.resolution_percentage = int(round(scale * 100))
+    cy.samples = samples; cy.use_adaptive_sampling = True; cy.adaptive_threshold = threshold
+    cy.adaptive_min_samples = min(32, samples)
+    cy.use_denoising = True; cy.denoiser = 'OPENIMAGEDENOISE'
+    cy.denoising_input_passes = 'RGB_ALBEDO_NORMAL'; cy.denoising_prefilter = 'ACCURATE'
+    B = int(os.environ.get('VIAL_BOUNCES', '24'))
+    cy.max_bounces = B; cy.transmission_bounces = B; cy.glossy_bounces = 8; cy.diffuse_bounces = 3
+    cy.transparent_max_bounces = 16; cy.volume_bounces = 2
+    cy.caustics_refractive = True; cy.caustics_reflective = False
+    cy.blur_glossy = 0.4
+    cy.sample_clamp_direct = 0.0; cy.sample_clamp_indirect = 6.0
+    cy.use_guiding = os.environ.get('VIAL_GUIDING', '1') == '1'
+    cy.seed = 7
+    sc.render.film_transparent = False
+    sc.view_settings.view_transform = 'Khronos PBR Neutral'
+    sc.view_settings.look = 'None'
+    sc.view_settings.exposure = exposure
+    sc.render.image_settings.file_format = 'PNG'
+    sc.render.image_settings.color_depth = '16'
+    sc.render.threads_mode = 'AUTO'
+
+def setup_transparent(mode, roots):
+    """RGBA output, straight alpha. The sweep is never seen directly by the camera, but glass/liquid still refract and
+    reflect it (so the glass is never 'empty'); place the sprite on a backdrop of similar tone (#F7F7F7 for light)."""
+    sc = bpy.context.scene
+    sc.render.film_transparent = True
+    sc.cycles.film_transparent_glass = False
+    sc.render.image_settings.color_mode = 'RGBA'
+    sw = bpy.data.objects['sweep']
+    vial_objs = [o for r in roots for o in r.children]
+    if mode == 'vial':
+        sw.visible_camera = False
+    else:
+        sw.is_shadow_catcher = True
+        if mode == 'shadow':
+            for o in vial_objs:
+                o.visible_camera = False
+
+def reset():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    _MATS.clear()
+
+def build_shot(name, fill=None, rig=None):
+    S = SHOTS[name]
+    reset()
+    roots = []
+    for drug, (x, y), rot in S['vials']:
+        r, _ = build_vial(drug, loc=(x * MM, y * MM, 0), rot_deg=rot, name=f'{drug}_{len(roots)}', fill=fill)
+        roots.append(r)
+    (rig_light if (rig or S['rig']) == 'light' else rig_navy)()
+    frame_cam(**S['cam'])
+    return S, roots
+
+def main():
+    argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--shot', default='sema_light'); ap.add_argument('--samples', type=int, default=128)
+    ap.add_argument('--scale', type=float, default=1.0); ap.add_argument('--out', default=os.path.join(HERE, 'out'))
+    ap.add_argument('--exposure', type=float, default=None); ap.add_argument('--threshold', type=float, default=0.01)
+    ap.add_argument('--frames', type=int, default=0, help='turntable: total frames for 360 deg')
+    ap.add_argument('--frame-range', default=None, help='a:b (turntable)')
+    ap.add_argument('--tag', default=''); ap.add_argument('--save-blend', action='store_true')
+    ap.add_argument('--list', action='store_true')
+    ap.add_argument('--fill', type=float, default=None, help='0..1 fraction of the body, or >1 = fill line in mm (default 26.3)')
+    ap.add_argument('--rig', choices=['light', 'navy'], default=None, help='override the shot\'s set')
+    ap.add_argument('--seed', type=int, default=7)
+    ap.add_argument('--transparent', choices=['vial', 'shadow', 'both'], default=None,
+                    help='RGBA film: vial = vial only (sweep hidden from camera, still refracted); '
+                         'shadow = shadow-catcher pass only; both = vial + caught shadow in one image')
+    a = ap.parse_args(argv)
+    if a.list:
+        print('\n'.join(SHOTS)); return
+    os.makedirs(a.out, exist_ok=True)
+    S, roots = build_shot(a.shot, fill=a.fill, rig=a.rig)
+    expo = a.exposure if a.exposure is not None else (0.25 if S['rig'] == 'light' else 0.0)
+    render_settings(a.samples, a.scale, expo, a.threshold)
+    sc = bpy.context.scene
+    cy = sc.cycles; cy.seed = a.seed
+    if 'res' in S:
+        sc.render.resolution_x, sc.render.resolution_y = S['res']
+    if a.transparent:
+        setup_transparent(a.transparent, roots)
+    if a.save_blend:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(a.out, f'{a.shot}.blend'))
+    log = []
+    if S.get('spin') and a.frames:
+        lo, hi = (0, a.frames) if not a.frame_range else map(int, a.frame_range.split(':'))
+        for f in range(lo, hi):
+            for r in roots:
+                r.rotation_euler = (0, 0, 2 * math.pi * f / a.frames)
+            sc.render.filepath = os.path.join(a.out, f'{a.shot}{a.tag}_{f:04d}.png')
+            t0 = time.time(); bpy.ops.render.render(write_still=True); dt = time.time() - t0
+            log.append(dict(shot=a.shot, frame=f, samples=a.samples, scale=a.scale, seconds=round(dt, 2)))
+            print(f'FRAME {f} {dt:.1f}s', flush=True)
+    else:
+        sc.render.filepath = os.path.join(a.out, f'{a.shot}{a.tag}.png')
+        t0 = time.time(); bpy.ops.render.render(write_still=True); dt = time.time() - t0
+        log.append(dict(shot=a.shot, samples=a.samples, scale=a.scale, threshold=a.threshold, seconds=round(dt, 2)))
+        print(f'RENDER {a.shot} {a.samples}spp scale {a.scale}: {dt:.1f}s', flush=True)
+    with open(os.path.join(a.out, 'timings.jsonl'), 'a') as fh:
+        for l in log: fh.write(json.dumps(l) + '\n')
+
+if __name__ == '__main__':
+    main()
