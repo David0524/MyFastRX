@@ -69,8 +69,9 @@ def build(sync=None, name='v2a_glass_house'):
         pn += [(hb, 0.6, n, 120) for n in v]
     parts += [
         Part('piano', I.piano_steinway(seed=78), pn, gain_db=-3, chain=[lambda x: fx.hpf(x, 180, 2),
-             lambda x: fx.comp(x, -20, 3, 5, 80, 3), lambda x: fx.eq(x, [('peak', 450, -3, 1.0), ('high_shelf', 6000, 2, 0.7)])],
-             sends={'plate': -16, 'hall': -20}, pump={'depth_db': 5, 'release_ms': 200}, render_opts={'release': 0.12}),
+             lambda x: fx.comp(x, -20, 3, 5, 80, 3), lambda x: fx.eq(x, [('peak', 450, -3, 1.0)])],
+             sends={'plate': -16, 'hall': -20}, pump={'depth_db': 5, 'release_ms': 200}, render_opts={'release': 0.12},
+             gain_auto=sorted(sum([[(pb - 0.1, 0), (pb, -4), (pb + 5.5, -4), (pb + 5.7, 0)] for pb in prices], [(0, 0)]))),
         Part('saw', I.surge('Polysynths/Uni Saw FB'), [n for n in pn if n[2] >= 64], gain_db=-13, chain=[lambda x: fx.hpf(x, 400, 2),
              lambda x: fx.width(x, 1.4)], sends={'hall': -16}, pump={'depth_db': 9, 'release_ms': 230}),
     ]
@@ -90,10 +91,10 @@ def build(sync=None, name='v2a_glass_house'):
     phrase = [(0, 0.5, 85, 100), (0.75, 0.5, 83, 90), (1.5, 0.5, 81, 96), (2.0, 1.0, 80, 92), (3.5, 0.5, 78, 84), (4.0, 1.5, 81, 96)]
     for pb in prices: hook += T.shift(phrase, pb)
     parts += [
-        Part('hook', I.piano_steinway(seed=41), [(n[0], n[1], n[2] - 12, n[3]) for n in hook], gain_db=-10, pan=0.15,
+        Part('hook', I.piano_steinway(seed=41), [(n[0], n[1], n[2] - 12, min(127, n[3] + 12)) for n in hook], gain_db=-5, pan=0.15,
              chain=[lambda x: fx.hpf(x, 250, 2), lambda x: fx.lpf(x, 6000, 2)], sends={'delay': -14, 'plate': -16}),
-        Part('hook_soft', I.surge('Plucks/Nice Pluck 1'), [(n[0], n[1], n[2] - 12, n[3] - 20) for n in hook], gain_db=-20, pan=-0.2,
-             chain=[lambda x: fx.hpf(x, 300, 2), lambda x: fx.lpf(x, 3500, 2)], sends={'hall': -18}),
+        Part('hook_soft', I.surge('Leads/Butter'), [(n[0], n[1] * 0.9, n[2] - 12, n[3]) for n in hook], gain_db=-12, pan=-0.1,
+             chain=[lambda x: fx.hpf(x, 250, 2), lambda x: fx.lpf(x, 3500, 2)], sends={'delay': -16, 'hall': -18}),
     ]
     # ---------------- benefit brass stabs (VSCO 2 CE trumpet + horn, CC0)
     br, hn = [], []
@@ -114,7 +115,7 @@ def build(sync=None, name='v2a_glass_house'):
         Part('btn_horn', I.brass('FHornStac'), [(btn, 0.8, n, 120) for n in [57, 61, 64]], gain_db=-9, sends={'hall': -6}),
         Part('btn_saw', I.surge('Polysynths/Uni Saw FB'), [(btn, 2.5, n, 110) for n in vb], gain_db=-15, chain=[lambda x: fx.hpf(x, 300, 2)],
              sends={'hall': -8}),
-        Part('btn_pad', I.surge('Pads/Bright'), [(btn, end - btn - 0.5, n, 80) for n in [57, 64, 69, 73, 76]], gain_db=-20,
+        Part('btn_pad', I.surge('Pads/MKS-70 Warm Pad'), [(btn - 0.25, end - btn - 0.25, n, 84) for n in [57, 64, 69, 73, 76]], gain_db=-16,
              chain=[lambda x: fx.hpf(x, 250, 2)], sends={'hall': -10}),
         Part('btn_sub', I.surge('Basses/Sub 2'), [(btn, 6.0, 33, 120)], bus='bass', gain_db=-6, chain=[lambda x: fx.parallel_sat_bass(x)],
              gain_auto=[(btn, 0), (btn + 1.0, 0), (btn + 5.5, -40), (btn + 6, -90)]),
@@ -125,10 +126,10 @@ def build(sync=None, name='v2a_glass_house'):
     sfx = []
     im, ims = sfxlib.impact(33); sfx.append(Sfx('impact_f0', im, S['impact'], ims, gain_db=-6))
     for i, t in enumerate(S['benefits']):
-        sfx += hit(t, ['whoosh-fast-medium', 'whoosh-fast-hard', 'whoosh-medium-hard'][i], ['pop-medium-in', 'pop-large-in', 'pop-medium-bubble'][i],
+        sfx += hit(t, ['whoosh-fast-medium', 'whoosh-fast-hard', 'whoosh-medium-hard'][i], ['pop-medium-in', 'pop-large-in', 'pop-medium-in'][i],
                    whoosh_db=-8, pop_db=-6, pan=[0.35, -0.35, 0.2][i])
     for t in (S['price1'], S['price2']):
-        a, s = sfxlib.wz('pop-small-in'); sfx.append(Sfx('price_pop', a, t, s, gain_db=-10))
+        a, s = sfxlib.wz('pop-medium-in'); sfx.append(Sfx('price_pop', a, t, s, gain_db=-12))
     rz, rzs = sfxlib.noise_riser(S['gap'] - S['benefits'][-1]); sfx.append(Sfx('riser', rz, S['gap'], rzs, gain_db=-13))
     rc, rcs = sfxlib.reverse_crash(S['button'] - S['gap'] + G.beat); sfx.append(Sfx('rev_crash', rc, S['button'] - 0.005, rcs, gain_db=-9))
     im2, ims2 = sfxlib.impact(33); sfx.append(Sfx('impact_button', im2, S['button'], ims2, gain_db=-7, send_hall_db=-14))

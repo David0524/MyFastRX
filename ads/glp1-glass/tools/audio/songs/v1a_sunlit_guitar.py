@@ -1,7 +1,7 @@
 """Video 1 sketch A, "Sunlit Guitar": warm indie-pop bed for the UGC ad, 100 BPM (18 frames/beat at 30 fps), A major.
 Original composition. Under dialogue: guitar-led groove with air around 1-4 kHz, hook only in the gaps between lines.
   bar 0        groove already playing, light (chops, muted guitar, shaker, soft kick) under "Wait... $58 a month?!"
-  lift_beat    (default beat 4 = 2.4 s, right after the reveal line) bass, claps, tambourine in; reverse swell into it;
+  lift_beat    (default beat 4 = 2.4 s, right after the reveal line) bass, claps, second shaker in; reverse swell into it;
                piano + pluck answer in the reaction gap
   gap_beats    hook phrases answer each line in the pauses (parameters; default from V1_LINES)
   button_beat  (default 26 = 15.6 s) tonic A6/9 hit: slow downstroke, bass, kick + soft crash, piano; rings ~3 s
@@ -43,7 +43,7 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
         Part('sidestick', I.kit(seed=23), T.humanize(sn, seed=23, **hum), bus='drums', gain_db=-13, chain=[lambda x: fx.hpf(x, 200, 2)]),
         Part('shaker', I.shaker_small(seed=24), T.humanize(sh, seed=24, ms=5, vel=6, bpm=G.bpm), bus='drums', gain_db=-17, pan=0.4,
              chain=[lambda x: fx.hpf(x, 600, 2)]),
-        Part('tamb', I.tambourine(seed=25), T.humanize(tb, seed=25, **hum), bus='drums', gain_db=-19, pan=-0.45,
+        Part('shaker2', I.shaker_large(seed=25), T.humanize([(n[0], n[1], 61, n[3]) for n in tb], seed=25, **hum), bus='drums', gain_db=-19, pan=-0.45,
              chain=[lambda x: fx.hpf(x, 600, 2)]),
         Part('hat', I.kit(I.HATPHAT, seed=26), T.humanize(hat, seed=26, **hum), bus='drums', gain_db=-16, pan=0.2,
              chain=[lambda x: fx.hpf(x, 500, 2)]),
@@ -90,17 +90,20 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
     hook = []
     for gb, m in zip(gap_beats, motifs): hook += T.shift(m, gb)
     hook += [(button_beat, 2.0, 81, 96), (button_beat, 2.0, 76, 80)]
-    keys = [(n[0], n[1] + 0.25, n[2], n[3] - 12) for n in hook]   # client: no chimes/bells -> warm upright piano double
+    # client: "I hate the chimes" -> hook played an octave lower on warm clean electric guitar, doubled by the
+    # felt-y upright piano (no synth plucks, no mallets, nothing above ~1 kHz fundamentals)
+    low = [(n[0], n[1], n[2] - 12, n[3]) for n in hook]
     parts += [
-        Part('pluck', I.surge('Plucks/Nice Pluck 1'), hook, gain_db=-11, pan=0.15, chain=[lambda x: fx.hpf(x, 350, 2), lambda x: fx.lpf(x, 4200, 2)],
-             sends={'delay': -14, 'hall': -18}),
-        Part('keys', I.piano_upright(seed=31), keys, gain_db=-14, pan=-0.2, chain=[lambda x: fx.hpf(x, 300, 2), lambda x: fx.lpf(x, 5000, 2)], sends={'plate': -16}),
+        Part('gtr_lead', I.gtr_clean(seed=31), [(n[0], n[1] + 0.2, n[2], n[3] - 4, {'release': 0.4}) for n in low], gain_db=-8, pan=0.15,
+             chain=[lambda x: fx.hpf(x, 200, 2), lambda x: fx.lpf(x, 4500, 2)], sends={'delay': -16, 'plate': -16}),
+        Part('keys', I.piano_upright(seed=32), [(n[0], n[1] + 0.25, n[2], n[3] - 8) for n in low], gain_db=-8, pan=-0.2,
+             chain=[lambda x: fx.hpf(x, 200, 2), lambda x: fx.lpf(x, 5000, 2)], sends={'plate': -16}),
     ]
     # ---------------- end-card warmth: pad blooms under the button chord
-    parts.append(Part('end_pad', I.surge('Pads/Bright'), [(button_beat - 0.25, 6.5, n, 70) for n in [57, 64, 66, 71, 73]],
-                      gain_db=-21, chain=[lambda x: fx.hpf(x, 250, 2), lambda x: fx.lpf(x, 6000, 2)], sends={'hall': -10}))
+    parts.append(Part('end_pad', I.surge('Pads/MKS-70 Warm Pad'), [(button_beat - 0.5, 6.5, n, 74) for n in [57, 64, 66, 71, 73]],
+                      gain_db=-17, chain=[lambda x: fx.hpf(x, 200, 2), lambda x: fx.lpf(x, 3500, 2)], sends={'hall': -12}))
     # ---------------- button percussion
-    parts.append(Part('btn_kit', I.kit(seed=30), [(button_beat, 0.3, I.KICK, 110), (button_beat, 0.3, I.CRASH, 86)], bus='drums',
+    parts.append(Part('btn_kit', I.kit(seed=30), [(button_beat, 0.3, I.KICK, 110), (button_beat, 0.3, I.CRASH, 70)], bus='drums',
                       gain_db=-5, sends={'hall': -20}))
     # ---------------- SFX: soft reverse swell into the lift (real reversed crash)
     sfx = []
