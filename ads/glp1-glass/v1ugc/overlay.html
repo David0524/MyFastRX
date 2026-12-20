@@ -88,7 +88,7 @@ function draw(t){
     if(VI){ const vk=back((t-s.t0-0.08)/0.34), vo=ease((t-s.t0-0.08)/0.14)*(1-out), vh=L.vH*S;
       // the vial stands at the card's right edge, overlapping it a little, a touch lower than the card: a product shot,
       // not a sticker. Straight-alpha Cycles render; its own soft shadow is a CSS drop shadow matched to the card's.
-      h+=`<img class="vial" data-h="${vh}" data-ov="${L.vOver*S}" src="${VI}" style="position:absolute;height:${vh}px;left:0px;bottom:${L.h-L.stB-L.vDrop*S}px;opacity:${vo};
+      h+=`<img class="vial" data-h="${vh}" data-ov="${L.vOver*S}" src="${VM==='st'?VI.replace('_card.png','_card_st.png'):VI}" style="position:absolute;height:${vh}px;left:0px;bottom:${L.h-L.stB-L.vDrop*S}px;opacity:${vo};
         transform-origin:50% 100%;transform:translateY(${(1-vk)*26*S+out*12}px) rotate(${(1-vk)*-3}deg) scale(${0.92+0.08*vk});
         filter:drop-shadow(0 ${16*S}px ${22*S}px rgba(0,20,50,.32)) drop-shadow(0 ${3*S}px ${5*S}px rgba(0,20,50,.18))">`; }
   }
@@ -103,10 +103,13 @@ function draw(t){
 }
 // card + vial as one centred pair: measure the card's layout width (transforms excluded), then shift both
 function place(){ document.querySelectorAll('.vial').forEach(v=>{ const c=v.previousElementSibling; if(!c||!c.classList.contains('sb')) return;
+  if(VM==='in'){ const S=L.cS, ch=c.offsetHeight, vh=ch*0.92, vw=vh*(VR[v.getAttribute('src')]||0.45);   // test: the vial inside the card
+    c.style.paddingRight=(42*S+vw+18*S)+'px'; c.style.marginLeft='0px'; const cw=c.offsetWidth;
+    v.style.height=vh+'px'; v.style.left=(L.w/2+cw/2-30*S-vw)+'px'; v.style.bottom=(L.h-L.stB+ch*0.04)+'px'; return; }
   const cw=c.offsetWidth, vw=+v.dataset.h*(VR[v.getAttribute('src')]||0.45), ov=+v.dataset.ov, shift=(vw-ov)/2;
   c.style.marginLeft=(-shift)+'px';
   v.style.left=(L.w/2-shift+cw/2-ov)+'px'; }); }
-let DD=null; const VR={};
+let DD=null; const VR={}; const VM=new URLSearchParams(location.search).get('vm')||'';
 window.setup=async()=>{ await Promise.all(['500','600','700','900'].map(w=>document.fonts.load(`${w} 40px G`)));TL=await (await fetch('timeline.json')).json(); await Promise.all(Object.values(TL.vials||{}).map(src=>new Promise(r=>{const i=new Image();i.onload=()=>{VR[src]=i.naturalWidth/i.naturalHeight;r()};i.onerror=r;i.src=src;}))); try{DD=(await (await fetch('phone/insert_disc.json')).json())[P.get('fmt')||'9x16'];}catch(e){DD=null} await document.fonts.ready; window.READY=true;};
 window.draw=draw; window.L=L; setup();
 </script></body></html>
