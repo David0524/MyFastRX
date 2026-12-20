@@ -36,13 +36,16 @@ function txt(g, s, x, y, o) {   // o: {px, wt, color, align, track(em), alpha, i
 function width(g, s, px, wt, track = 0) { g.save(); g.font = font(px, wt); g.letterSpacing = `${track * px}px`; const w = g.measureText(s).width; g.restore(); return w; }
 
 // price: superior "$", Black numerals, "/mo" in Bold accent on the baseline. Returns total width.
-function priceWidth(g, amount, N) { return width(g, '$', N * 0.5, 700) + N * 0.035 + width(g, amount, N, 900, -0.015) + N * 0.045 + width(g, '/mo', N * 0.36, 700); }
+// price, styled like the V1 price card (v1ugc/overlay.html .sb): small raised "$" and the number in Geist Bold navy
+// (tracking -4.5 %), "/mo" SemiBold in the small-text blue on the baseline
+function priceWidth(g, amount, N) { return width(g, '$', N * 0.46, 700) + N * 0.03 + width(g, amount, N, 700, -0.045) + N * 0.045 + width(g, '/mo', N * 0.34, 600); }
 function drawPrice(g, x, base, amount, N, ink, accent, meta) {
   const capN = N * CAP;
   let cx = x;
-  txt(g, '$', cx, base - capN + N * 0.5 * CAP, {px: N * 0.5, wt: 700, color: ink, ...meta, id: meta.id + ':$'}); cx += width(g, '$', N * 0.5, 700) + N * 0.035;
-  txt(g, amount, cx, base, {px: N, wt: 900, color: ink, track: -0.015, ...meta, id: meta.id + ':amount'}); cx += width(g, amount, N, 900, -0.015) + N * 0.045;
-  txt(g, '/mo', cx, base, {px: N * 0.36, wt: 700, color: accent, ...meta, id: meta.id + ':unit'});
+  txt(g, '$', cx, base - capN + N * 0.46 * CAP, {px: N * 0.46, wt: 700, color: ink, ...meta, id: meta.id + ':$'}); cx += width(g, '$', N * 0.46, 700) + N * 0.03;
+  txt(g, amount, cx, base, {px: N, wt: 700, color: ink, track: -0.045, ...meta, id: meta.id + ':amount'}); cx += width(g, amount, N, 700, -0.045) + N * 0.045;
+  txt(g, '/mo', cx, base, {px: N * 0.34, wt: 600, color: accent, ...meta, id: meta.id + ':unit'});
+  return cx + width(g, '/mo', N * 0.34, 600) - x;
 }
 
 function checkIcon(g, cx, cy, size, p, fillCol, alpha = 1) {   // filled circle, white check drawn by p in [0,1]
@@ -141,9 +144,10 @@ function drawWord(g, el, f, W, cam, camStill) {
 
 function priceStack(g, L) {   // baselines of the price column, vertically centred on L.cy
   const capE = L.eyebrow_px * CAP, capN = L.name_px * CAP, capS = L.starting_px * CAP, capP = L.N * CAP, capQ = L.qual_px * CAP;
-  const g1 = L.name_px * 0.36, g2 = L.name_px * 0.62, g3 = L.starting_px * 0.34, g4 = L.qual_px * 0.5;
-  const total = capE + g1 + capN + g2 + capS + g3 + capP + g4 + capQ, top = L.cy - total / 2;
-  const b = {}; b.eyebrow = top + capE; b.name = b.eyebrow + g1 + capN; b.starting = b.name + g2 + capS; b.price = b.starting + g3 + capP; b.qual = b.price + g4 + capQ;
+  const g1 = L.name_px * 0.36, g2 = L.name_px * 0.62, g3 = L.starting_px * 0.34, g4 = L.qual_px * 0.42, g5 = L.qual_px * 0.5;
+  const total = capE + g1 + capN + g2 + capS + g3 + capP + g4 + 2 + g5 + capQ, top = L.cy - total / 2;
+  const b = {}; b.eyebrow = top + capE; b.name = b.eyebrow + g1 + capN; b.starting = b.name + g2 + capS; b.price = b.starting + g3 + capP;
+  b.rule = b.price + g4; b.qual = b.rule + 2 + g5 + capQ;
   return {b, top, total};
 }
 function drawPriceBlock(g, el, f, W, cam, camStill) {
@@ -153,13 +157,14 @@ function drawPriceBlock(g, el, f, W, cam, camStill) {
   g.translate(an.dx, an.dy); scaled(g, L.x0, top + total / 2, an.s);
   const settled = an.done && camStill && f < el.f_out;
   const m = {alpha: an.a, role: 'price', settled};
-  txt(g, el.eyebrow, L.x0, b.eyebrow, {px: L.eyebrow_px, wt: 600, color: W.accent_small, track: 0.14, ...m, id: el.id + ':eyebrow', role: 'label'});
+  txt(g, el.eyebrow, L.x0, b.eyebrow, {px: L.eyebrow_px, wt: 700, color: W.accent_small, track: 0.13, ...m, id: el.id + ':eyebrow', role: 'label'});
   txt(g, el.name, L.x0, b.name, {px: L.name_px, wt: 700, color: W.ink, track: -0.01, ...m, id: el.id + ':name', role: 'label'});
-  txt(g, el.starting, L.x0, b.starting, {px: L.starting_px, wt: 600, color: W.ink, ...m, id: el.id + ':starting', role: 'qualifier'});
+  txt(g, el.starting, L.x0, b.starting, {px: L.starting_px, wt: 600, color: W.sub, ...m, id: el.id + ':starting', role: 'qualifier'});
   g.save(); g.globalAlpha *= an.a;
-  drawPrice(g, L.x0 - L.N * 0.02, b.price, el.amount, L.N, W.ink, W.accent, {id: el.id + ':price', role: 'price', settled});
+  const pw = drawPrice(g, L.x0 - L.N * 0.02, b.price, el.amount, L.N, W.ink, W.accent_small, {id: el.id + ':price', role: 'price', settled});
+  g.fillStyle = W.rule; g.fillRect(L.x0, b.rule, Math.max(pw, width(g, el.qualifier, L.qual_px, 600)), 2);    // thin rule, then the qualifier
   g.restore();
-  txt(g, el.qualifier, L.x0, b.qual, {px: L.qual_px, wt: 600, color: W.ink, ...m, id: el.id + ':qualifier', role: 'qualifier'});
+  txt(g, el.qualifier, L.x0, b.qual, {px: L.qual_px, wt: 600, color: W.sub, ...m, id: el.id + ':qualifier', role: 'qualifier'});
 }
 
 function drawBenefit(g, el, f, W, cam, camStill) {

@@ -81,12 +81,12 @@ C = dict(
 WORLDS = {
     'light': dict(bg_top='#F2F4F7', bg_bot='#DEE3EA',   # centred on the lookdev light sweep #E8EBF0 (refracted in the glass)
                   ink=C['navy'], accent=C['blue'], accent_small=C['blue600'],
-                  fine=C['slate'], rig='bright-field'),
+                  fine=C['slate'], sub=C['slate'], rule='#C5D0DE', rig='bright-field'),
     'dark': dict(bg_top='#0A2552', bg_bot='#03132E',    # centred on the lookdev navy sweep #051A3C
                  ink=C['white'], accent=C['sky'], accent_small=C['sky'],
-                 fine=C['mist'], rig='dark-field'),
+                 fine=C['mist'], sub=C['mist'], rule='rgba(255,255,255,0.22)', rig='dark-field'),
     'end': dict(bg_top=C['paper'], bg_bot='#E6EDF7', bg_split=0.46, ink=C['navy'], accent=C['blue'],
-                accent_small=C['blue600'], fine=C['slate'], rig='bright-field'),
+                accent_small=C['blue600'], fine=C['slate'], sub=C['slate'], rule='#C5D0DE', rig='bright-field'),
 }
 
 # ------------------------------------------------------------------------------------------------ formats and safe zones
@@ -103,10 +103,10 @@ TRIPLE_SAFE = dict(x0=65, y0=420, x1=1015, y1=1248,
                    note='9:16 region that survives centre crops to 4:5 and 1:1 (research/01 takeaway 7); used for review overlays')
 
 # type scale (px at 1080 wide). Phone check: a 1080-px-wide video fills a ~390-pt-wide phone, so 1 px = 0.361 pt.
-TYPE = dict(phone_pt_per_px=390 / 1080, min_fine_px=30, min_qualifier_px=42)
+TYPE = dict(phone_pt_per_px=390 / 1080, min_fine_px={'9x16': 22, '4x5': 21, '1x1': 21}, min_qualifier_px=32)
 
 # disclaimer: same 30 px Medium in every format (11 pt on a phone), bottom of the safe box, visible on every frame
-DISC_PX, DISC_LH = 30, 38
+DISC_PX, DISC_LH = 26, 33   # client direction 2026-12-20: smaller, matching the shared end card's 26 px
 def wrap(s, wt, px, width):
     out, cur = [], ''
     for w in s.split():
@@ -538,7 +538,8 @@ QA = dict(
     allowed_sfx=ALLOWED_SFX,
     frames=N, fps=FPS, duration_s=N / FPS, price_readable_by_frame=45, price_readable_by_s=1.5, endcard_complete_frame=EV['end'] + CARD_BUILD_F,
     endcard_hold_min_frames=90, max_static_run_frames=3, min_contrast_fine=4.5, min_contrast_large=3.0,
-    min_px=dict(fine=30, qualifier=42, label=30, price=100, headline=100, benefit=60, cta=36), phone_width_pt=390,
+    min_px=dict(fine=dict(**{'9x16': 22, '4x5': 21, '1x1': 21}), qualifier=32, label=26, price=90, headline=100, benefit=60, cta=32),
+    min_px_reason='client direction 2026-12-20: smaller, less prominent disclaimer (V1 uses 23/22/21 px); qualifiers >= 32 px and always beside the price (FTC proximity)', phone_width_pt=390,
     banned=['12-month', '12 month', 'twelve', 'upfront', 'up front', 'monthly equivalent', 'coupon', 'promo code', 'code ',
             'ozempic', 'wegovy', 'mounjaro', 'zepbound', 'generic', 'same active ingredient', 'clinically', 'proven',
             'before/after', 'before and after', 'lbs', 'pounds', 'lose ', 'guarantee', 'no automatic billing', 'fda-registered'],

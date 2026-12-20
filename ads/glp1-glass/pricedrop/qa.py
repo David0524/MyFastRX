@@ -64,7 +64,7 @@ miss = sorted({x for m in meta.values() for x in (m.get('missing_plates') or [])
 check('every vial pixel is a Cycles render (no missing plates / end-card frames)', not miss, f'missing: {miss[:8]}' if miss else 'all sprites and end-card frames present')
 S = F['safe']; PT = Q['phone_width_pt'] / F['w']
 viol, small, lowc = [], {}, []
-role_min = {'fine': Q['min_px']['fine'], 'qualifier': Q['min_px']['qualifier'], 'label': Q['min_px']['label'],
+role_min = {'fine': Q['min_px']['fine'][R] if isinstance(Q['min_px']['fine'], dict) else Q['min_px']['fine'], 'qualifier': Q['min_px']['qualifier'], 'label': Q['min_px']['label'],
             'headline': Q['min_px']['headline'], 'benefit': Q['min_px']['benefit'], 'cta': Q['min_px']['cta']}
 minpx = {}
 for f, m in meta.items():
