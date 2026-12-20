@@ -264,10 +264,9 @@ BEN_Y = BL['9x16']['vial_cy']; END_Y = EL['9x16']['vial_cy']
 # rendered as sequences (see PLATES). Angles per shot: hero -8 deg (label face reads), pair +-10 deg (turned toward
 # each other), end card +-12 deg.
 LOCK = dict(hero=(-8, 4), pair_s=(10, 3), pair_t=(-10, 3), end_s=(-12, 3), end_t=(12, 3))
-SEMA = [
-    dict(f=0, sx=VIAL1_X, sy=S1_Y, h=VIAL1_H * 1.2, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=-6, e='outCubic', vis=1),  # arrives oversize on the downbeat
-    dict(f=8, sx=VIAL1_X, sy=S1_Y, h=VIAL1_H, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='linear', vis=1),
-    dict(f=34, sx=VIAL1_X, sy=S1_Y, h=VIAL1_H * 1.02, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='inOutCubic', vis=1),   # pulled out of the "1"
+SEMA = [   # client: "GLP-1" must read whole -> the hook is type only; the vial rises into the hero spot on the f38 cut
+    dict(f=0, sx=S2['sx'], sy=S2['sy'] + 420, h=HERO['h'] * 0.92, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=0),
+    dict(f=38, sx=S2['sx'], sy=S2['sy'] + 420, h=HERO['h'] * 0.92, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='outCubic', vis=1, cut=True),
     dict(f=46, sx=S2['sx'], sy=S2['sy'], h=HERO['h'], yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='inOutSine', vis=1),
     dict(f=EV['whip'] - 1, sx=S2['sx'] + 6, sy=S2['sy'], h=HERO['h'] * 1.05, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=1),   # slow push
     dict(f=EV['whip'], sx=S2['sx'], sy=S2['sy'], h=HERO['h'], yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=0, cut=True),
@@ -394,13 +393,13 @@ SWEEPS = [  # one soft strip light travelling across the glass (the "premium" be
 # ------------------------------------------------------------------------------------------------ shots (the board)
 SHOTS = [
     dict(id='S1', name='Hook: GLP-1 PRICES JUST DROPPED', f0=0, f1=37, world='light',
-         picture='"GLP-" slams in from oversize on the downbeat with the Semaglutide vial standing in as the "1". PRICES (f8), '
+         picture='"GLP-1" slams in from oversize on the downbeat (type only, the class name whole). PRICES (f8), '
                  'JUST (f15) stack under it; DROPPED falls from above the frame (f24, gravity, 6 frames) and lands on beat 3 '
                  '(f30) with a squash and a camera jolt; f34-37 the whole headline keeps falling out of frame.',
          refs=['Apple "Don\'t Blink": 5-7 frame words, type acts out its meaning', 'iPhone Air: product as a letter of the headline',
                'motionmaxxing: arrive from oversize, nothing grows from zero', 'Meta: hook with visual + sound 1.5x']),
     dict(id='S2', name='Semaglutide $58/mo', f0=38, f1=EV['whip'] - 1, world='light',
-         picture='Hard cut on motion at f38: the price column drops in from above while the vial is pulled out of the "1" into '
+         picture='Hard cut on motion at f38: the price column drops in from above while the vial rises into '
                  'the hero spot; the price locks on beat 4 (f45) with the VO "dropped". Slow push; one light sweep across the '
                  f'glass (f{EV["sweep_sema"]}-{EV["sweep_sema"] + SWEEP_N - 1}) peaking under "fifty-eight".',
          refs=['Ramp and hold', 'BUCK x Oura: tone-on-tone world per product', 'Oura: macro, low camera', 'research/01 #4: qualifier on screen with the price']),
@@ -431,9 +430,7 @@ def hl_elem(id_, text, idx, fin, fland, anim_in):
     return dict(id=id_, kind='word', role='headline', text=text, weight=900, f_in=fin, f_land=fland,
                 anim_in=anim_in, f_out=34, f_gone=38, anim_out='fall', layout=lay)
 ELEMENTS = [
-    dict(id='hl_glp', kind='glp', role='headline', text='GLP-', weight=900, f_in=0, f_land=8, anim_in='oversize', f_out=34,
-         f_gone=38, anim_out='fall', anchor='vial:sema:left', gap_px=GAP1,
-         layout={r: dict(px=HL1_PX, baseline=HL[r]['base'][0]) for r in RATIOS}),
+    hl_elem('hl_glp', 'GLP-1', 0, 0, 8, 'oversize'),   # whole word (client): no vial standing in for the "1"
     hl_elem('hl_prices', 'PRICES', 1, 8, 15, 'oversize'),
     hl_elem('hl_just', 'JUST', 2, 15, 21, 'oversize'),
     hl_elem('hl_dropped', 'DROPPED', 3, 24, 30, 'gravity'),
@@ -453,10 +450,10 @@ for p, (vid, name, amount, f_in, f_land, f_out, f_gone, anim_out) in enumerate([
                          rule='"Starting at" and "Select multi-month plans" are parts of the price element: they can never be on '
                               'screen without the price or the price without them'))
 BEN_ITEMS = [
-    dict(id='ben_dose', big='Same price', small='at any dose', f_in=EV['b1'] - 6, f_land=EV['b1'], f_out=EV['b2'] - 14, f_gone=EV['b2'] - 8, act='lock',
+    dict(id='ben_dose', big='Same price', small='at any dose', f_in=EV['b1'] - 6, f_land=EV['b1'], f_out=EV['b2'] - 20, f_gone=EV['b2'] - 14, act='lock',
          note='both liquid levels swing (f270-309), a quarter of the body each way, while SAME PRICE stays perfectly still'),
-    dict(id='ben_fees', big='No', small='membership fees', f_in=EV['b2'] - 8, f_land=EV['b2'], f_out=EV['b3'] - 12, f_gone=EV['b3'] - 6, act='strike',
-         note='"membership fees" lands f322, a blue strike draws f326-330, NO stamps on beat 6.3 (f330); the strike stays until the line exits'),
+    dict(id='ben_fees', big='No', small='membership fees', f_in=EV['b2'] - 14, f_land=EV['b2'], f_out=EV['b3'] - 12, f_gone=EV['b3'] - 6, act='strike',
+         note='"membership fees" lands and holds (b2-14..b2-10), then a strike is drawn across it left to right (b2-8..b2-3), then NO stamps on the beat (b2); the strike stays until the line exits'),
     dict(id='ben_door', big='Delivered', small='to your door', f_in=EV['b3'] - 6, f_land=EV['b3'], f_out=EV['b3_out'], f_gone=EV['b3_out'] + 6, act='slide',
          note='slides in from the right like a parcel arriving; vials dolly toward camera f375-405 ("to you")'),
 ]
@@ -509,7 +506,7 @@ SFX = [
     dict(id='land_tirz', f=EV['tirz'], sync='transient', kind='impact', gain_db=-12, meaning='$79 lands: soft impact, a variation'),
     dict(id='whoosh_tilt', f=EV['tilt'], sync='peak', kind='whoosh', gain_db=-14, meaning='Tilt into the benefits world'),
     dict(id='land_b1', f=EV['b1'], sync='transient', kind='impact', gain_db=-13, meaning='SAME PRICE locks in with the VO "Same price"'),
-    dict(id='strike', f=EV['b2'] - 4, f_end=EV['b2'], sync='end', kind='paper', gain_db=-15, meaning='Marker strike across "membership fees": a fast paper scrape'),
+    dict(id='strike', f=EV['b2'] - 8, f_end=EV['b2'] - 3, sync='end', kind='paper', gain_db=-15, meaning='Marker strike across "membership fees": a fast paper scrape'),
     dict(id='stamp_no', f=EV['b2'], sync='transient', kind='stamp', gain_db=-10, meaning='NO stamps down with the VO "No": rubber stamp on paper'),
     dict(id='whoosh_door', f=EV['b3'] - 2, sync='peak', kind='whoosh', gain_db=-14, meaning='DELIVERED slides in'),
     dict(id='land_b3', f=EV['b3'], sync='transient', kind='paper', gain_db=-14, meaning='DELIVERED parks: a parcel-on-table paper thump'),
@@ -522,13 +519,13 @@ for s in SHOTS: s['grid'] = [bb(s['f0']), bb(s['f1'])]
 
 # board frames for the contact sheet: (frame, caption)
 BOARD = [
-    (4, 'GLP- + vial "1" arriving from oversize (downbeat)'), (12, 'PRICES lands (8th)'), (21, 'JUST settled'),
-    (27, 'DROPPED falls through (6 frames, blurred)'), (31, 'DROPPED hits beat 3: jolt'), (41, 'Cut on motion at f38: price drops in, vial pulled to hero'),
+    (4, 'GLP-1 arriving from oversize (downbeat)'), (12, 'PRICES lands (8th)'), (21, 'JUST settled'),
+    (27, 'DROPPED falls through (6 frames, blurred)'), (31, 'DROPPED hits beat 3: jolt'), (41, 'Cut on motion at f38: price drops in, the vial rises into the hero spot'),
     (46, '$58/mo locked on beat 4 (1.5 s), VO "dropped"'), (EV['sweep_sema'] + 18, 'Light sweep peaks under "fifty-eight"'),
     (EV['whip'] - 2, 'Whip pan left (motion blur hides the cut)'), (EV['tirz'] + 1, 'Navy dark-field world: $79/mo lands'),
     (EV['sweep_tirz'] + 18, 'Light sweep peaks under "seventy-nine"'), (EV['tilt'] - 4, 'Tilt up out of the dark world'),
     (EV['b1'] + 13, 'SAME PRICE holds; Semaglutide low, Tirzepatide high'), (EV['b1'] + 26, 'Levels swapped: the liquid reads'),
-    (EV['b2'] - 2, 'MEMBERSHIP FEES struck'), (EV['b2'] + 4, 'NO stamped; the strike stays'), (EV['b3'] + 3, 'DELIVERED parks'),
+    (EV['b2'] - 9, '"membership fees" lands'), (EV['b2'] - 4, 'Strike drawn across'), (EV['b2'] + 4, 'NO stamped; the strike stays'), (EV['b3'] + 3, 'DELIVERED parks'),
     (EV['end'] - 8, 'Silent beat: light over the pair'), (EV['end'] + 6, 'Shared end card builds in on the downbeat'),
     (EV['end'] + CARD_BUILD_F + 2, 'End card complete'), (N - 1, 'Last frame (complete hold >= 3.8 s)'),
 ]
