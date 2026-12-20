@@ -1,19 +1,209 @@
 {
- "fps": 24, "picture_end": 17.40, "endcard": [17.40, 20.40],
+ "fps": 24,
+ "picture_end": 17.4,
+ "endcard": [
+  17.4,
+  20.4
+ ],
  "note": "Times in seconds from the cut start (the V1 1080p take, synced to vo/v1_pricedrop_vo_final.mp3). Word times measured by faster-whisper on the final VO.",
  "captions": [
-  {"t0": 0.27, "t1": 1.36, "words": [["Wait…", 0.27]]},
-  {"t0": 1.43, "t1": 2.70, "words": [["GLP-1s", 1.43], ["starting", 2.05], ["at", 2.33], ["just", 2.53]]},
-  {"t0": 6.65, "t1": 7.84, "words": [["And", 6.65], ["Tirzepatide", 6.75]]},
-  {"t0": 9.39, "t1": 10.50, "words": [["And", 9.39], ["the", 9.61], ["best", 9.73], ["part?", 9.87]]},
-  {"t0": 10.65, "t1": 12.42, "check": true, "words": [["Same", 10.65], ["price", 10.87], ["at", 11.17], ["any", 11.47], ["dose.", 11.79]]},
-  {"t0": 12.53, "t1": 13.80, "check": true, "words": [["No", 12.53], ["membership", 12.69], ["fees.", 13.01]]},
-  {"t0": 13.91, "t1": 15.62, "check": true, "words": [["Delivered", 13.91], ["right", 14.35], ["to", 14.67], ["your", 14.87], ["door.", 14.99]]},
-  {"t0": 15.85, "t1": 17.40, "words": [["Tap", 15.85], ["below", 16.01], ["to", 16.27], ["see", 16.49], ["if", 16.63], ["you", 16.73], ["qualify.", 16.83]]}
+  {
+   "t0": 0.27,
+   "t1": 1.36,
+   "words": [
+    [
+     "Wait…",
+     0.27
+    ]
+   ]
+  },
+  {
+   "t0": 1.43,
+   "t1": 2.7,
+   "words": [
+    [
+     "GLP-1s",
+     1.43
+    ],
+    [
+     "starting",
+     2.05
+    ],
+    [
+     "at",
+     2.33
+    ],
+    [
+     "just",
+     2.53
+    ]
+   ]
+  },
+  {
+   "t0": 6.65,
+   "t1": 7.84,
+   "words": [
+    [
+     "And",
+     6.65
+    ],
+    [
+     "Tirzepatide",
+     6.75
+    ]
+   ]
+  },
+  {
+   "t0": 9.39,
+   "t1": 10.5,
+   "words": [
+    [
+     "And",
+     9.39
+    ],
+    [
+     "the",
+     9.61
+    ],
+    [
+     "best",
+     9.73
+    ],
+    [
+     "part?",
+     9.87
+    ]
+   ]
+  },
+  {
+   "t0": 10.65,
+   "t1": 12.42,
+   "check": true,
+   "words": [
+    [
+     "Same",
+     10.65
+    ],
+    [
+     "price",
+     10.87
+    ],
+    [
+     "at",
+     11.17
+    ],
+    [
+     "any",
+     11.47
+    ],
+    [
+     "dose.",
+     11.79
+    ]
+   ]
+  },
+  {
+   "t0": 12.53,
+   "t1": 13.8,
+   "check": true,
+   "words": [
+    [
+     "No",
+     12.53
+    ],
+    [
+     "membership",
+     12.69
+    ],
+    [
+     "fees.",
+     13.01
+    ]
+   ]
+  },
+  {
+   "t0": 13.91,
+   "t1": 15.62,
+   "check": true,
+   "words": [
+    [
+     "Delivered",
+     13.91
+    ],
+    [
+     "right",
+     14.35
+    ],
+    [
+     "to",
+     14.67
+    ],
+    [
+     "your",
+     14.87
+    ],
+    [
+     "door.",
+     14.99
+    ]
+   ]
+  },
+  {
+   "t0": 15.85,
+   "t1": 17.4,
+   "words": [
+    [
+     "Tap",
+     15.85
+    ],
+    [
+     "below",
+     16.01
+    ],
+    [
+     "to",
+     16.27
+    ],
+    [
+     "see",
+     16.49
+    ],
+    [
+     "if",
+     16.63
+    ],
+    [
+     "you",
+     16.73
+    ],
+    [
+     "qualify.",
+     16.83
+    ]
+   ]
+  }
  ],
  "stickers": [
-  {"t0": 2.73, "t1": 6.45, "drug": "Semaglutide", "amt": "58"},
-  {"t0": 7.85, "t1": 9.30, "drug": "Tirzepatide", "amt": "79"}
+  {
+   "t0": 2.73,
+   "t1": 6.45,
+   "drug": "Semaglutide",
+   "amt": "58"
+  },
+  {
+   "t0": 7.85,
+   "t1": 9.3,
+   "drug": "Tirzepatide",
+   "amt": "79"
+  }
  ],
- "disclaimer": "MyFastRx does not manufacture medications. Product appearance and labeling may vary. Compounded medications are not FDA-approved. Prescription required. Results may vary."
+ "disclaimer": "MyFastRx does not manufacture medications. Product appearance and labeling may vary. Compounded medications are not FDA-approved. Prescription required. Results may vary.",
+ "headline": {
+  "t1": 2.62,
+  "text": "GLP-1 prices just dropped",
+  "note": "Copy pending client confirmation"
+ },
+ "bug": {
+  "t0": 2.8
+ }
 }

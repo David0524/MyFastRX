@@ -27,6 +27,10 @@
 .sb .p .mo{font-weight:600;color:#0058D6;letter-spacing:-.01em;align-self:flex-end}
 .sb .rule{height:2px;background:#E6EBF2;border-radius:2px;align-self:stretch}
 .sb .q{font-weight:600;color:#334760;display:flex;align-items:center}
+.hl{position:absolute;left:50%;background:#fff;color:#001E46;font-weight:700;letter-spacing:-.015em;white-space:nowrap;
+  box-shadow:0 2px 6px rgba(0,20,50,.10),0 14px 40px rgba(0,20,50,.25)}
+.bug{position:absolute;background:#F7F7F7;overflow:hidden;box-shadow:0 2px 6px rgba(0,20,50,.10),0 10px 28px rgba(0,20,50,.22)}
+.bug img{position:absolute;display:block}
 .disc{position:absolute;left:0;width:100%;display:flex;justify-content:center}
 .disc div{color:rgba(255,255,255,.86);font-weight:500;text-align:center;text-wrap:balance;text-shadow:0 1px 2px rgba(0,0,0,.55)}
 </style></head><body><div id="ov"></div><script>
@@ -34,9 +38,9 @@ const P=new URLSearchParams(location.search); const CARD=P.get('card')||'B';
 const DRUGC={Semaglutide:'#14A3B8',Tirzepatide:'#0071FE'};
 // Per-format layout, in OUTPUT pixels. crop = source y offset of the 1080-wide video.
 const L={
- '9x16':{w:1080,h:1920,crop:0,  capC:1065,capFs:60,capW:900, stTop:892,stS:.94, stB:1250,cS:1,   discB:1332,discFs:23,discW:960,scrim:[880,1920]},
- '4x5': {w:1080,h:1350,crop:250,capC:862, capFs:56,capW:860, stTop:725,stS:.9,  stB:1226,cS:.92, discB:1306,discFs:22,discW:960,scrim:[640,1350]},
- '1x1': {w:1080,h:1080,crop:270,capC:765, capFs:52,capW:860, stTop:648,stS:.82, stB:968, cS:.82, discB:1044,discFs:21,discW:980,scrim:[600,1080]}
+ '9x16':{w:1080,h:1920,crop:0,  capC:1065,capFs:60,capW:900, stTop:892,stS:.94, stB:1250,cS:1,   discB:1332,hlY:296,hlFs:50,bugX:65,bugY:290,bugH:62,discFs:23,discW:960,scrim:[880,1920]},
+ '4x5': {w:1080,h:1350,crop:250,capC:862, capFs:56,capW:860, stTop:725,stS:.9,  stB:1226,cS:.92, discB:1306,hlY:52,hlFs:46,bugX:56,bugY:48,bugH:56,discFs:22,discW:960,scrim:[640,1350]},
+ '1x1': {w:1080,h:1080,crop:270,capC:765, capFs:52,capW:860, stTop:648,stS:.82, stB:968, cS:.82, discB:1044,hlY:40,hlFs:42,bugX:50,bugY:40,bugH:52,discFs:21,discW:980,scrim:[600,1080]}
 }[P.get('fmt')||'9x16'];
 let TL=null;
 const ov=document.getElementById('ov'); ov.style.width=L.w+'px'; ov.style.height=L.h+'px';
@@ -48,6 +52,14 @@ function draw(t){
   let h='';
   // soft scrim behind lower text (constant)
   h+=`<div class="scrim" style="top:${L.scrim[0]}px;height:${L.scrim[1]-L.scrim[0]}px;background:linear-gradient(180deg,rgba(0,15,40,0) 0%,rgba(0,15,40,.30) 45%,rgba(0,15,40,.50) 100%)"></div>`;
+  // opening headline: on from frame 0 (muted autoplay + thumbnail), off just before the first price card lands
+  if(TL.headline && t<TL.headline.t1+0.2){ const H=TL.headline, k=back(t/0.0001), out=ease((t-H.t1)/0.16);
+    h+=`<div class="hl" style="top:${L.hlY}px;font-size:${L.hlFs}px;padding:${L.hlFs*.36}px ${L.hlFs*.6}px ${L.hlFs*.4}px;border-radius:${L.hlFs*.42}px;transform:translateX(-50%) translateY(${-out*10}px);opacity:${1-out}">${H.text}</div>`; }
+  // logo bug: the official logo, unmodified (cropped to its own margin, on its own #F7F7F7), top-left
+  if(TL.bug && t>=TL.bug.t0-0.01){ const k=ease((t-TL.bug.t0)/0.35), bh=L.bugH, ih=bh*1.6, iw=ih*1600/532;
+    // ink spans x 167-1384, y 171-372 of 1600x532: centre it in the pill with even margins
+    const sc=ih/532, inkW=(1384-167)*sc, inkH=(372-171)*sc, pad=(bh-inkH)/2, bw=inkW+pad*2.6;
+    h+=`<div class="bug" style="left:${L.bugX}px;top:${L.bugY}px;width:${bw}px;height:${bh}px;border-radius:${bh/2}px;opacity:${k};transform:translateY(${(1-k)*-6}px)"><img src="../images/logo_myfastrx_official.jpg" style="height:${ih}px;width:${iw}px;left:${pad*1.3-167*sc}px;top:${pad-171*sc}px"></div>`; }
   // captions
   for(const c of TL.captions){ if(t<c.t0-0.01||t>c.t1+0.2) continue;
     const out=ease((t-c.t1)/0.18); let ws='';
