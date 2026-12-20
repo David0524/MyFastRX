@@ -50,7 +50,7 @@ def main():
     g_bed = json.load(open(os.path.join(OUT, 'v1_final_bed_meta.json')))['master_gain_db']
     # 2) the same bed ducked from the real VO (room tone included), placed 7 dB under its own level in the gaps
     s2 = V1A.build(name='v1_final_ducked', duck_key=vo, **kw); s2.master['fixed_gain_db'] = g_bed - 4.5
-    s2.duck.update({'attack_ms': 30, 'release_ms': 200, 'depth_db': 10})     # recover inside the short pauses
+    # smooth broadcast-style duck (look-ahead, hold through word gaps); hook answers sit on an un-ducked bus
     ducked, _, _, _ = render_song(s2, OUT)
     n = int(END_S * SR)
     def cut(x):

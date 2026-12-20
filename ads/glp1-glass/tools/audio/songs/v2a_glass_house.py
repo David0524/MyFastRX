@@ -43,7 +43,7 @@ def build(sync=None, name='v2a_glass_house'):
              chain=[lambda x: fx.eq(x, [('peak', 55, 4, 1.0), ('peak', 300, -5, 1.3), ('peak', 4500, 3, 1.0)]), lambda x: fx.saturate(x, 4)]),
         Part('clap', I.claps(seed=72), T.humanize(cl, seed=72, **hum), bus='drums', gain_db=-4, chain=[lambda x: fx.hpf(x, 300, 2)],
              sends={'plate': -6}),
-        Part('clap2', I.claps(seed=73), [(n[0] + 0.012, 0.2, 61, 100) for n in cl], bus='drums', gain_db=-9, pan=0.3,
+        Part('clap2', I.claps(seed=73), T.humanize([(n[0] + 0.012, 0.2, 61, 100) for n in cl], seed=73, ms=3, vel=6, bpm=G.bpm), bus='drums', gain_db=-9, pan=0.3,
              chain=[lambda x: fx.hpf(x, 400, 2)]),
         Part('openhat', I.kit(I.HATPHAT, seed=74), T.humanize(oh, seed=74, **hum), bus='drums', gain_db=-9, pan=0.15,
              chain=[lambda x: fx.hpf(x, 500, 2)]),
@@ -69,11 +69,11 @@ def build(sync=None, name='v2a_glass_house'):
         v = T.voicing(chord_at(hb), 66, 83)
         pn += [(hb, 0.6, n, 120) for n in v]
     parts += [
-        Part('piano', I.piano_steinway(seed=78), pn, gain_db=-3, chain=[lambda x: fx.hpf(x, 180, 2),
+        Part('piano', I.piano_steinway(seed=78), T.perform(pn, G.bpm, seed=78, roll_ms=(3, 9), vel=8, ms=3), gain_db=-3, chain=[lambda x: fx.hpf(x, 180, 2),
              lambda x: fx.comp(x, -20, 3, 5, 80, 3), lambda x: fx.eq(x, [('peak', 450, -3, 1.0)])],
              sends={'plate': -16, 'hall': -20}, pump={'depth_db': 5, 'release_ms': 200}, render_opts={'release': 0.12},
              gain_auto=sorted(sum([[(pb - 0.1, 0), (pb, -4), (pb + 5.5, -4), (pb + 5.7, 0)] for pb in prices], [(0, 0)]))),
-        Part('saw', I.surge('Polysynths/Uni Saw FB'), [n for n in pn if n[2] >= 64], gain_db=-13, chain=[lambda x: fx.hpf(x, 400, 2),
+        Part('saw', I.surge('Polysynths/Uni Saw FB'), T.perform([n for n in pn if n[2] >= 64], G.bpm, seed=79, roll_ms=(1, 4), vel=6, ms=2), gain_db=-13, chain=[lambda x: fx.hpf(x, 400, 2),
              lambda x: fx.width(x, 1.4)], sends={'hall': -16}, pump={'depth_db': 9, 'release_ms': 230}),
     ]
     # ---------------- bass: offbeat octave bounce, rubbery synth + real bass body, pumped
@@ -103,8 +103,8 @@ def build(sync=None, name='v2a_glass_house'):
         v = T.voicing(chord_at(hb), 62, 76)
         br += [(hb, 0.35, n, 118) for n in v[-3:]]; hn += [(hb, 0.4, n - 12, 112) for n in v[:2]]
     parts += [
-        Part('trumpets', I.brass('TrumpetStac'), br, gain_db=-12, pan=0.2, chain=[lambda x: fx.hpf(x, 250, 2)], sends={'hall': -10}),
-        Part('horns', I.brass('FHornStac'), hn, gain_db=-12, pan=-0.2, chain=[lambda x: fx.hpf(x, 120, 2)], sends={'hall': -10}),
+        Part('trumpets', I.brass('TrumpetStac'), T.perform(br, G.bpm, seed=80, roll_ms=(6, 16), vel=6, ms=6), gain_db=-12, pan=0.2, chain=[lambda x: fx.hpf(x, 250, 2)], sends={'hall': -10}),
+        Part('horns', I.brass('FHornStac'), T.perform(hn, G.bpm, seed=81, roll_ms=(6, 16), vel=6, ms=6), gain_db=-12, pan=-0.2, chain=[lambda x: fx.hpf(x, 120, 2)], sends={'hall': -10}),
     ]
     # ---------------- button: A6/9 everything + sustained pad under the end card
     vb = [57, 64, 66, 71, 73, 76, 81]
@@ -112,8 +112,8 @@ def build(sync=None, name='v2a_glass_house'):
     parts += [
         Part('btn_piano', I.piano_steinway(seed=80), [(btn + 0.01 * i, end - btn, n, 112, {'release': 1.5}) for i, n in enumerate([33, 45] + vb)],
              gain_db=-6, chain=[lambda x: fx.hpf(x, 50, 2)], sends={'hall': -8}),
-        Part('btn_brass', I.brass('TrumpetStac'), [(btn, 0.6, n, 124) for n in [69, 73, 76]], gain_db=-9, sends={'hall': -6}),
-        Part('btn_horn', I.brass('FHornStac'), [(btn, 0.8, n, 120) for n in [57, 61, 64]], gain_db=-9, sends={'hall': -6}),
+        Part('btn_brass', I.brass('TrumpetStac'), T.perform([(btn, 0.6, n, 122) for n in [69, 73, 76]], G.bpm, seed=82, roll_ms=(8, 18), vel=4, ms=4), gain_db=-9, sends={'hall': -6}),
+        Part('btn_horn', I.brass('FHornStac'), T.perform([(btn, 0.8, n, 118) for n in [57, 61, 64]], G.bpm, seed=83, roll_ms=(8, 18), vel=4, ms=4), gain_db=-9, sends={'hall': -6}),
         Part('btn_saw', I.surge('Polysynths/Uni Saw FB'), [(btn, 2.5, n, 110) for n in vb], gain_db=-15, chain=[lambda x: fx.hpf(x, 300, 2)],
              sends={'hall': -8}),
         Part('btn_pad', I.surge('Pads/MKS-70 Warm Pad'), [(btn - 0.25, end - btn - 0.25, n, 84) for n in [57, 64, 69, 73, 76]], gain_db=-16,

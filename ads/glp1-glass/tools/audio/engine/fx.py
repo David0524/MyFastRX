@@ -168,12 +168,29 @@ def envelope(key, attack_ms=20, release_ms=300):
     return out
 
 def duck_from_key(x, key, depth_db=10.0, thresh_db=-40.0, knee_db=10.0, attack_ms=40, release_ms=350,
-                  mid_extra_db=4.0, mid_band=(1000, 4000)):
-    """VO-keyed ducking: broadband gain reduction plus extra reduction in the speech-presence band
-    (Linkwitz-Riley split), so the music clears the voice without being turned off."""
-    e = envelope(key, attack_ms, release_ms)
+                  mid_extra_db=4.0, mid_band=(1000, 4000), lookahead_ms=60, hold_ms=180, detect_ms=10):
+    """VO-keyed ducking done the broadcast way: speech is detected from a fast envelope of the key, looked ahead
+    (the duck starts before the first syllable), held through short pauses (no bobbing between words), and the
+    resulting gain curve is smoothed in the gain domain with separate attack/release (no slams, no pumping).
+    Broadband reduction plus extra reduction in the speech-presence band (Linkwitz-Riley split)."""
+    from scipy.ndimage import maximum_filter1d
+    e = envelope(key, detect_ms, 60)
     lvl = 20 * np.log10(e + 1e-9)
-    amt = np.clip((lvl - thresh_db) / knee_db, 0, 1)             # 0 = no speech, 1 = speech
+    act = np.clip((lvl - thresh_db) / knee_db, 0, 1)
+    la = int(lookahead_ms / 1000 * SR)
+    if la: act = np.concatenate([act[la:], np.zeros(la)])                     # look ahead
+    h = int(hold_ms / 1000 * SR)
+    if h: act = maximum_filter1d(act, size=h, origin=(h - 1) // 2)            # window [i-h+1, i]: hold after speech stops
+    # gain-domain smoothing: fast-ish down (attack), slow up (release), processed in 16-sample blocks
+    blk = 16; n = len(act); nb = (n + blk - 1) // blk
+    a_blk = np.pad(act, (0, nb * blk - n)).reshape(nb, blk).max(1)
+    ka = np.exp(-blk / (SR * attack_ms / 1000)); kr = np.exp(-blk / (SR * release_ms / 1000))
+    sm = np.empty(nb); acc = 0.0
+    for i in range(nb):
+        v = a_blk[i]; k = ka if v > acc else kr
+        acc = v + (acc - v) * k; sm[i] = acc
+    amt = np.interp(np.arange(n), np.arange(nb) * blk + blk / 2, sm)
+    amt = 0.5 - 0.5 * np.cos(np.pi * np.clip(amt, 0, 1))                       # S-curve: gentle at both ends
     g_bb = db(-depth_db * amt).astype(np.float32)
     lo, rest = lr4_split(x, mid_band[0]); mid, hi = lr4_split(rest, mid_band[1])
     g_mid = db(-mid_extra_db * amt).astype(np.float32)

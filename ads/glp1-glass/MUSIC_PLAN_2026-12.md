@@ -131,3 +131,17 @@ waveform). SFZ filters/LFOs aren't modelled. The client's ears are the real test
 - V1 client note "too punchy rather than complementary": rebuilt as a soft bed (`songs/v1a_soft_bed.py`): no kick,
   backbeat, crash, swell or energy lift; fingerpicked guitar with softened attacks, soft upright piano, long round
   bass, warm pad, a quiet shaker; gentle hook answers only in the VO gaps; soft A6/9 button (guitar + piano + pad).
+
+## 8. Self-review against "done right, no shortcuts" (Dec 20)
+Fixed:
+- Ducking rebuilt broadcast-style (`fx.duck_from_key`): look-ahead (the duck starts ~60 ms before the first
+  syllable), hold through word gaps, gain-domain attack/release, S-curve. Fastest gain change measured on the
+  real VO: V1 7.7 -> 1.3 dB per 10 ms, V2 2.3 -> 0.7 dB per 10 ms.
+- V1 hook answers moved to an un-ducked bus (they only play in pauses): music in the gaps now -22.4 LUFS (was -28.0)
+  while staying ~12.8 LU under speech.
+- "MIDI" tells removed: `theory.perform` rolls chords by a few ms, varies velocity per note and timing per chord
+  (V2 piano 4 -> 40 distinct velocities, saw 3 -> 31, brass identical -> varied); V1 fingerpicking now cycles five
+  patterns with same-string choke; hook and button notes varied.
+Still open (honest): no human listening yet; the Wyzowl paper/stamp/whoosh SFX are code-synthesised (CC0) rather
+than recorded foley; V1 bed is deliberately dark (8 kHz about 9 dB under the pop reference); the review script's
+envelope-ratio duck metric is noisy (use the direct gain-curve check instead).

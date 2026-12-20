@@ -1,45 +1,45 @@
 {
  "lufs_i": -16.0,
- "true_peak_dbtp": -2.7,
- "plr_db": 13.3,
- "short_term_max": -14.91,
- "short_term_min": -17.41,
- "mono_drop_lu": 0.22,
- "correlation": 0.881,
- "correlation_below_150hz": 0.997,
+ "true_peak_dbtp": -2.96,
+ "plr_db": 13.04,
+ "short_term_max": -14.67,
+ "short_term_min": -17.25,
+ "mono_drop_lu": 0.24,
+ "correlation": 0.868,
+ "correlation_below_150hz": 0.996,
  "octave_bands_db_rel_1k": {
-  "63": 7.8,
-  "125": 1.3,
-  "250": 4.2,
-  "500": 7.0,
+  "63": 7.4,
+  "125": 1.6,
+  "250": 4.4,
+  "500": 6.2,
   "1000": 0.0,
-  "2000": -4.8,
-  "4000": -8.8,
-  "8000": -19.5,
-  "16000": -40.0
+  "2000": -5.4,
+  "4000": -9.5,
+  "8000": -19.9,
+  "16000": -40.5
  },
  "deviation_vs_pop_tilt_db": {
-  "63": -0.2,
-  "125": -6.2,
-  "250": -0.8,
-  "500": 4.5,
+  "63": -0.6,
+  "125": -5.9,
+  "250": -0.6,
+  "500": 3.7,
   "1000": 0.0,
-  "2000": -1.3,
-  "4000": -1.8,
-  "8000": -9.0,
-  "16000": -23.0
+  "2000": -1.9,
+  "4000": -2.5,
+  "8000": -9.4,
+  "16000": -23.5
  },
- "tilt_rms_dev_db_63_8k": 4.25,
- "phone_sim_lufs": -17.73,
- "phone_loss_lu": 1.73,
- "phone_200_600_share_pct": 63.1,
- "phone_1k_4k_share_pct": 16.9,
+ "tilt_rms_dev_db_63_8k": 4.28,
+ "phone_sim_lufs": -17.94,
+ "phone_loss_lu": 1.94,
+ "phone_200_600_share_pct": 60.0,
+ "phone_1k_4k_share_pct": 17.3,
  "flags": [
-  "tonal balance outliers: 125 Hz -6.2, 8000 Hz -9.0"
+  "tonal balance outliers: 125 Hz -5.9, 8000 Hz -9.4"
  ],
  "ffmpeg_r128": {
   "I_lufs": -16.0,
-  "LRA": 1.4,
-  "true_peak_dbtp": -2.7
+  "LRA": 1.9,
+  "true_peak_dbtp": -3.0
  }
 }
