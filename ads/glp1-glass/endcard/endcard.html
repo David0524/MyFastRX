@@ -1,108 +1,132 @@
 <!doctype html><html><head><meta charset="utf-8">
+<!-- End card (Dec 2026 redesign, direction A approved by the client): ?fmt=9x16|4x5|1x1 &v=A|B &t=<s> &sema=&tirz= (vial alpha PNGs)
+  A "offer cards": each drug's vial stands on its own white offer card (the V1 price-card language); B "typographic":
+  the vial pair as the hero, prices set as type under them, no boxes.
+  Rules (research brief, Dec 2026): everything inside Meta's 9:16 safe box (x 65-1015, y 269-1248; the disclaimer may
+  run to ~1336, above Reels' caption/CTA strip); 4 working type sizes; the price dominant with a quiet $ and /mo; the
+  qualifier inside each price's own block, visible with it; one CTA (#0058D6: white text 6.2:1, AA); disclaimer slate on
+  paper; no ornaments (no divider dots, no gradient wash, no badges). -->
 <style>
 @font-face{font-family:G;src:url(../assets/fonts/geist-1.9/Geist-Medium.woff2);font-weight:500}
 @font-face{font-family:G;src:url(../assets/fonts/geist-1.9/Geist-SemiBold.woff2);font-weight:600}
 @font-face{font-family:G;src:url(../assets/fonts/geist-1.9/Geist-Bold.woff2);font-weight:700}
 @font-face{font-family:G;src:url(../assets/fonts/geist-1.9/Geist-Black.woff2);font-weight:900}
-:root{--navy:#001E46;--blue:#0171FD;--blue6:#0058D6;--slate:#334760;--paper:#F7F7F7}
+:root{--navy:#001E46;--blue:#0171FD;--b6:#0058D6;--slate:#334760;--paper:#F7F7F7;--hair:#E3E9F1}
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{background:transparent}
-#card{position:absolute;left:0;top:0;overflow:hidden;font-family:G;color:var(--navy);
-  background:linear-gradient(180deg,var(--paper) 0%,var(--paper) 30%,#EEF2F8 70%,#E6EDF7 100%)}
-.row{position:absolute;left:0;width:100%;display:flex;justify-content:center;align-items:center}
-.logo img{display:block}
-.head{font-weight:900;letter-spacing:.06em}
-.prices{display:flex;align-items:center}
-.col{display:flex;align-items:flex-end}
-.vial{position:relative}
-.vial img{display:block;height:100%}
-.vial .ph{height:100%;border:3px dashed #9fb3d1;border-radius:18px;display:flex;align-items:center;justify-content:center;color:#9fb3d1;font-weight:700;writing-mode:vertical-rl}
-.txt{display:flex;flex-direction:column}
-.drug{font-weight:700;letter-spacing:-.01em;line-height:1}
-.start{font-weight:500;color:var(--slate);line-height:1}
-.price{display:flex;align-items:flex-start;font-weight:900;line-height:.86;letter-spacing:-.03em;color:var(--navy)}
-.price .cur{font-weight:800}
-.price .mo{font-weight:700;color:var(--blue6);align-self:flex-end;letter-spacing:0}
-.div{background:#C9D6EA}
-.qual{font-weight:600;color:var(--slate)}
-.checks{flex-direction:column;align-items:center}
-.ck{display:flex;align-items:center;font-weight:600;color:var(--navy)}
-.ck i{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:var(--blue);flex:none}
-.ck i svg{display:block}
-.cta{background:var(--blue);color:#fff;font-weight:900;letter-spacing:.04em;border-radius:999px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 28px rgba(1,113,253,.28)}
-.url{font-weight:700}
+#card{position:absolute;left:0;top:0;overflow:hidden;font-family:G;color:var(--navy);background:var(--paper);
+  -webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1}
+.col{position:absolute;display:flex;flex-direction:column;align-items:center}
+.col>*{flex-shrink:0}
+.sp{flex:1 1 0}
+.logo{display:block;overflow:hidden;position:relative}
+.logo img{position:absolute;display:block}
+.hd{font-weight:900;letter-spacing:.07em;line-height:1;white-space:nowrap}
+.offers{display:flex;justify-content:center;align-items:flex-end}
+.offer{display:flex;flex-direction:column;align-items:center;position:relative}
+.vial{display:block;position:relative;z-index:2;filter:drop-shadow(0 10px 14px rgba(0,30,70,.16)) drop-shadow(0 2px 3px rgba(0,30,70,.10))}
+.cardA{position:relative;background:#fff;display:flex;flex-direction:column;align-items:center;
+  box-shadow:0 1px 0 rgba(0,30,70,.04),0 14px 40px rgba(0,30,70,.08),0 2px 6px rgba(0,30,70,.05)}
+.cardA .cs{position:absolute;left:50%;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(closest-side,rgba(0,30,70,.22),rgba(0,30,70,.08) 55%,rgba(0,30,70,0))}
+.eb{font-weight:700;color:var(--b6);text-transform:uppercase;line-height:1;white-space:nowrap}
+.sa{font-weight:500;color:var(--slate);line-height:1;white-space:nowrap}
+.pr{display:flex;align-items:flex-start;font-weight:700;line-height:.8;letter-spacing:-.035em;color:var(--navy);white-space:nowrap}
+.pr .c{font-weight:700;letter-spacing:0}
+.pr .m{font-weight:600;color:var(--b6);align-self:flex-end;letter-spacing:-.01em}
+.rule{background:var(--hair)}
+.q{font-weight:600;color:var(--slate);line-height:1;white-space:nowrap}
+.bens{display:flex;justify-content:center}
+.ben{display:flex;flex-direction:column;align-items:center;text-align:center;font-weight:600;line-height:1.18}
+.ck{display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--b6);flex:none}
+.cta{background:var(--b6);color:#fff;font-weight:700;letter-spacing:.05em;border-radius:999px;display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 12px 30px rgba(0,88,214,.26),0 2px 6px rgba(0,88,214,.20);white-space:nowrap}
+.url{font-weight:700;line-height:1;letter-spacing:-.01em}
 .disc{font-weight:500;color:var(--slate);text-align:center;text-wrap:balance}
-.hero{position:absolute;left:0;width:100%;display:flex;justify-content:center;align-items:flex-end}
-.hero .vial{filter:drop-shadow(0 18px 22px rgba(0,30,70,.16))}
-.txt.c{align-items:center;text-align:center}
-</style></head><body>
-<div id="card"></div>
-<script>
-const P=new URLSearchParams(location.search);
-const FMT={'9x16':{w:1080,h:1920,safe:[65,269,1015,1248],hero:[1290,1880]},'4x5':{w:1080,h:1350,safe:[100,250,980,1100],hero:null},'1x1':{w:1080,h:1080,safe:[100,100,980,980],hero:null}}[P.get('fmt')||'9x16'];
-const V={sema:P.get('sema')||'',tirz:P.get('tirz')||''};
+.vdiv{background:var(--hair)}
+</style></head><body><div id="card"></div><script>
+const P=new URLSearchParams(location.search), FM=P.get('fmt')||'9x16', VAR=(P.get('v')||'A').toUpperCase();
+const DIM={'9x16':[1080,1920],'4x5':[1080,1350],'1x1':[1080,1080]}[FM];
+// the content box per format: 9:16 = Meta's safe box (the disclaimer is allowed to the bottom of the visible strip)
+const BOX={'9x16':{x:90,y:276,w:900,b:1336},'4x5':{x:72,y:70,w:936,b:1290},'1x1':{x:72,y:44,w:936,b:1040}}[FM];
+// type + size tokens (px at 1080 wide). Four working sizes: price, headline/CTA, body, fine.
+const T={
+ '9x16':{logo:44,hd:36,vial:{A:232,B:262},ov:{A:42},cardW:420,pg:40,cardPad:26,eb:25,sa:27,pr:{A:106,B:116},cur:.46,mo:.34,q:25,ben:25,ck:30,benW:290,cta:[800,90,35],url:30,disc:25,g:{logo:14,hd:24,off:22,ben:22,cta:14,url:18}},
+ '4x5': {logo:52,hd:40,vial:{A:300,B:330},ov:{A:52},cardW:420,pg:40,cardPad:32,eb:27,sa:29,pr:{A:116,B:128},cur:.46,mo:.34,q:26,ben:27,ck:36,benW:296,cta:[820,100,38],url:32,disc:26,g:{logo:20,hd:30,off:30,ben:32,cta:18,url:26}},
+ '1x1': {logo:44,hd:34,vial:{A:214,B:238},ov:{A:40},cardW:400,pg:36,cardPad:24,eb:24,sa:25,pr:{A:96,B:104},cur:.46,mo:.34,q:23,ben:24,ck:31,benW:290,cta:[700,86,33],url:28,disc:23,g:{logo:16,hd:22,off:20,ben:22,cta:14,url:20}}
+}[FM];
 const DISC='MyFastRx does not manufacture medications. Product appearance and labeling may vary. Compounded medications are not FDA-approved. Prescription required. Results may vary.';
-const card=document.getElementById('card'); card.style.width=FMT.w+'px'; card.style.height=FMT.h+'px';
-const chk='<svg viewBox="0 0 24 24" width="62%" height="62%"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function vial(src,h){return `<div class="vial" style="height:${h}px">${src?`<img src="${src}">`:`<div class="ph" style="width:${h*0.42}px">VIAL</div>`}</div>`}
-function price(drug,amt,s,vs){const inl=!FMT.hero;return `<div class="col" style="gap:${22*s}px">${inl?vial(vs,250*s):''}<div class="txt${inl?'':' c'}" style="gap:${10*s}px;padding-bottom:${6*s}px;${inl?'':'min-width:'+380*s+'px'}">
-  <div class="drug" style="font-size:${42*s}px">${drug}</div><div class="start" style="font-size:${36*s}px">Starting at</div>
-  <div class="price"><span class="cur" style="font-size:${46*s}px;margin-top:${8*s}px">$</span><span style="font-size:${104*s}px">${amt}</span><span class="mo" style="font-size:${36*s}px;margin-left:${4*s}px;margin-bottom:${4*s}px">/mo</span></div></div></div>`}
-// rows: [html, height, gapAfter]  (heights at scale 1; the rhythm is a 6-px grid)
-function rows(s){return [
- [`<div class="logo"><img src="../images/logo_myfastrx_official.jpg" style="height:${200*s}px;margin:${-66*s}px 0"></div>`,68,30],
- [`<div class="head" style="font-size:${46*s}px">GLP-1 WEIGHT LOSS</div>`,46,42],
- [`<div class="prices" style="gap:${(FMT.hero?24:48)*s}px">${price('Semaglutide','58',s,V.sema)}<div class="div" style="width:${2*s}px;height:${(FMT.hero?170:200)*s}px"></div>${price('Tirzepatide','79',s,V.tirz)}</div>`,FMT.hero?200:250,26],
- [`<div class="qual" style="font-size:${40*s}px">Select multi-month plans</div>`,40,40],
- [`<div class="checks" style="display:flex;gap:${16*s}px">${['Same Price at Any Dose','No Membership Fees','Delivered to Your Door'].map(t=>`<div class="ck" style="font-size:${36*s}px;gap:${16*s}px;width:${520*s}px"><i style="width:${40*s}px;height:${40*s}px">${chk}</i>${t}</div>`).join('')}</div>`,152,40],
- [`<div class="cta" style="width:${640*s}px;height:${92*s}px;font-size:${40*s}px">SEE IF YOU QUALIFY</div>`,92,22],
- [`<div class="url" style="font-size:${38*s}px">MyFastRx.com</div>`,38,0],
-]}
-const DISC_LH=1.32;
-function layout(){
-  const [x0,y0,x1,y1]=FMT.safe, availH=y1-y0, availW=x1-x0;
-  // disclaimer block sits at the bottom of the safe zone; the stack is centred in the space above it
-  let s=1; for(;s>0.6;s-=0.01){ const r=rows(s); const stack=r.reduce((a,[_,h,g])=>a+(h+g)*s,0); const dh=4*Math.round(Math.max(26,28*s)*DISC_LH); if(stack+dh+60*s<=availH && 960*s<=availW+40) break;}
-  const r=rows(s); const dfs=Math.max(26,Math.round(28*s)); const dh=4*Math.round(dfs*DISC_LH);
-  const stack=r.reduce((a,[_,h,g])=>a+(h+g)*s,0);
-  const discTop=y1-dh; const free=discTop-y0-stack; let y=y0+free*0.5;
-  card.innerHTML='';
-  r.forEach(([html,h,g],i)=>{const d=document.createElement('div');d.className='row';d.dataset.i=i;d.style.top=y+'px';d.style.height=h*s+'px';d.innerHTML=html;card.appendChild(d);y+=(h+g)*s;});
-  const d=document.createElement('div');d.className='row';d.dataset.i=r.length;d.style.top=discTop+'px';d.style.height=dh+'px';
-  d.innerHTML=`<div class="disc" style="font-size:${dfs}px;line-height:${DISC_LH};width:${Math.min(availW,900)}px">${DISC}</div>`;card.appendChild(d);
-  if(FMT.hero){const [h0,h1]=FMT.hero;const hv=document.createElement('div');hv.className='hero';hv.dataset.i=99;hv.style.top=h0+'px';hv.style.height=(h1-h0)+'px';
-    const vh=(h1-h0)*0.92;hv.innerHTML=`<div style="display:flex;align-items:flex-end;gap:${vh*0.10}px">${vial(V.sema,vh)}${vial(V.tirz,vh)}</div>`;card.appendChild(hv);}
-  window.META={s,stackTop:y0+free*0.5,stackBottom:y,discTop,free};
+const V={sema:P.get('sema')||'../assets/vial/card/vial_sema_card.png',tirz:P.get('tirz')||'../assets/vial/card/vial_tirz_card.png'};
+const card=document.getElementById('card'); card.style.width=DIM[0]+'px'; card.style.height=DIM[1]+'px';
+const chk=s=>`<span class="ck" style="width:${s}px;height:${s}px"><svg viewBox="0 0 24 24" width="60%" height="60%"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
+// official logo, unmodified: the JPEG cropped to its ink box (x 167-1384, y 171-372 of 1600x532), on its own #F7F7F7
+function logo(h){const s=h/201, w=1217*s, pad=h*.18;return `<div class="logo" data-l="logo" style="width:${w+pad*2}px;height:${h+pad*2}px"><img src="../images/logo_myfastrx_official.jpg" style="width:${1600*s}px;height:${532*s}px;left:${pad-167*s}px;top:${pad-171*s}px"></div>`}
+function price(amt,fs){return `<div class="pr" style="font-size:${fs}px"><span class="c" style="font-size:${fs*T.cur}px;margin-top:${fs*.06}px;margin-right:${fs*.03}px">$</span>${amt}<span class="m" style="font-size:${fs*T.mo}px;margin-left:${fs*.05}px;margin-bottom:${fs*.02}px">/mo</span></div>`}
+function offerA(drug,amt,src,k){const vh=T.vial.A, ov=T.ov.A, p=T.cardPad;
+  return `<div class="offer" data-l="${k}"><img class="vial" src="${src}" style="height:${vh}px;margin-bottom:${-ov}px">
+   <div class="cardA" style="width:${T.cardW}px;border-radius:${p*1.1}px;padding:${ov+p*.55}px ${p}px ${p*.9}px">
+    <div class="cs" style="top:${ov-14}px;width:${vh*.42}px;height:22px"></div>
+    <div class="eb" style="font-size:${T.eb}px;letter-spacing:.12em;margin-bottom:${p*.62}px">${drug}</div>
+    <div class="sa" style="font-size:${T.sa}px;margin-bottom:${p*.36}px">Starting at</div>
+    ${price(amt,T.pr.A)}
+    <div class="rule" style="height:2px;align-self:stretch;margin:${p*.78}px 0 ${p*.62}px"></div>
+    <div class="q" style="font-size:${T.q}px">Select multi-month plans</div></div></div>`}
+function offerB(drug,amt,src,k){const vh=T.vial.B;
+  return `<div class="offer" data-l="${k}" style="width:${T.cardW}px"><img class="vial" src="${src}" style="height:${vh}px;margin-bottom:${T.g.off}px">
+    <div class="eb" style="font-size:${T.eb}px;letter-spacing:.12em;margin-bottom:${T.cardPad*.6}px">${drug}</div>
+    <div class="sa" style="font-size:${T.sa}px;margin-bottom:${T.cardPad*.36}px">Starting at</div>${price(amt,T.pr.B)}</div>`}
+function build(){
+  const g=T.g, B=BOX, A=VAR==='A', PW=T.cardW*2+T.pg; T.benW=PW/3; T.cta[0]=PW;
+  const offers=A?`<div class="offers" style="gap:${T.pg}px">${offerA('Semaglutide','58',V.sema,'sema')}${offerA('Tirzepatide','79',V.tirz,'tirz')}</div>`
+    :`<div class="offers" style="gap:${T.pg}px;position:relative">${offerB('Semaglutide','58',V.sema,'sema')}${offerB('Tirzepatide','79',V.tirz,'tirz')}
+       <div class="vdiv" style="position:absolute;left:50%;bottom:0;width:2px;height:${T.pr.B*1.55}px;margin-left:-1px"></div></div>
+      <div class="q" data-l="qual" style="font-size:${T.q*1.12}px;margin-top:${T.cardPad*.9}px">Select multi-month plans</div>`;
+  const bens=[['Same Price','at Any Dose'],['No Membership','Fees'],['Delivered to','Your Door']].map(([a,b])=>`<div class="ben" style="width:${T.benW}px;font-size:${T.ben}px">${chk(T.ck)}<div style="margin-top:${T.ck*.36}px">${a}<br>${b}</div></div>`).join('');
+  card.innerHTML=`<div class="col" style="left:${B.x}px;top:${B.y}px;width:${B.w}px;height:${B.b-B.y}px">
+    ${logo(T.logo)}
+    <div class="hd" data-l="hd" style="font-size:${T.hd}px;margin-top:${g.logo}px">GLP-1 WEIGHT LOSS</div>
+    <div class="sp"></div>
+    <div data-l="offers" style="display:flex;flex-direction:column;align-items:center">${offers}</div>
+    <div class="sp"></div>
+    <div class="bens" data-l="checks" style="margin-top:${g.ben*.4}px">${bens}</div>
+    <div class="sp"></div>
+    <div class="cta" data-l="button" style="width:${T.cta[0]}px;height:${T.cta[1]}px;font-size:${T.cta[2]}px">SEE IF YOU QUALIFY</div>
+    <div class="url" data-l="url" style="font-size:${T.url}px;margin-top:${g.cta+10}px">MyFastRx.com</div>
+    <div class="sp" style="flex-grow:.6;min-height:${g.url}px"></div>
+    <div class="disc" data-l="disc" style="font-size:${T.disc}px;line-height:1.32;width:${Math.min(B.w,FM==='1x1'?900:880)}px">${DISC}</div>
+  </div>`;
 }
-// build-in: each row fades + rises with a 45 ms stagger; t in seconds via ?t=
-function pose(t){document.querySelectorAll('.row').forEach(el=>{const i=+el.dataset.i;const k=Math.min(1,Math.max(0,(t-0.045*i)/0.32));const e=1-Math.pow(1-k,3);el.style.opacity=i===7?1:e;if(i===99){el.style.opacity=Math.min(1,Math.max(0,t/0.4));el.style.transform=`translateY(${(1-Math.min(1,t/0.45))**3*40}px)`;return;}el.style.transform=`translateY(${(1-e)*14}px)`;});}
-layout(); window.pose=pose; pose(+(P.get('t')??9));
-// ?screen=1: the same end card as the phone's app page (V1 insert). The card sits on a 393 x 852 pt screen (@3x) at the
-// exact scale and offset the insert camera lands on, so the dive ends on the end card itself and the cut is a match.
+// build-in (only when the card is shown on its own, e.g. V2): brand, offers, benefits, CTA in 90 ms steps; ?t=9 = settled
+function pose(t){const order=['logo','hd','offers','qual','checks','button','url'];
+  card.querySelectorAll('[data-l]').forEach(el=>{const i=order.indexOf(el.dataset.l); if(i<0) return; const k=Math.min(1,Math.max(0,(t-0.09*i)/0.36)), e=1-Math.pow(1-k,3);
+    el.style.opacity=e; el.style.transform=`translateY(${(1-e)*18}px)`;});
+  const b=card.querySelector('.cta'); if(b){const u=(t-2.0)/0.42; const s=u>0&&u<1?1+0.03*Math.sin(Math.PI*u):1; b.style.transform=`scale(${s})`;}}
+build(); window.pose=pose; pose(+(P.get('t')??9));
+// ?screen=1: the end card as the phone's app page (V1 insert). It sits on a 393 x 852 pt screen (@3x) at the exact
+// scale and offset the insert camera lands on (measured: 0.07 px), so the dive ends on the end card itself.
 // ?layer=all|base|sema|tirz|checks|button|ring splits it into the planes the Blender scene lifts off the glass.
 if(P.get('screen')){
-  const K=1179/(1080/0.985)/3, crop={'9x16':0,'4x5':250,'1x1':270}[P.get('fmt')||'9x16'];
-  const L0=-540*K+196.5, T0=(crop-960)*K+426, ch=FMT.h*K, layer=P.get('layer')||'all';
+  const K=1179/(1080/0.985)/3, crop={'9x16':0,'4x5':250,'1x1':270}[FM];
+  const L0=-540*K+196.5, T0=(crop-960)*K+426, layer=P.get('layer')||'all';
   document.documentElement.style.cssText=document.body.style.cssText='width:393px;height:852px;overflow:hidden';
   const scr=document.createElement('div'); scr.id='scr';
-  scr.style.cssText=`position:absolute;left:0;top:0;width:393px;height:852px;overflow:hidden;font-family:G;color:#001E46;
-    background:linear-gradient(180deg,#F7F7F7 0px,#F7F7F7 ${T0+ch*.3}px,#EEF2F8 ${T0+ch*.7}px,#E6EDF7 ${T0+ch}px,#E6EDF7 852px)`;
+  scr.style.cssText='position:absolute;left:0;top:0;width:393px;height:852px;overflow:hidden;font-family:G;color:#001E46;background:#F7F7F7';
   document.body.appendChild(scr); scr.appendChild(card);
   card.style.background='none'; card.style.transformOrigin='0 0'; card.style.transform=`translate(${L0}px,${T0}px) scale(${K})`;
   const ink='#001E46';
-  scr.insertAdjacentHTML('beforeend',`<div class="sbar" style="position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 34px 0 46px;font-weight:600;font-size:17px;letter-spacing:-.02em">
+  scr.insertAdjacentHTML('beforeend',`<div style="position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 34px 0 46px;font-weight:600;font-size:17px;letter-spacing:-.02em">
     <span>9:41</span><span style="display:flex;gap:7px;align-items:center">
     <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="${ink}"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="${ink}"/><rect x="10" y="3" width="3" height="9" rx="1" fill="${ink}"/><rect x="15" y="0" width="3" height="12" rx="1" fill="${ink}"/></svg>
     <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5l2.2-2.6a3.2 3.2 0 0 0-4.4 0z" fill="${ink}"/><path d="M3.6 6.8a6.3 6.3 0 0 1 8.8 0l-1.3 1.5a4.3 4.3 0 0 0-6.2 0z" fill="${ink}"/><path d="M1.3 4.2a9.6 9.6 0 0 1 13.4 0l-1.3 1.5a7.6 7.6 0 0 0-10.8 0z" fill="${ink}"/></svg>
     <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="${ink}" stroke-opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="${ink}"/><path d="M25 4.5v4a2 2 0 0 0 0-4z" fill="${ink}" fill-opacity=".4"/></svg></span></div>
-    <div class="homei" style="position:absolute;bottom:8px;left:50%;width:139px;height:5px;margin-left:-69.5px;border-radius:3px;background:${ink}"></div>`);
-  const cols=[...card.querySelectorAll('.prices > .col')], ck=card.querySelector('.row[data-i="4"]'), cta=card.querySelector('.row[data-i="5"]');
-  const only=el=>{scr.style.background='none'; scr.style.visibility='hidden'; el.style.visibility='visible';};
-  if(layer==='base'){[...cols,ck,cta].forEach(e=>e.style.visibility='hidden');}
-  else if(layer==='sema') only(cols[0]); else if(layer==='tirz') only(cols[1]);
-  else if(layer==='checks') only(ck); else if(layer==='button') only(cta);
-  else if(layer==='ring'){ const b=cta.querySelector('.cta').getBoundingClientRect(), cx=b.left+b.width/2, cy=b.top+b.height/2;
+    <div style="position:absolute;bottom:8px;left:50%;width:139px;height:5px;margin-left:-69.5px;border-radius:3px;background:${ink}"></div>`);
+  const q=k=>card.querySelector(`[data-l="${k}"]`), lifts=['sema','tirz','checks','button'];
+  if(layer==='base') lifts.forEach(k=>q(k).style.visibility='hidden');
+  else if(lifts.includes(layer)){ scr.style.background='none'; scr.style.visibility='hidden'; q(layer).style.visibility='visible'; }
+  else if(layer==='ring'){ const b=q('button').getBoundingClientRect(), cx=b.left+b.width/2, cy=b.top+b.height/2;
     scr.style.background='none'; scr.innerHTML=`<div style="position:absolute;left:${cx-50}px;top:${cy-50}px;width:100px;height:100px;border-radius:50%;border:3px solid rgba(255,255,255,.9);background:radial-gradient(circle,rgba(255,255,255,.35) 0%,rgba(255,255,255,.12) 60%,rgba(255,255,255,0) 72%)"></div>`; }
 }
-document.fonts.ready.then(()=>{window.READY=true});
+window.READY=false; Promise.all([document.fonts.ready,...[...document.images].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))]).then(()=>{
+  const r=card.querySelector('.col').getBoundingClientRect(), kids=[...card.querySelectorAll('[data-l]')].map(e=>[e.dataset.l,Math.round(e.getBoundingClientRect().top),Math.round(e.getBoundingClientRect().bottom)]);
+  window.META={kids}; window.READY=true;});
 </script></body></html>
