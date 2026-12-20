@@ -72,3 +72,5 @@ ads/glp1-glass/audio/_renders/
 ads/glp1-glass/audio/_fetch.log
 ads/glp1-glass/tools/audio/**/__pycache__/
 ads/glp1-glass/audio/v1_final/v1_vo_at_mix_level.wav
+# provisional V2 WAVs (regenerate with tools/audio/songs/v2_final.py; final ones are force-added)
+ads/glp1-glass/audio/v2_final/*/*.wav
