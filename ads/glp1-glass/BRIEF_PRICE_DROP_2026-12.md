@@ -28,3 +28,18 @@ Two 15-20 s ads, each in 9:16, 4:5 and 1:1 (6 MP4s). Pricing is the hero; price 
   frames as structure only). Casting runs in its own session.
 - **Quality bar (client):** everything built in code gets full effort, no shortcuts; music must be far better than
   past numpy-synthesised beds; every design choice is backed by researched references (`../research/`).
+
+## Decisions after research (Dec 20, 2026; client: "I'll trust your judgment")
+- **"GLP-1 PRICES JUST DROPPED!" stays.** Substantiation on file in our notes: Semaglutide was $139/mo month-to-month and
+  $79/mo on the 12-month plan (Oct 8, 2026), Tirzepatide $199/mo (Oct 2026); now $89/$58 and $129/$79.
+- **Vials:** no MyFastRx mark and no real manufacturer's look (FDA Nov 24, 2026 letters cited platform logos on vials).
+- **Never in copy:** brand drug names, "same active ingredient", "generic", "clinically proven", "FDA-approved/registered".
+- **Safe zones (9:16, Meta):** text clear of top 14%, bottom 35%, 6% each side; see `../research/01_ad_references.md`.
+- **Vials render in Blender Cycles** (three.js for previz); see `../research/02_3d_vials.md`.
+- **Higgsfield models:** stills via Nano Banana 3 vs GPT Image 2.6 bake-off; talking head via Seedance 2.6 (1080p) vs
+  Higgsfield Intone, driven by a pre-recorded exact-script voice track; Sync Lipsync 3 for word fixes.
+- **Video 2 has no on-camera person** (client, Dec 20: "go with your recommendations"): VO + type + 3D vials only, as
+  briefed, so the two ads stay distinct (person-led vs product-and-price).
+- **Higgsfield access:** via the official CLI (`@higgsfield/cli` 1.2.2, signed in, workspace selected). Seedance 2.6 isn't
+  offered to this account by the CLI: use **Seedance 2.5** (480p drafts at 3 cr/s, finalize the chosen take at 1080p,
+  16 cr/s). Nano Banana 3 = 0.75 cr, GPT Image 2.6 high 2k = 2 cr. Plan shows "standby": jobs may be refused.
