@@ -1,37 +1,39 @@
 {
  "music_master": {
   "lufs_i": -16.0,
-  "true_peak_dbtp": -1.91,
-  "tilt_rms_dev_db_63_8k": 2.08,
-  "phone_loss_lu": 1.55,
-  "flags": []
+  "true_peak_dbtp": -2.7,
+  "tilt_rms_dev_db_63_8k": 4.25,
+  "phone_loss_lu": 1.73,
+  "flags": [
+   "tonal balance outliers: 125 Hz -6.2, 8000 Hz -9.0"
+  ]
  },
  "mix_preview": {
-  "lufs_i": -16.09,
+  "lufs_i": -16.06,
   "true_peak_dbtp": -1.65,
-  "phone_loss_lu": 0.78,
+  "phone_loss_lu": 0.79,
   "flags": [
-   "tonal balance outliers: 63 Hz -12.5, 125 Hz -13.2"
+   "tonal balance outliers: 63 Hz -12.8, 125 Hz -14.3"
   ]
  },
  "ffmpeg_mix": {
-  "I_lufs": -16.1,
+  "I_lufs": -16.0,
   "LRA": 3.0,
   "true_peak_dbtp": -1.7
  },
- "vo_lufs_in_speech": -14.94,
- "music_lufs_in_speech": -29.38,
- "music_lufs_in_gaps": -26.32,
- "music_under_vo_gap_lu": 12.75,
+ "vo_lufs_in_speech": -15.07,
+ "music_lufs_in_speech": -29.19,
+ "music_lufs_in_gaps": -27.95,
+ "music_under_vo_gap_lu": 13.36,
  "sync_s": {
   "lift": 9.6,
-  "bass_in": 4.8,
+  "bass_in": 0.0,
   "button": 17.4,
   "end": 20.4,
   "hooks": [
    4.125,
    6.0,
-   8.574,
+   8.568,
    15.3
   ]
  },

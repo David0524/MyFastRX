@@ -123,3 +123,11 @@ waveform). SFZ filters/LFOs aren't modelled. The client's ears are the real test
    (same audio).
 6. Optional upgrades: approve the sfizz build for full SFZ filter fidelity; tuned glass "clink" SFX for the 3D vials
    (real recorded transient + tonal tail in the key of the cue).
+
+## 7. Updates after the client's picks (Dec 20)
+- Picks: V1 "Sunlit Guitar", V2 "Glass House". "I hate the chimes": glockenspiel, bell plucks, shimmer, bright pads,
+  tambourine jingle and bright pops removed; hooks moved to warm guitar/piano (V2: piano + soft "Butter" lead).
+- V1 locked to the final cut and VO (`tools/audio/songs/v1_final.py`, outputs in `audio/v1_final/`).
+- V1 client note "too punchy rather than complementary": rebuilt as a soft bed (`songs/v1a_soft_bed.py`): no kick,
+  backbeat, crash, swell or energy lift; fingerpicked guitar with softened attacks, soft upright piano, long round
+  bass, warm pad, a quiet shaker; gentle hook answers only in the VO gaps; soft A6/9 button (guitar + piano + pad).

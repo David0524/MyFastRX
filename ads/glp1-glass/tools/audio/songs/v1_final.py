@@ -1,7 +1,7 @@
 """Video 1 final lock: "Sunlit Guitar" (client pick, no-chime version) on the locked 1080p cut and the final VO.
 Inputs: vo/v1_pricedrop_vo_final.mp3 (0.0 = cut start) + vo/v1_pricedrop_vo_final_timing.json (line windows).
-Sync: 100 BPM (beat 0.6 s = 18 frames). Lift on beat 16 (9.60 s), the bar inside "And the best part?" (9.39-10.17),
-with the reversed-crash swell and the rising hook in the gap before it. Hook answers only in measured gaps.
+Sync: 100 BPM (beat 0.6 s = 18 frames). Gentle harmonic change only on beat 16 (9.60 s), inside "And the best part?"
+(no swell, no lift in energy: client wants a supportive bed). Hook answers only in measured gaps.
 Button on beat 29 = 17.40 s (end card starts ~17.3 s), ring-out to the end of the card at 20.40 s.
 Outputs (audio/v1_final/): music master (bed before the duck, -16 LUFS / -1.5 dBTP), music ducked under the VO at
 mix level, VO as used, the mixed preview (-16 LUFS / -1.5 dBTP) and a QC report."""
@@ -9,7 +9,7 @@ import os, sys, json, subprocess
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *
 import soundfile as sf
-import v1a_sunlit_guitar as V1A
+import v1a_soft_bed as V1A        # client: supportive bed, not punchy (was v1a_sunlit_guitar)
 from engine.qc import report, summary
 from engine import fx as FX
 
@@ -18,7 +18,7 @@ TIMING = os.path.join(ROOT, 'vo', 'v1_pricedrop_vo_final_timing.json')
 OUTD = os.path.join(ROOT, 'audio', 'v1_final'); os.makedirs(OUTD, exist_ok=True)
 G = V1A.G
 END_S = 20.40          # end of the end card (button 17.4 + 3 s hold)
-LIFT, BASS_IN, BUTTON = 16, 8, 29
+LIFT, BASS_IN, BUTTON = 16, 0, 29
 GAP_BEATS = (6.875, 10.0, 14.25, 25.5)
 MOTIFS = [[(0, 0.25, 76, 88), (0.25, 0.375, 81, 94)],                             # 4.13-4.50 s: after "$58 a month?"
           [(0, 0.5, 78, 90), (0.5, 0.5, 73, 86)],                                  # 6.00-6.60 s: after "Semaglutide."
