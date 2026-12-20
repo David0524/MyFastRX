@@ -11,7 +11,7 @@
  "mix_preview": {
   "lufs_i": -16.06,
   "true_peak_dbtp": -1.65,
-  "phone_loss_lu": 0.76,
+  "phone_loss_lu": 0.78,
   "flags": [
    "tonal balance outliers: 63 Hz -12.9, 125 Hz -14.3"
   ]
@@ -22,9 +22,60 @@
   "true_peak_dbtp": -1.6
  },
  "vo_lufs_in_speech": -15.17,
- "music_lufs_in_speech": -28.39,
+ "music_lufs_in_speech": -28.4,
  "music_lufs_in_gaps": -22.47,
  "music_under_vo_gap_lu": 10.59,
+ "sfx": [
+  {
+   "id": "card_sema_swish",
+   "role": "fabric_swish",
+   "at": 2.65,
+   "target_db_under_vo": 24,
+   "measured_db_under_vo": 23.2
+  },
+  {
+   "id": "card_sema_tick",
+   "role": "card_tick",
+   "at": 2.73,
+   "target_db_under_vo": 20,
+   "measured_db_under_vo": 23.2
+  },
+  {
+   "id": "card_tirz_swish",
+   "role": "fabric_swish",
+   "at": 7.77,
+   "target_db_under_vo": 24,
+   "measured_db_under_vo": 23.2
+  },
+  {
+   "id": "card_tirz_tick",
+   "role": "card_tick",
+   "at": 7.85,
+   "target_db_under_vo": 20,
+   "measured_db_under_vo": 22.9
+  },
+  {
+   "id": "check_1",
+   "role": "check_tap",
+   "at": 10.65,
+   "target_db_under_vo": 23,
+   "measured_db_under_vo": 23.0
+  },
+  {
+   "id": "check_2",
+   "role": "check_tap",
+   "at": 12.53,
+   "target_db_under_vo": 23,
+   "measured_db_under_vo": 23.0
+  },
+  {
+   "id": "check_3",
+   "role": "check_tap",
+   "at": 13.91,
+   "target_db_under_vo": 23,
+   "measured_db_under_vo": 23.0
+  }
+ ],
  "sync_s": {
   "lift": 9.6,
   "bass_in": 0.0,

@@ -27,12 +27,12 @@
  },
  "vo": "v2_pricedrop_vo_take4.mp3",
  "vo_offset_s": 0.0,
- "music_under_vo_gap_lu": 6.9,
+ "music_under_vo_gap_lu": 6.91,
  "music_master": {
   "lufs_i": -14.0,
   "true_peak_dbtp": -1.15,
   "tilt_rms_dev_db_63_8k": 3.62,
-  "phone_loss_lu": 1.52,
+  "phone_loss_lu": 1.51,
   "flags": [
    "tonal balance outliers: 8000 Hz +6.3"
   ]
@@ -42,7 +42,7 @@
   "true_peak_dbtp": -1.15,
   "phone_loss_lu": 0.06,
   "flags": [
-   "tonal balance outliers: 63 Hz -12.3, 125 Hz -12.6"
+   "tonal balance outliers: 63 Hz -12.3, 125 Hz -12.7"
   ]
  },
  "ffmpeg_mix": {
@@ -65,7 +65,7 @@
   {
    "cue": "fall_dropped",
    "rel_to_music_db": 0.0,
-   "placement_err_frames": 0.0
+   "placement_err_frames": "placed by its end (end-synced)"
   },
   {
    "cue": "thud_dropped",
@@ -90,7 +90,7 @@
   {
    "cue": "land_tirz",
    "rel_to_music_db": 1.0,
-   "placement_err_frames": 0.0
+   "placement_err_frames": -0.35
   },
   {
    "cue": "whoosh_tilt",
@@ -105,7 +105,7 @@
   {
    "cue": "strike",
    "rel_to_music_db": -0.5,
-   "placement_err_frames": -3.18
+   "placement_err_frames": "placed by its end (end-synced)"
   },
   {
    "cue": "stamp_no",
@@ -125,7 +125,7 @@
   {
    "cue": "riser",
    "rel_to_music_db": -2.0,
-   "placement_err_frames": -6.59
+   "placement_err_frames": "placed by its end (end-synced)"
   }
  ]
 }

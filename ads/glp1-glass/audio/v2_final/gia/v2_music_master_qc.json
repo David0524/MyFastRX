@@ -2,7 +2,7 @@
  "lufs_i": -14.0,
  "true_peak_dbtp": -1.15,
  "plr_db": 12.85,
- "short_term_max": -12.28,
+ "short_term_max": -12.29,
  "short_term_min": -23.05,
  "mono_drop_lu": 0.64,
  "correlation": 0.773,
@@ -30,10 +30,10 @@
   "16000": 7.1
  },
  "tilt_rms_dev_db_63_8k": 3.62,
- "phone_sim_lufs": -15.52,
- "phone_loss_lu": 1.52,
- "phone_200_600_share_pct": 34.7,
- "phone_1k_4k_share_pct": 35.6,
+ "phone_sim_lufs": -15.51,
+ "phone_loss_lu": 1.51,
+ "phone_200_600_share_pct": 34.6,
+ "phone_1k_4k_share_pct": 35.7,
  "flags": [
   "tonal balance outliers: 8000 Hz +6.3"
  ],
