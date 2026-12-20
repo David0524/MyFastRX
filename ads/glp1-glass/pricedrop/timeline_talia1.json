@@ -29159,7 +29159,7 @@
    "f0": 420,
    "f1": 554,
    "world": "end",
-   "picture": "Hard cut on the downbeat (f420) into the shared end card (endcard/endcard.html), which builds in over ~0.7 s with its Cycles vials and holds complete to the last frame (3.8 s).",
+   "picture": "Hard cut on the downbeat (f420) into the shared end card (endcard/endcard.html), which builds in over ~0.9 s with its Cycles vials, presses the CTA once at +2.0 s and holds complete to the last frame (3.5 s).",
    "refs": [
     "Brief end card (exact copy and order)",
     "Meta: brand on screen <=25 % of duration",
@@ -29645,7 +29645,7 @@
     "kind": "sharedCard",
     "role": "endcard",
     "f_in": 420,
-    "f_land": 442,
+    "f_land": 496,
     "f_out": null,
     "f_gone": null,
     "src": "endcard/endcard.html",
@@ -29981,9 +29981,14 @@
    "caption": "Shared end card builds in on the downbeat"
   },
   {
-   "f": 444,
-   "grid": "8.2+9f",
-   "caption": "End card complete"
+   "f": 465,
+   "grid": "8.4",
+   "caption": "End card complete (t = +1.5 s)"
+  },
+  {
+   "f": 486,
+   "grid": "9.1+6f",
+   "caption": "CTA press"
   },
   {
    "f": 554,
@@ -30004,7 +30009,7 @@
   "duration_s": 18.5,
   "price_readable_by_frame": 45,
   "price_readable_by_s": 1.5,
-  "endcard_complete_frame": 442,
+  "endcard_complete_frame": 450,
   "endcard_hold_min_frames": 90,
   "max_static_run_frames": 3,
   "min_contrast_fine": 4.5,

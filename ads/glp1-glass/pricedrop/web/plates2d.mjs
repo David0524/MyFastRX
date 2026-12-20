@@ -66,15 +66,15 @@ export function render(f, ratio, jx = 0, jy = 0) {
     let im = IMG[`${job.id}:${pf.frame}`];
     if (!im && WIP && IMG[`${job.id}:still`]) { im = IMG[`${job.id}:still`]; standins.add(`${job.id}:${pf.frame}`); }   // WIP only: the job's finished still stands in
     if (!m || !im) { missing.add(`${job.id}:${pf.frame}`); continue; }
-    const k = v.h / job.home[2];                                  // on-screen height / rendered height
+    const k = v.h / m.home[2];                                    // on-screen height / rendered height (the sprite's own meta)
     const cx = v.x - cam.sx, cy = v.y - cam.y0 - cam.sy;            // vial centre in output px
     g.save(); g.translate(cx, cy); g.rotate(v.roll * Math.PI / 180); g.scale(k, k);
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
-    g.drawImage(im, m.crop.x0 - job.home[0], m.crop.y0 - job.home[1], m.crop.w, m.crop.h);
+    g.drawImage(im, m.crop.x0 - m.home[0], m.crop.y0 - m.home[1], m.crop.w, m.crop.h);
     // "any dose": a fine level line tracking the meniscus while the levels swing (no numbers), in sprite space
     const q = job.seq.find(q => q.name === 'fill' && f >= q.f0 - 4 && f < q.f0 + q.n + 4);
     if (q) {
-      const fill = TL.vials[id][fiOf(f)].fill, ppmm = job.home[2] / m.vial_mm;
+      const fill = TL.vials[id][fiOf(f)].fill, ppmm = m.home[2] / m.vial_mm;
       const y = -(fill + 0.6 - m.vial_mm / 2) * ppmm * Math.cos(m.elev_deg * Math.PI / 180) + Math.sin(m.elev_deg * Math.PI / 180) * 11.5 * ppmm * 0.5;
       const a = Math.min(1, (f - (q.f0 - 4)) / 4, (q.f0 + q.n + 4 - f) / 4), half = 12 * ppmm + 26;
       g.save(); g.globalAlpha = Math.max(0, a); g.strokeStyle = TL.worlds[worldAt(f)].accent; g.lineWidth = 3 / k; g.lineCap = 'round';
