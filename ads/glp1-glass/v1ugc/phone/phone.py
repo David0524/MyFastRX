@@ -347,7 +347,7 @@ def main():
     cy.max_bounces = 8; cy.transparent_max_bounces = 16; cy.caustics_reflective = False; cy.caustics_refractive = False
     sc.render.film_transparent = True; sc.render.use_motion_blur = a.blur > 0; sc.render.motion_blur_shutter = a.blur
     sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
-    sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; sc.render.image_settings.color_depth = '16'
+    sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; sc.render.image_settings.color_depth = '16'; sc.render.image_settings.compression = 90
     f0, f1 = map(int, a.frames.split('-')) if '-' in a.frames else (int(a.frames), int(a.frames))
     for f in range(f0, f1 + 1):
         sc.frame_set(f); sc.render.filepath = os.path.join(a.out, f'{f:04d}.png'); bpy.ops.render.render(write_still=True)
