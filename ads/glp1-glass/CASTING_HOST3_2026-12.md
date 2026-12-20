@@ -54,3 +54,15 @@ Blown = % of face pixels at >= 250 (playbook limit about 0.5%).
 - **Range:** the woman is invented in the edit, so any of these frames can carry any of the looks we offer (e.g. the
   Nov 4 A/B/D descriptions, or a Black, South Asian or East Asian woman around 45). Client picks the frame(s) and
   the look(s); edit prompts follow (about 2 credits each, `nano_banana_pro`, 9:16, 2k).
+
+## Image test (Dec 20, 2026, orchestrator; 11 credits)
+Frames #1 (0:45) and #3 (0:02), one-shot edits, 9:16 2k, 2 takes each on `nano_banana_3` (0.75 cr) and
+`gpt_image_2_6` high (2 cr). Prompts: a different woman ~45 (#1 warm olive skin, Latina/Mediterranean, shoulder-length
+waves, dusty-blue tee; #3 Black woman, medium-deep skin, shoulder-length curls, sage tee), phone loosely in hand,
+curious half-smile with raised brows, neutral print replaces the abstract art, no watch/logos/text.
+- **GPT Image 2.6 wins for people:** real skin texture (pores, fine lines, a mole), the asked-for "just read something
+  surprising" expression, natural hands on the phone. Frames slightly tighter than the source.
+- **Nano Banana 3** keeps the room closest to the source but the faces are smoother and calmer (the expression didn't
+  land): use it for room/prop fixes, not faces.
+- **Pick: #1 take C (GPT Image 2.6)** as host 3; backup #3 take D. #1's room reads more modern than #3's oak kitchen.
+  Still to fix: #3's fridge badge survived. Job ids: 938ddf96 (#1 C), d6cd5bf0 (#3 D).
