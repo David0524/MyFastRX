@@ -145,3 +145,14 @@ Fixed:
 Still open (honest): no human listening yet; the Wyzowl paper/stamp/whoosh SFX are code-synthesised (CC0) rather
 than recorded foley; V1 bed is deliberately dark (8 kHz about 9 dB under the pop reference); the review script's
 envelope-ratio duck metric is noisy (use the direct gain-curve check instead).
+
+## 9. Recorded foley + per-cue levels (Dec 20)
+- Video 2 SFX are now recorded CC0 foley (Kenney RPG foley, StarNinjas page flips, Owlish Media slap + pencil
+  scratch; sources and SHA-256 in `audio/LICENSES.md`) plus real drum-kit impacts; no synthesised SFX remain except a
+  sine sub under the two big hits. Engine: `tools/audio/engine/foley.py`.
+- Found and fixed while doing it: at the timeline's absolute gains, most cues (synthesised or recorded) sat 8-16 dB
+  under the music, i.e. inaudible. Each cue is now levelled against the music at its own moment (key hits about
+  +2 to +5 dB over the bed, minor ones tucked, the "felt" thud and riser below), measured per cue in the QC JSON;
+  placement exact (0.0 frame in isolation; end-synced cues placed by their end).
+- V1 bed: a touch of air (guitar and shaker filters opened, 8 kHz high shelf): 8 kHz moved from -9.4 to -6.6 dB vs
+  the pop reference, still softer than pop.

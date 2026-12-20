@@ -47,7 +47,7 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
                 if ix is None: continue
                 fp.append((o + half + i * 0.5, 1.2, pool[ix], (64 if i == 0 else 54) + (4 if i == 3 else 0) - (3 if (bar + i) % 3 == 0 else 0)))
     parts.append(Part('gtr_fingers', I.gtr_clean(seed=51), T.humanize(before(fp), seed=51, ms=9, vel=5, bpm=G.bpm), gain_db=-4, pan=-0.25,
-                      chain=[soften, lambda x: fx.hpf(x, 160, 2), lambda x: fx.lpf(x, 6500, 2),
+                      chain=[soften, lambda x: fx.hpf(x, 160, 2), lambda x: fx.lpf(x, 12000, 1),
                              lambda x: fx.eq(x, [('peak', 2600, -3, 0.8)])],
                       sends={'plate': -14, 'delay': -26}, render_opts={'release': 0.6, 'choke_same_note': True}))
     # ---- soft upright piano: one chord per half bar, very gentle; adds an inner voice after the lift point
@@ -86,8 +86,8 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
                       gain_auto=[(0, -2), (lift_beat, -2), (lift_beat + 4, 0)]))
     # ---- only texture: a quiet shaker on soft 8ths
     sh = [(b * 0.5, 0.2, 60 if b % 2 else 62, 52 + (6 if b % 2 else 0)) for b in range(int(button_beat * 2))]
-    parts.append(Part('shaker', I.shaker_small(seed=54), T.humanize(sh, seed=54, ms=6, vel=5, bpm=G.bpm), bus='drums', gain_db=-21, pan=0.35,
-                      chain=[lambda x: fx.hpf(x, 1500, 2), lambda x: fx.lpf(x, 9000, 2)]))
+    parts.append(Part('shaker', I.shaker_small(seed=54), T.humanize(sh, seed=54, ms=6, vel=5, bpm=G.bpm), bus='drums', gain_db=-20, pan=0.35,
+                      chain=[lambda x: fx.hpf(x, 1500, 2), lambda x: fx.lpf(x, 15000, 1)]))
     # ---- gentle hook answers in the gaps: soft upright piano + a quiet guitar double, an octave below the old line
     motifs = motifs or MOTIFS
     hook = []
@@ -118,7 +118,7 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
                 duck_key=duck_key, duck_exclude=['hook'],
                 duck={'depth_db': 9, 'mid_extra_db': 4, 'thresh_db': -45, 'knee_db': 10, 'attack_ms': 60, 'release_ms': 450, 'hold_ms': 200, 'lookahead_ms': 60},
                 master={'target_lufs': -16.0, 'ceiling_db': -1.5, 'mono_below': 110, 'glue_thresh': -20, 'soft_clip': False,
-                        'tone': [('low_shelf', 110, 2.0, 0.7), ('high_shelf', 9000, 1.5, 0.7)]},
+                        'tone': [('low_shelf', 110, 2.0, 0.7), ('high_shelf', 8000, 3.5, 0.6)]},   # client: a touch of air, still unobtrusive
                 meta={'video': 1, 'arrangement': 'soft bed', 'sync_beats': {'lift': lift_beat, 'gaps': gap_beats, 'button': button_beat},
                       'sync_s': {'lift': G.sec(lift_beat), 'button': G.sec(button_beat)}})
 

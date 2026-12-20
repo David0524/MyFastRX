@@ -3,7 +3,7 @@
  "true_peak_dbtp": -1.65,
  "plr_db": 14.41,
  "short_term_max": -13.9,
- "short_term_min": -24.08,
+ "short_term_min": -24.09,
  "mono_drop_lu": 0.01,
  "correlation": 0.97,
  "correlation_below_150hz": 0.996,
@@ -15,7 +15,7 @@
   "1000": 0.0,
   "2000": -2.7,
   "4000": -8.6,
-  "8000": -12.8,
+  "8000": -12.7,
   "16000": -24.1
  },
  "deviation_vs_pop_tilt_db": {
@@ -26,10 +26,10 @@
   "1000": 0.0,
   "2000": 0.8,
   "4000": -1.6,
-  "8000": -2.3,
+  "8000": -2.2,
   "16000": -7.1
  },
- "tilt_rms_dev_db_63_8k": 6.92,
+ "tilt_rms_dev_db_63_8k": 6.93,
  "phone_sim_lufs": -16.83,
  "phone_loss_lu": 0.76,
  "phone_200_600_share_pct": 45.2,
