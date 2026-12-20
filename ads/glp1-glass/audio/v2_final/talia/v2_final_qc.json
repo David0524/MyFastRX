@@ -17,7 +17,13 @@
   "gap": 13.5,
   "button": 14.0,
   "soft_accent": 15.5,
-  "end": 18.5
+  "end": 18.5,
+  "vo": "vo/v2_pricedrop_vo_talia_take1.mp3",
+  "vo_offset_s": 0.0,
+  "voice": "Talia take 1",
+  "whip_cut": 5.7667,
+  "tilt_cut": 9.2667,
+  "endcard": 14.0
  },
  "vo": "v2_pricedrop_vo_talia_take1.mp3",
  "vo_offset_s": 0.0,
