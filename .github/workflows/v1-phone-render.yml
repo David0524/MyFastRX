@@ -1,0 +1,96 @@
+# Video 1 phone insert (v1ugc/phone/phone.py) on GitHub-hosted runners (free for this public repo).
+# Trigger: push a change to ads/glp1-glass/v1ugc/phone/gh_render/request.json on this branch, e.g.
+#   {"id": "p1", "fmts": ["4x5", "1x1"], "shards": 10, "samples": 64, "blur": 0.35}
+# Screen layers per format live in ads/glp1-glass/v1ugc/phone/gh_render/layers/<fmt>/screen_*.png (from endcard/shoot_screen.mjs).
+# Each job renders a contiguous slice of the 51 frames for one format; the collect job commits all PNGs once to
+# ads/glp1-glass/v1ugc/phone/gh_render/out/<id>/<fmt>/NNNN.png on the same branch.
+name: v1-phone-render
+on:
+  push:
+    branches: [claude/wonderful-dirac-d2v7ho]
+    paths: [ads/glp1-glass/v1ugc/phone/gh_render/request.json]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: v1-phone-render
+  cancel-in-progress: false
+env:
+  NF: 51
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.p.outputs.matrix }}
+      id: ${{ steps.p.outputs.id }}
+      samples: ${{ steps.p.outputs.samples }}
+      blur: ${{ steps.p.outputs.blur }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {filter: 'blob:none', sparse-checkout: ads/glp1-glass/v1ugc/phone/gh_render/request.json, sparse-checkout-cone-mode: false}
+      - id: p
+        run: |
+          python3 - <<'P' >> "$GITHUB_OUTPUT"
+          import json
+          r = json.load(open('ads/glp1-glass/v1ugc/phone/gh_render/request.json'))
+          n, nf = int(r.get('shards', 10)), ${{ env.NF }}
+          inc = []
+          for fmt in r['fmts']:
+              for i in range(n):
+                  a, b = i * nf // n, (i + 1) * nf // n - 1
+                  if b >= a: inc.append({'fmt': fmt, 'frames': f'{a}-{b}'})
+          print('matrix=' + json.dumps({'include': inc}))
+          print('id=' + str(r['id'])); print('samples=%d' % int(r.get('samples', 64))); print('blur=%s' % r.get('blur', 0.35))
+          P
+  render:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: 'blob:none'
+          sparse-checkout: |
+            ads/glp1-glass/v1ugc/phone/phone.py
+            ads/glp1-glass/v1ugc/phone/gh_render/layers/${{ matrix.fmt }}
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.13'}
+      - name: System libraries for bpy
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libxkbcommon0 libsm6 libegl1
+      - name: bpy 5.3.1
+        run: pip install -q bpy==5.3.1 pillow numpy
+      - name: Render ${{ matrix.fmt }} frames ${{ matrix.frames }}
+        working-directory: ads/glp1-glass/v1ugc/phone
+        run: |
+          rc=0; python3 phone.py --layers gh_render/layers/${{ matrix.fmt }} --out $RUNNER_TEMP/out \
+            --samples ${{ needs.plan.outputs.samples }} --blur ${{ needs.plan.outputs.blur }} --frames ${{ matrix.frames }} \
+            > $RUNNER_TEMP/render.log 2>&1 || rc=$?
+          grep -E 'Saved|Error|Traceback' $RUNNER_TEMP/render.log || true
+          [ $rc -eq 0 ] || { tail -40 $RUNNER_TEMP/render.log; exit $rc; }
+          rm -rf $RUNNER_TEMP/out/_tex; ls $RUNNER_TEMP/out
+      - uses: actions/upload-artifact@v4
+        with: {name: 'phone-${{ matrix.fmt }}-${{ matrix.frames }}', path: '${{ runner.temp }}/out', retention-days: 3}
+  collect:
+    needs: [plan, render]
+    if: always() && needs.plan.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {filter: 'blob:none', sparse-checkout: ads/glp1-glass/v1ugc/phone/gh_render, sparse-checkout-cone-mode: false}
+      - uses: actions/download-artifact@v4
+        with: {path: '${{ runner.temp }}/art', pattern: 'phone-*'}
+      - name: Commit frames
+        run: |
+          ID='${{ needs.plan.outputs.id }}'; D=ads/glp1-glass/v1ugc/phone/gh_render/out/$ID
+          for a in $RUNNER_TEMP/art/phone-*; do
+            fmt=$(basename "$a" | cut -d- -f2); mkdir -p "$D/$fmt"; cp "$a"/*.png "$D/$fmt/"
+          done
+          for f in $D/*/; do echo "$f $(ls $f | wc -l) frames"; done
+          git config user.name 'github-actions[bot]'; git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add "$D"; git commit -q -m "V1 phone insert rendered on GitHub Actions: run $ID (${{ needs.render.result }})"
+          for i in 1 2 3 4 5; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep $((i * 5)); done
