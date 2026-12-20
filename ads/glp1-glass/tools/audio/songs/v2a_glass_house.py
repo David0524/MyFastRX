@@ -63,7 +63,8 @@ def build(sync=None, name='v2a_glass_house'):
             if b >= gap: continue
             v = T.voicing(chord_at(b), 64, 81, prev); prev = v
             pn += [(b, 0.45, n, 104 + (8 if r == 0 else 0)) for n in v] + [(b, 0.45, v[0] - 12, 90)]
-    hits = sorted(prices + bens)
+    accents = [B(t) for t in S.get('accents', [])]          # extra stab moments from the timeline (e.g. DROPPED lands)
+    hits = sorted(prices + bens + accents)
     for hb in hits:                       # stab accents land exactly on the sync beats
         v = T.voicing(chord_at(hb), 66, 83)
         pn += [(hb, 0.6, n, 120) for n in v]
