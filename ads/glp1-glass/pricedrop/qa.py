@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+"""Render QA for the Video 2 animatic (gates from research/04: agent-video-bench, motionmaxxing, adkit, reel).
+    python3 pricedrop/qa.py 9x16 [suffix]   -> pricedrop/out/qa_9x16.md + .json, exit 1 on any FAIL
+Checks: ffprobe contract; black / one-frame-flash / static-run scan on decoded pixels; per-frame text metadata from the
+renderer (safe zone of every settled text run, minimum sizes at phone scale, WCAG contrast against the pixels under it);
+exact disclaimer on every frame; price never without "Starting at" + "Select multi-month plans" beside it; price readable
+by f45; end card complete hold; both vials in more than one shot; banned copy; hits on the beat grid; determinism."""
+import json, os, subprocess, sys
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+R = sys.argv[1] if len(sys.argv) > 1 else '9x16'
+SUF = sys.argv[2] if len(sys.argv) > 2 else ''
+D = os.path.join(HERE, 'out', R + SUF)
+TL = json.load(open(os.path.join(HERE, 'timeline.json')))
+Q, F = TL['qa'], TL['formats'][R]
+res = []
+def check(name, ok, detail='', warn=False):
+    res.append(dict(check=name, status='PASS' if ok else ('WARN' if warn else 'FAIL'), detail=detail))
+
+# ---------------------------------------------------------------- 1. container contract
+mp4 = os.path.join(D, f'animatic_{R}{SUF}.mp4')
+pr = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-count_frames', '-of', 'json', mp4],
+                               capture_output=True, text=True).stdout)
+v = next(s for s in pr['streams'] if s['codec_type'] == 'video'); a = [s for s in pr['streams'] if s['codec_type'] == 'audio']
+nf = int(v['nb_read_frames']); dur = float(pr['format']['duration'])
+check('frame count', nf == Q['frames'], f'{nf} frames (want {Q["frames"]})')
+check('duration', abs(nf / Q['fps'] - Q['duration_s']) < 1e-6 and abs(dur - Q['duration_s']) < 0.05, f'{dur:.3f} s container, {nf / Q["fps"]:.3f} s video')
+check('frame rate', v['r_frame_rate'] == f'{Q["fps"]}/1', v['r_frame_rate'])
+check('resolution', (v['width'], v['height']) == (F['w'], F['h']), f'{v["width"]}x{v["height"]}')
+check('pixel format / colour', v['pix_fmt'] == 'yuv420p' and v.get('color_space') == 'bt709', f'{v["pix_fmt"]} {v.get("color_space")}')
+check('audio track', len(a) == 1, 'temp click track' if a else 'missing')
+
+# ---------------------------------------------------------------- 2. pixels: black, flashes, static runs
+w, h = 540, round(540 * F['h'] / F['w'])
+raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', mp4, '-vf', f'scale={w}:{h}:flags=area,format=gray', '-f', 'rawvideo', '-'],
+                     capture_output=True).stdout
+fr = np.frombuffer(raw, np.uint8).reshape(-1, h, w).astype(np.float32)
+mean = fr.mean((1, 2))
+check('no black frames', bool((mean > 12).all()), f'min mean luma {mean.min():.1f}')
+d = np.abs(np.diff(fr, axis=0)).mean((1, 2))            # d[i] = change from frame i to i+1
+flashes = [i for i in range(1, len(fr) - 1) if d[i - 1] > 25 and d[i] > 25 and np.abs(fr[i - 1] - fr[i + 1]).mean() < 6]
+check('no one-frame flashes', not flashes, f'{flashes[:10]}')
+# "static" = nothing moves: fewer than 0.02 % of pixels change by more than 6 levels (so a slowly turning vial counts as
+# motion, as in motionmaxxing's flat-frame gate, while film grain (+-2.5) and encoder noise do not)
+moving_px = (np.abs(np.diff(fr, axis=0)) > 6).mean((1, 2))
+static = moving_px < 0.0002
+runs, cur, start = [], 0, 0
+for i, s in enumerate(static):
+    if s: cur += 1; start = start if cur > 1 else i
+    else:
+        if cur: runs.append((start, cur + 1))
+        cur = 0
+if cur: runs.append((start, cur + 1))
+worst = max(runs, key=lambda r: r[1]) if runs else (None, 1)
+check(f'no static run > {Q["max_static_run_frames"]} frames', worst[1] <= Q['max_static_run_frames'],
+      f'longest identical-looking run: {worst[1]} frames from f{worst[0]}' if runs else 'every frame differs from the last')
+
+# ---------------------------------------------------------------- 3. per-frame text metadata
+meta = {int(k): m for k, m in json.load(open(os.path.join(D, 'meta.json'))).items()}
+check('metadata for every frame', len(meta) == Q['frames'], f'{len(meta)} records')
+S = F['safe']; PT = Q['phone_width_pt'] / F['w']
+viol, small, lowc = [], {}, []
+role_min = {'fine': Q['min_px']['fine'], 'qualifier': Q['min_px']['qualifier'], 'label': Q['min_px']['label'],
+            'headline': Q['min_px']['headline'], 'benefit': Q['min_px']['benefit'], 'cta': Q['min_px']['cta']}
+minpx = {}
+for f, m in meta.items():
+    for it in m['items']:
+        if it['alpha'] < 0.5 or not it['settled']: continue
+        x0, y0, x1, y1 = it['bbox']
+        if it['role'] != 'logo' and (x0 < S['x0'] - 1 or x1 > S['x1'] + 1 or y0 < S['y0'] - 1 or y1 > S['y1'] + 1):
+            viol.append((f, it['id'], [round(v) for v in it['bbox']]))
+        key = it['role'] if not it['id'].endswith(':amount') else 'price'
+        if it['id'].endswith(':$') or it['id'].endswith(':unit'): key = 'price-part'
+        minpx[key] = min(minpx.get(key, 1e9), it['px'])
+        if key in role_min and it['px'] < role_min[key] - 0.01: small.setdefault(it['id'], it['px'])
+        if key == 'price' and it['px'] < Q['min_px']['price']: small.setdefault(it['id'], it['px'])
+        c = it.get('contrast')
+        need = Q['min_contrast_fine'] if it['role'] in ('fine', 'qualifier', 'label') else Q['min_contrast_large']
+        if c is not None and c < need: lowc.append((f, it['id'], c, need))
+check('settled text inside the safe zone', not viol, f'{len(viol)} violations; first: {viol[:4]}' if viol else
+      f'safe box x {S["x0"]}-{S["x1"]}, y {S["y0"]}-{S["y1"]}')
+check('minimum type sizes (phone scale)', not small,
+      ('; '.join(f'{k}: {v:.0f}px' for k, v in list(small.items())[:6])) if small else
+      ', '.join(f'{k} {v:.0f}px = {v * PT * 1.0:.1f}pt' for k, v in sorted(minpx.items())))
+worstc = sorted(lowc, key=lambda x: x[2])[:5]
+check('text contrast (WCAG, pixels under each run)', not lowc,
+      f'{len(lowc)} low; worst {worstc}' if lowc else 'fine print, qualifiers and labels >= 4.5:1; large type >= 3:1')
+cmins = {}
+for f, m in meta.items():
+    for it in m['items']:
+        if it['settled'] and it.get('contrast') is not None: cmins[it['role']] = min(cmins.get(it['role'], 99), it['contrast'])
+res[-1]['detail'] += ' | minimum by role: ' + ', '.join(f'{k} {v:.1f}' for k, v in sorted(cmins.items()))
+
+DISC = next(e for e in TL['type']['elements'] if e['kind'] == 'disclaimer')['text']
+bad = [f for f, m in meta.items() if ' '.join(i['text'] for i in sorted((i for i in m['items'] if i['id'].startswith('disclaimer:')),
+       key=lambda i: int(i['id'].split(':')[1]))) != DISC or any(i['alpha'] < 0.99 for i in m['items'] if i['id'].startswith('disclaimer:'))]
+check('exact disclaimer on every frame', not bad, f'missing/altered on {len(bad)} frames {bad[:5]}' if bad else f'"{DISC}"')
+
+# price adjacency: wherever a price amount is readable, its "Starting at" and "Select multi-month plans" are too, right beside it
+adj = []
+for f, m in meta.items():
+    items = {i['id']: i for i in m['items']}
+    for pid, p in items.items():
+        if not pid.endswith(':price:amount') or p['alpha'] < 0.3: continue
+        grp = pid[:-len(':price:amount')]
+        st = items.get(grp + ':starting'); qu = items.get(grp + ':qualifier') or items.get('end:qualifier' if grp.startswith('end') else '')
+        if not st or not qu or st['alpha'] < p['alpha'] - 0.05 or qu['alpha'] < p['alpha'] - 0.05: adj.append((f, grp, 'qualifier missing')); continue
+        gap_s = p['bbox'][1] - st['bbox'][3]; gap_q = qu['bbox'][1] - p['bbox'][3]
+        if gap_s > 0.45 * (p['bbox'][3] - p['bbox'][1]) or gap_q > 0.6 * (p['bbox'][3] - p['bbox'][1]) + 40: adj.append((f, grp, f'gaps {gap_s:.0f}/{gap_q:.0f}'))
+check('price always with "Starting at" + "Select multi-month plans" adjacent', not adj, f'{len(adj)} frames {adj[:4]}' if adj else 'checked on every frame a price is visible')
+first = min((f for f, m in meta.items() for i in m['items'] if i['id'] == 'price_sema:price:amount' and i['settled']), default=None)
+check(f'first price readable by f{Q["price_readable_by_frame"]} ({Q["price_readable_by_s"]} s)', first is not None and first <= Q['price_readable_by_frame'],
+      f'$58/mo settled at f{first} ({first / Q["fps"]:.2f} s)' if first is not None else 'never settled')
+endset = [f for f, m in meta.items() if f >= Q['endcard_complete_frame'] and any(i['id'] == 'end:logo' and i['settled'] for i in m['items'])
+          and any(i['id'] == 'end:url' for i in m['items'])]
+hold = len(endset)
+check('end card complete hold >= 3 s', hold >= Q['endcard_hold_min_frames'], f'{hold} frames = {hold / Q["fps"]:.2f} s from f{min(endset) if endset else "-"}')
+
+# ---------------------------------------------------------------- 4. timeline rules
+shots_with = {vid: [s['id'] for s in TL['shots'] if any(TL['vials'][vid][f]['visible'] for f in range(s['f0'], s['f1'] + 1))] for vid in TL['vials']}
+check('both vials shown more than once', all(len(v) >= 2 for v in shots_with.values()), json.dumps(shots_with))
+texts = []
+def walk(o):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k in ('text', 'big', 'small', 'name', 'eyebrow', 'starting', 'qualifier', 'cta', 'url', 'checks', 'unit', 'amount', 'line2', 'line3'): walk_txt(v)
+            else: walk(v)
+    elif isinstance(o, list):
+        for v in o: walk(v)
+def walk_txt(v):
+    if isinstance(v, str): texts.append(v)
+    elif isinstance(v, list):
+        for x in v: walk_txt(x)
+walk(TL['type']); walk(TL['vo']); walk(TL['vial_model'])
+hits = []
+for s in texts:
+    low = s.lower().replace(DISC.lower(), '')
+    for b in Q['banned']:
+        if b in low: hits.append((b, s))
+    if 'fda-approved' in low or 'fda approved' in low: hits.append(('FDA-approved outside the disclaimer', s))
+check('banned copy absent (on-screen + VO + labels)', not hits, f'{hits}' if hits else f'{len(texts)} strings scanned')
+fpb = TL['music']['frames_per_beat']
+off = [s['id'] for s in TL['sfx'] if s['kind'] in ('impact', 'pop', 'glass', 'sting') and min(s['f'] % fpb, fpb - s['f'] % fpb) > 0
+       and abs((s['f'] % fpb) - fpb / 2) > 0.5]
+check('hits on the 120 BPM grid (beat or 8th)', not off, f'off-grid: {off}' if off else f'{sum(s["kind"] in ("impact","pop","glass","sting") for s in TL["sfx"])} hits checked')
+dp = os.path.join(D, 'determinism.json')
+if os.path.exists(dp):
+    dj = json.load(open(dp)); check('determinism (same frame twice -> identical hash)', dj['ok'], json.dumps(dj['hashes']))
+else:
+    check('determinism (same frame twice -> identical hash)', False, 'not run: node pricedrop/render.mjs --ratio %s --determinism' % R, warn=True)
+
+# ---------------------------------------------------------------- report
+fails = [r for r in res if r['status'] == 'FAIL']
+json.dump(res, open(os.path.join(HERE, 'out', f'qa_{R}{SUF}.json'), 'w'), indent=1)
+md = [f'# QA: Video 2 animatic {R}{SUF}', '', f'{len(res) - len(fails)}/{len(res)} checks pass.', '', '| check | status | detail |', '|---|---|---|']
+md += [f'| {r["check"]} | {r["status"]} | {r["detail"].replace("|", "/")} |' for r in res]
+open(os.path.join(HERE, 'out', f'qa_{R}{SUF}.md'), 'w').write('\n'.join(md) + '\n')
+for r in res: print(f'{r["status"]:4}  {r["check"]}: {r["detail"][:180]}')
+sys.exit(1 if fails else 0)
