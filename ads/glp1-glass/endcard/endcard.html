@@ -46,14 +46,14 @@ const card=document.getElementById('card'); card.style.width=FMT.w+'px'; card.st
 const chk='<svg viewBox="0 0 24 24" width="62%" height="62%"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function vial(src,h){return `<div class="vial" style="height:${h}px">${src?`<img src="${src}">`:`<div class="ph" style="width:${h*0.42}px">VIAL</div>`}</div>`}
 function price(drug,amt,s,vs){const inl=!FMT.hero;return `<div class="col" style="gap:${22*s}px">${inl?vial(vs,250*s):''}<div class="txt${inl?'':' c'}" style="gap:${10*s}px;padding-bottom:${6*s}px;${inl?'':'min-width:'+380*s+'px'}">
-  <div class="drug" style="font-size:${42*s}px">${drug}</div><div class="start" style="font-size:${28*s}px">Starting at</div>
+  <div class="drug" style="font-size:${42*s}px">${drug}</div><div class="start" style="font-size:${36*s}px">Starting at</div>
   <div class="price"><span class="cur" style="font-size:${46*s}px;margin-top:${8*s}px">$</span><span style="font-size:${104*s}px">${amt}</span><span class="mo" style="font-size:${36*s}px;margin-left:${4*s}px;margin-bottom:${4*s}px">/mo</span></div></div></div>`}
 // rows: [html, height, gapAfter]  (heights at scale 1; the rhythm is a 6-px grid)
 function rows(s){return [
  [`<div class="logo"><img src="../images/logo_myfastrx_official.jpg" style="height:${200*s}px;margin:${-66*s}px 0"></div>`,68,30],
  [`<div class="head" style="font-size:${46*s}px">GLP-1 WEIGHT LOSS</div>`,46,42],
- [`<div class="prices" style="gap:${(FMT.hero?24:48)*s}px">${price('Semaglutide','58',s,V.sema)}<div class="div" style="width:${2*s}px;height:${(FMT.hero?170:200)*s}px"></div>${price('Tirzepatide','79',s,V.tirz)}</div>`,FMT.hero?190:250,26],
- [`<div class="qual" style="font-size:${32*s}px">Select multi-month plans</div>`,32,40],
+ [`<div class="prices" style="gap:${(FMT.hero?24:48)*s}px">${price('Semaglutide','58',s,V.sema)}<div class="div" style="width:${2*s}px;height:${(FMT.hero?170:200)*s}px"></div>${price('Tirzepatide','79',s,V.tirz)}</div>`,FMT.hero?200:250,26],
+ [`<div class="qual" style="font-size:${40*s}px">Select multi-month plans</div>`,40,40],
  [`<div class="checks" style="display:flex;gap:${16*s}px">${['Same Price at Any Dose','No Membership Fees','Delivered to Your Door'].map(t=>`<div class="ck" style="font-size:${36*s}px;gap:${16*s}px;width:${520*s}px"><i style="width:${40*s}px;height:${40*s}px">${chk}</i>${t}</div>`).join('')}</div>`,152,40],
  [`<div class="cta" style="width:${640*s}px;height:${92*s}px;font-size:${40*s}px">SEE IF YOU QUALIFY</div>`,92,22],
  [`<div class="url" style="font-size:${38*s}px">MyFastRx.com</div>`,38,0],
@@ -62,8 +62,8 @@ const DISC_LH=1.32;
 function layout(){
   const [x0,y0,x1,y1]=FMT.safe, availH=y1-y0, availW=x1-x0;
   // disclaimer block sits at the bottom of the safe zone; the stack is centred in the space above it
-  let s=1; for(;s>0.6;s-=0.01){ const r=rows(s); const stack=r.reduce((a,[_,h,g])=>a+(h+g)*s,0); const dh=3*Math.round(24*s*DISC_LH)+0; if(stack+dh+60*s<=availH && 960*s<=availW+40) break;}
-  const r=rows(s); const dfs=Math.max(22,Math.round(24*s)); const dh=3*Math.round(dfs*DISC_LH);
+  let s=1; for(;s>0.6;s-=0.01){ const r=rows(s); const stack=r.reduce((a,[_,h,g])=>a+(h+g)*s,0); const dh=4*Math.round(Math.max(26,28*s)*DISC_LH); if(stack+dh+60*s<=availH && 960*s<=availW+40) break;}
+  const r=rows(s); const dfs=Math.max(26,Math.round(28*s)); const dh=4*Math.round(dfs*DISC_LH);
   const stack=r.reduce((a,[_,h,g])=>a+(h+g)*s,0);
   const discTop=y1-dh; const free=discTop-y0-stack; let y=y0+free*0.5;
   card.innerHTML='';
