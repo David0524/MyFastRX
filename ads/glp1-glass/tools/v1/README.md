@@ -5,3 +5,11 @@
   The approved setting ("B") is `-15 0.45 -57 1.0`, with the Seedance in-room take as the reference.
 
 Voice edits (Gia, ElevenLabs v4 via Higgsfield): the base is take 1687e0cf. Sentence 2 comes from take 325d0d27 ("seventy-nine dollars", matching Intone's mouth). "Wait" comes from 8ad23c81 (short and natural, replacing the drawn-out original).
+
+## 1080p final (Intone job on audio upload 7faf47f6)
+- Voice: `Gia_final_v2` with 0.27 s of lead silence (v3), so the "Wait" lands on her natural look-up. Room processing is B.
+- Sync command: `TRANSCRIBE_AUDIO=Gia_final_v2.wav AUDIO_SHIFT=0.27 OVERRIDE="0.40:0.40,0.74:0.92,1.02:1.62" MAXS=2.5 python3 retime.py intone_1080.mp4 room_B3.wav out.mp4 1080 1920`
+  - OVERRIDE pins audio→video times for the opening.
+  - TRANSCRIBE_AUDIO is needed because Whisper drops the first sentence of a file that starts with digital silence.
+  - Word matching uses difflib opcodes, so mispronounced but equal-length words still anchor.
+- Whisper hallucinates "thank you for watching..." on trailing silence. Those words are unmatched and ignored.

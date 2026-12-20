@@ -1,3 +1,4 @@
+import os
 import numpy as np, subprocess, wave, json, sys
 from faster_whisper import WhisperModel
 src, audio, out, W, H = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), int(sys.argv[5])
@@ -10,22 +11,27 @@ P='Wait... GLP-1s starting at just fifty-eight dollars a month? That\'s for Sema
 def words(f):
     segs,_=m.transcribe(rd16(f),beam_size=5,word_timestamps=True,initial_prompt=P)
     return [(re.sub(r'[^a-z0-9]','',w.word.lower()),w.start,w.end) for s in segs for w in s.words]
-ow=words(audio); vw=words(src)
+ow=[(w,a+float(os.environ.get('AUDIO_SHIFT','0')),b+float(os.environ.get('AUDIO_SHIFT','0'))) for w,a,b in words(os.environ.get('TRANSCRIBE_AUDIO',audio))]; vw=words(src)
 print('AUD',' '.join(w[0] for w in ow)); print('VID',' '.join(w[0] for w in vw))
 sm=difflib.SequenceMatcher(None,[w[0] for w in ow],[w[0] for w in vw],autojunk=False)
 o=[];v=[]
-for a,b,n in sm.get_matching_blocks():
-    for k in range(n): o.append(ow[a+k][1:]); v.append(vw[b+k][1:])
+for tag,a1,a2,b1,b2 in sm.get_opcodes():
+    if tag=='equal' or (tag=='replace' and a2-a1==b2-b1):
+        for k in range(a2-a1): o.append(ow[a1+k][1:]); v.append(vw[b1+k][1:])
 print('matched',len(o),'of',len(ow),len(vw))
 A=[(0.0,0.0)]
 for i,((os_,oe),(vs,ve)) in enumerate(zip(o,v)):
     A.append(((os_+oe)/2,(vs+ve)/2))
     if i==0 or os_-o[i-1][1]>0.25: A.insert(len(A)-1,(os_,vs))
     if i==len(o)-1 or o[i+1][0]-oe>0.25: A.append((oe,ve))
+import os
+if os.environ.get('OVERRIDE'):
+    ov=[tuple(map(float,p.split(':'))) for p in os.environ['OVERRIDE'].split(',')]
+    lim=max(a for a,_ in ov); A=[p for p in A if p[0]>lim]+[(0.0,0.0)]+ov
 A.sort()
 while True:
     sl=[(A[i+1][1]-A[i][1])/max(A[i+1][0]-A[i][0],1e-3) for i in range(len(A)-1)]
-    bad=[i for i,x in enumerate(sl) if (x<0.55 or x>1.8) and i+1<len(A)-1]
+    bad=[i for i,x in enumerate(sl) if (x<0.55 or x>float(os.environ.get('MAXS','1.8'))) and i+1<len(A)-1]
     if not bad: break
     A.pop(bad[0]+1)
 alen=len(rd16(audio))/16000
