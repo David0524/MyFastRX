@@ -6,7 +6,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from engine import SR, fx, foley as FO
 
 CUES = os.path.join(os.path.dirname(__file__), 'v1_sfx_cues.json')
-ROLES = {'card_tick': FO.v1_card_tick, 'fabric_swish': FO.v1_fabric_swish, 'check_tap': FO.v1_check_tap}
+ROLES = {'card_tick': FO.v1_card_tick, 'fabric_swish': FO.v1_fabric_swish, 'check_tap': FO.v1_check_tap,
+         'phone_tap': lambda k: FO.v1_phone_tap(), 'air_swell': lambda k: FO.v1_air_swell()}
 
 def active_rms_db(a):
     m = fx.st(a).mean(0); e = np.sqrt(np.convolve(m ** 2, np.ones(480) / 480, 'same'))
