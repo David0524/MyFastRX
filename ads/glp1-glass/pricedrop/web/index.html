@@ -4,12 +4,12 @@
 </head>
 <body>
 <script type="module">
-// Harness contract (used by pricedrop/render.mjs): ?ratio=9x16|4x5|1x1&overlay=0|1
+// Harness contract (used by pricedrop/render.mjs): ?tl=gia4|talia1&ratio=9x16|4x5|1x1&overlay=0|1
 //   window.__ready -> true once fonts, logo, scene and shaders are ready
 //   window.__frame(i, opts) renders frame i (opts: spp, sppMotion, sppStill, meta)    window.__meta() -> QA record of the last frame
 //   window.__post(i) posts raw RGBA to the server    window.__png() -> data URL (stills)
 const q = new URLSearchParams(location.search), ratio = q.get('ratio') || '9x16';
-const TL = await (await fetch('/pricedrop/timeline.json')).json();
+const TL = await (await fetch(`/pricedrop/timeline_${q.get('tl') || 'gia4'}.json`)).json();
 for (const [w, f] of [[500, 'Medium'], [600, 'SemiBold'], [700, 'Bold'], [900, 'Black']]) {
   const ff = new FontFace('Geist', `url(/assets/fonts/geist-1.9/Geist-${f}.woff2)`, {weight: String(w)});
   document.fonts.add(await ff.load());

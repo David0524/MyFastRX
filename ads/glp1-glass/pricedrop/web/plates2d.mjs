@@ -11,12 +11,12 @@ export async function init(timeline, canvas, ratio) {
   TL = timeline; R = ratio; F = TL.formats[R];
   cv = canvas; cv.width = F.w; cv.height = F.h; g = cv.getContext('2d', {willReadFrequently: true});
   const loads = [];
-  for (const job of TL.plates) {
+  for (const job of TL.plates.filter(j => !j.card)) {
     const m = await fetch(`/pricedrop/plates/${job.id}/meta.json`).then(r => r.ok ? r.json() : null);
     if (!m) { missing.add(job.id + ':meta'); continue; }
     META[job.id] = m;
     for (const fr of job.renders) {
-      const key = `${job.id}:${fr}`, src = `/pricedrop/plates/${job.id}/${fr === 'still' ? 'still' : 'f' + String(fr).padStart(4, '0')}.png`;
+      const key = `${job.id}:${fr}`, src = `/pricedrop/plates/${job.id}/${fr}.png`;
       loads.push(new Promise(res => { const im = new Image(); im.onload = () => { IMG[key] = im; res(); }; im.onerror = () => { missing.add(key); res(); }; im.src = src; }));
     }
   }

@@ -21,8 +21,9 @@ def tw(s, wt, px, track=0.0): return font(wt, px).getlength(s) + track * px * ma
 FPS, BPM = 30, 120
 FPB = FPS * 60 // BPM            # 15 frames per beat
 FPBAR = FPB * 4                  # 60 frames per bar
-BARS = 9.5
-N = int(BARS * FPBAR)            # 570 frames = 19.0 s (9.5 bars), retimed to the measured VO (Gia take 4)
+BARS = 9.25
+N = int(BARS * FPBAR)            # 555 frames = 18.5 s: fits the longer read (Talia, speech ends 16.86 s), keeps the
+                                 # complete end card >= 3.8 s and the logo on screen <= 25 % of the spot
 def bb(f):                       # frame -> "bar.beat" (1-based), with the frame offset inside the beat
     bar, r = divmod(f, FPBAR); beat, off = divmod(r, FPB)
     return f'{bar + 1}.{beat + 1}' + (f'+{off}f' if off else '')
@@ -30,26 +31,42 @@ def bb(f):                       # frame -> "bar.beat" (1-based), with the frame
 # ------------------------------------------------------------------------------------------------ copy (exact, from the brief)
 DISCLAIMER = ('MyFastRx does not manufacture medications. Product appearance and labeling may vary. '
               'Compounded medications are not FDA-approved. Prescription required. Results may vary.')
-# Measured VO: Gia take 4 (vo/v2_pricedrop_vo_take4.mp3, 16.59 s), energy windows from vo/v2_pricedrop_vo_take4_timing.json.
-# VO_OFFSET = 0: the read starts on frame 0. Sync: "dropped" 1.50 s = f45 (beat 1.4, the price-land hit), "fifty-eight"
-# 3.90 s under the Semaglutide sweep peak, "seventy-nine" 7.02 s = f211 (beat 4.3 under the Tirzepatide sweep peak),
-# "Same price" 8.91 s ~ f270 hit, "No" 10.89 s ~ f330 stamp, "Delivered" 12.23 s ~ f375 park, "MyFastRx" 15.18 s ~ f450
-# logo land. Every hit tolerates +-0.3 s, so an alternative read of similar length (Talia) only moves this block.
+# Two versions, one per voice (client, Dec 20): the picture is the same edit; the type beats follow each read.
+# python3 build_timeline.py --vo gia4|talia1 -> timeline_<vo>.json (default: both). VO offset 0 for both (each read
+# starts on frame 0). EV = the event frames each read needs; all hits sit on a beat or an 8th and within 0.3 s of the
+# word they belong to. Cycles plates are shared: sequences are indexed locally, so a voice only shifts them in time.
+VOICES = {
+    'gia4': dict(name='Gia take 4', file='vo/v2_pricedrop_vo_take4.mp3', duration=16.59, lines=[
+        ('L1', 'GLP-1 prices just dropped!', 0.06, 2.12, {'dropped': 1.50}),
+        ('L2', 'Semaglutide starting at just $58 a month.', 2.47, 5.20, {'$58': 3.90}),
+        ('L3', 'Tirzepatide starting at just $79 a month.', 5.68, 8.40, {'$79': 7.02}),
+        ('L4a', 'Same price at any dose.', 8.91, 10.63, {'Same': 8.91}),
+        ('L4b', 'No membership fees.', 10.89, 11.96, {'No': 10.89}),
+        ('L4c', 'Delivered to your door.', 12.23, 13.35, {'Delivered': 12.23}),
+        ('L5', 'See if you qualify today at MyFastRx.', 13.72, 16.47, {'MyFastRx': 15.18})],
+        ev=dict(sweep_sema=96, whip=158, tirz=165, sweep_tirz=190, tilt=263, b1=270, b2=330, b3=375, b3_out=396,
+                end=420, logo=450)),
+    'talia1': dict(name='Talia take 1', file='vo/v2_pricedrop_vo_talia_take1.mp3', duration=17.2, lines=[
+        ('L1', 'GLP-1 prices just dropped!', 0.10, 2.20, {'dropped': 1.72}),
+        ('L2', 'Semaglutide, starting at just $58 a month.', 2.82, 5.70, {'$58': 4.40}),
+        ('L3', 'Tirzepatide, starting at just $79 a month.', 6.18, 9.04, {'$79': 7.62}),
+        ('L4a', 'Same price at any dose.', 9.48, 10.86, {'Same': 9.48}),
+        ('L4b', 'No membership fees.', 11.26, 12.20, {'No': 11.26}),
+        ('L4c', 'Delivered to your door.', 12.20, 13.72, {'Delivered': 12.20}),
+        ('L5', 'See if you qualify today at MyFastRx.', 14.10, 16.86, {'MyFastRx': 15.72})],
+        ev=dict(sweep_sema=114, whip=173, tirz=180, sweep_tirz=211, tilt=278, b1=285, b2=338, b3=368, b3_out=402,
+                end=420, logo=465)),
+}
+VOICE = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--vo=')), None) or (sys.argv[sys.argv.index('--vo') + 1] if '--vo' in sys.argv else 'gia4')
+VX = VOICES[VOICE]; EV = VX['ev']
 VO_OFFSET_S = 0.0
-VO_FILE = 'vo/v2_pricedrop_vo_take4.mp3'
+CARD_BUILD_F = 22   # endcard.html builds in over ~0.7 s (rows stagger 45 ms, 0.32 s each); complete from end + 22
+VO_FILE = VX['file']
 _fr = lambda t: round((t + VO_OFFSET_S) * FPS)
-VO = [
-    dict(id='L1', text='GLP-1 prices just dropped!', t=[0.06, 2.12], words={'GLP-1': 0.0, 'prices': 0.86, 'just': 1.2, 'dropped': 1.5}),
-    dict(id='L2', text='Semaglutide starting at just $58 a month.', t=[2.47, 5.2], words={'$58': 3.9}),
-    dict(id='L3', text='Tirzepatide starting at just $79 a month.', t=[5.68, 8.4], words={'$79': 7.02}),
-    dict(id='L4a', text='Same price at any dose.', t=[8.91, 10.63], words={'Same': 8.91}),
-    dict(id='L4b', text='No membership fees.', t=[10.89, 11.96], words={'No': 10.89}),
-    dict(id='L4c', text='Delivered to your door.', t=[12.23, 13.35], words={'Delivered': 12.23}),
-    dict(id='L5', text='See if you qualify today at MyFastRx.', t=[13.72, 16.47], words={'MyFastRx': 15.18}),
-]
+VO = [dict(id=i, text=tx, t=[a, b], words=w) for i, tx, a, b, w in VX['lines']]
 for v in VO:
     v['f0'], v['f1'] = _fr(v['t'][0]), _fr(v['t'][1]); v['words'] = {w: _fr(t) for w, t in v['words'].items()}
-    v['status'] = 'measured: Gia take 4'; v['file'] = VO_FILE
+    v['status'] = 'measured: ' + VX['name']; v['file'] = VO_FILE
 
 
 # ------------------------------------------------------------------------------------------------ colour system
@@ -231,7 +248,7 @@ for r in RATIOS:
     w4 = window_for(r, BL['9x16']['vial_cy'], BL[r]['vial_cy'])
     w5 = window_for(r, EL['9x16']['vial_cy'], EL[r]['vial_cy'])
     WIN[r] = [dict(f=0, y0=w1, e='hold'), dict(f=34, y0=w1, e='inOutCubic'), dict(f=45, y0=w2, e='hold'),
-              dict(f=263, y0=w4, e='hold', cut=True), dict(f=420, y0=w5, e='hold', cut=True)]
+              dict(f=EV['tilt'], y0=w4, e='hold', cut=True), dict(f=EV['end'], y0=w5, e='hold', cut=True)]
 for r in WIN:
     for k in WIN[r]:
         if k['y0'] < 0 or k['y0'] + RATIOS[r]['h'] > PLATE['h']: raise SystemExit(f'window outside plate {r} {k}')
@@ -250,29 +267,29 @@ SEMA = [
     dict(f=8, sx=VIAL1_X, sy=S1_Y, h=VIAL1_H, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='linear', vis=1),
     dict(f=34, sx=VIAL1_X, sy=S1_Y, h=VIAL1_H * 1.02, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='inOutCubic', vis=1),   # pulled out of the "1"
     dict(f=46, sx=S2['sx'], sy=S2['sy'], h=HERO['h'], yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='inOutSine', vis=1),
-    dict(f=157, sx=S2['sx'] + 6, sy=S2['sy'], h=HERO['h'] * 1.05, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=1),   # slow push
-    dict(f=158, sx=S2['sx'], sy=S2['sy'], h=HERO['h'], yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=0, cut=True),
-    dict(f=263, sx=BEN['xs'][0], sy=BEN_Y, h=BEN['h'], yaw=LOCK['pair_s'][0], tilt=LOCK['pair_s'][1], roll=0, e='inOutSine', vis=1, cut=True),
-    dict(f=375, sx=BEN['xs'][0], sy=BEN_Y, h=BEN['h'] * 1.02, yaw=LOCK['pair_s'][0], tilt=LOCK['pair_s'][1], roll=0, e='outCubic', vis=1),
-    dict(f=405, sx=BEN['xs'][0] - 14, sy=BEN_Y, h=BEN['h'] * 1.12, yaw=LOCK['pair_s'][0], tilt=LOCK['pair_s'][1], roll=0, e='linear', vis=1),
-    dict(f=419, sx=BEN['xs'][0] - 16, sy=BEN_Y, h=BEN['h'] * 1.14, yaw=LOCK['pair_s'][0], tilt=LOCK['pair_s'][1], roll=0, e='hold', vis=1),
-    dict(f=420, sx=END_VIAL_X[0], sy=END_Y, h=END_VIAL_H * 1.25, yaw=LOCK['end_s'][0], tilt=LOCK['end_s'][1], roll=0, e='outCubic', vis=1, cut=True),
-    dict(f=428, sx=END_VIAL_X[0], sy=END_Y, h=END_VIAL_H, yaw=LOCK['end_s'][0], tilt=LOCK['end_s'][1], roll=0, e='linear', vis=1),   # slow push: never still
-    dict(f=569, sx=END_VIAL_X[0], sy=END_Y, h=END_VIAL_H * 1.05, yaw=LOCK['end_s'][0], tilt=LOCK['end_s'][1], roll=0, e='hold', vis=1),
+    dict(f=EV['whip'] - 1, sx=S2['sx'] + 6, sy=S2['sy'], h=HERO['h'] * 1.05, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=1),   # slow push
+    dict(f=EV['whip'], sx=S2['sx'], sy=S2['sy'], h=HERO['h'], yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=0, cut=True),
+    dict(f=EV['tilt'], sx=BEN['xs'][0], sy=BEN_Y, h=BEN['h'], yaw=LOCK['pair_s'][0], tilt=LOCK['pair_s'][1], roll=0, e='inOutSine', vis=1, cut=True),
+    dict(f=EV['b3'], sx=BEN['xs'][0], sy=BEN_Y, h=BEN['h'] * 1.02, yaw=LOCK['pair_s'][0], tilt=LOCK['pair_s'][1], roll=0, e='outCubic', vis=1),
+    dict(f=EV['end'] - 15, sx=BEN['xs'][0] - 14, sy=BEN_Y, h=BEN['h'] * 1.12, yaw=LOCK['pair_s'][0], tilt=LOCK['pair_s'][1], roll=0, e='linear', vis=1),
+    dict(f=EV['end'] - 1, sx=BEN['xs'][0] - 16, sy=BEN_Y, h=BEN['h'] * 1.14, yaw=LOCK['pair_s'][0], tilt=LOCK['pair_s'][1], roll=0, e='hold', vis=1),
+    dict(f=EV['end'], sx=END_VIAL_X[0], sy=END_Y, h=END_VIAL_H * 1.25, yaw=LOCK['end_s'][0], tilt=LOCK['end_s'][1], roll=0, e='outCubic', vis=1, cut=True),
+    dict(f=EV['end'] + 8, sx=END_VIAL_X[0], sy=END_Y, h=END_VIAL_H, yaw=LOCK['end_s'][0], tilt=LOCK['end_s'][1], roll=0, e='linear', vis=1),   # slow push: never still
+    dict(f=N - 1, sx=END_VIAL_X[0], sy=END_Y, h=END_VIAL_H * 1.05, yaw=LOCK['end_s'][0], tilt=LOCK['end_s'][1], roll=0, e='hold', vis=1),
 ]
 TIRZ = [
     dict(f=0, sx=S2['sx'], sy=S2['sy'], h=HERO['h'], yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=0),
-    dict(f=158, sx=S2['sx'], sy=S2['sy'], h=HERO['h'], yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='inOutSine', vis=1, cut=True),
-    dict(f=262, sx=S2['sx'] + 6, sy=S2['sy'], h=HERO['h'] * 1.05, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=1),
-    dict(f=263, sx=BEN['xs'][1], sy=BEN_Y, h=BEN['h'], yaw=LOCK['pair_t'][0], tilt=LOCK['pair_t'][1], roll=0, e='inOutSine', vis=1, cut=True),
-    dict(f=375, sx=BEN['xs'][1], sy=BEN_Y, h=BEN['h'] * 1.02, yaw=LOCK['pair_t'][0], tilt=LOCK['pair_t'][1], roll=0, e='outCubic', vis=1),
-    dict(f=405, sx=BEN['xs'][1] + 14, sy=BEN_Y, h=BEN['h'] * 1.12, yaw=LOCK['pair_t'][0], tilt=LOCK['pair_t'][1], roll=0, e='linear', vis=1),
-    dict(f=419, sx=BEN['xs'][1] + 16, sy=BEN_Y, h=BEN['h'] * 1.14, yaw=LOCK['pair_t'][0], tilt=LOCK['pair_t'][1], roll=0, e='hold', vis=1),
-    dict(f=420, sx=END_VIAL_X[1], sy=END_Y, h=END_VIAL_H * 1.25, yaw=LOCK['end_t'][0], tilt=LOCK['end_t'][1], roll=0, e='outCubic', vis=1, cut=True),
-    dict(f=428, sx=END_VIAL_X[1], sy=END_Y, h=END_VIAL_H, yaw=LOCK['end_t'][0], tilt=LOCK['end_t'][1], roll=0, e='linear', vis=1),
-    dict(f=569, sx=END_VIAL_X[1], sy=END_Y, h=END_VIAL_H * 1.05, yaw=LOCK['end_t'][0], tilt=LOCK['end_t'][1], roll=0, e='hold', vis=1),
+    dict(f=EV['whip'], sx=S2['sx'], sy=S2['sy'], h=HERO['h'], yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='inOutSine', vis=1, cut=True),
+    dict(f=EV['tilt'] - 1, sx=S2['sx'] + 6, sy=S2['sy'], h=HERO['h'] * 1.05, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=1),
+    dict(f=EV['tilt'], sx=BEN['xs'][1], sy=BEN_Y, h=BEN['h'], yaw=LOCK['pair_t'][0], tilt=LOCK['pair_t'][1], roll=0, e='inOutSine', vis=1, cut=True),
+    dict(f=EV['b3'], sx=BEN['xs'][1], sy=BEN_Y, h=BEN['h'] * 1.02, yaw=LOCK['pair_t'][0], tilt=LOCK['pair_t'][1], roll=0, e='outCubic', vis=1),
+    dict(f=EV['end'] - 15, sx=BEN['xs'][1] + 14, sy=BEN_Y, h=BEN['h'] * 1.12, yaw=LOCK['pair_t'][0], tilt=LOCK['pair_t'][1], roll=0, e='linear', vis=1),
+    dict(f=EV['end'] - 1, sx=BEN['xs'][1] + 16, sy=BEN_Y, h=BEN['h'] * 1.14, yaw=LOCK['pair_t'][0], tilt=LOCK['pair_t'][1], roll=0, e='hold', vis=1),
+    dict(f=EV['end'], sx=END_VIAL_X[1], sy=END_Y, h=END_VIAL_H * 1.25, yaw=LOCK['end_t'][0], tilt=LOCK['end_t'][1], roll=0, e='outCubic', vis=1, cut=True),
+    dict(f=EV['end'] + 8, sx=END_VIAL_X[1], sy=END_Y, h=END_VIAL_H, yaw=LOCK['end_t'][0], tilt=LOCK['end_t'][1], roll=0, e='linear', vis=1),
+    dict(f=N - 1, sx=END_VIAL_X[1], sy=END_Y, h=END_VIAL_H * 1.05, yaw=LOCK['end_t'][0], tilt=LOCK['end_t'][1], roll=0, e='hold', vis=1),
 ]
-END_BOB = dict(f0=428, amp_px=5, period_f=120)   # the end-card vials float: a slow 4 s bob, the two out of phase
+END_BOB = dict(f0=EV['end'] + 8, amp_px=5, period_f=120)   # the end-card vials float: a slow 4 s bob, the two out of phase
 def vial_track(keys, fill_keys, phase=0.0):
     b = bake(keys, ['sx', 'sy', 'h', 'yaw', 'tilt', 'roll', 'vis'])
     for f in range(END_BOB['f0'], N):
@@ -288,10 +305,14 @@ def vial_track(keys, fill_keys, phase=0.0):
     return frames
 # liquid level (fraction of the body): steady, except "same price at ANY dose" where both levels move while the price holds
 # client: "I don't see the liquid" -> a big, obvious move (about a quarter of the body each way) while SAME PRICE holds
-FILL_SEMA = [dict(f=0, fill=.45, e='hold'), dict(f=270, fill=.45, e='inOutSine'), dict(f=283, fill=.22, e='inOutSine'),
-             dict(f=296, fill=.72, e='inOutSine'), dict(f=309, fill=.45, e='hold')]
-FILL_TIRZ = [dict(f=0, fill=.45, e='hold'), dict(f=270, fill=.45, e='inOutSine'), dict(f=283, fill=.72, e='inOutSine'),
-             dict(f=296, fill=.22, e='inOutSine'), dict(f=309, fill=.45, e='hold')]
+FILL_N = 40   # the liquid swing, frames (shared Cycles sequence 'fill_000'..'fill_039')
+def fill_curve(k, vial):   # liquid fraction at local frame k of the swing (0..FILL_N-1): 45 % -> 22/72 % -> 72/22 % -> 45 %
+    seg = [(0, .45), (13, .22 if vial == 'sema' else .72), (26, .72 if vial == 'sema' else .22), (39, .45)]
+    for (k0, v0), (k1, v1) in zip(seg, seg[1:]):
+        if k0 <= k <= k1: return round(v0 + (v1 - v0) * EASE['inOutSine']((k - k0) / (k1 - k0)), 4)
+    return .45
+FILL_SEMA = [dict(f=0, fill=.45, e='hold')] + [dict(f=EV['b1'] + k, fill=fill_curve(k, 'sema'), e='linear') for k in range(FILL_N)] + [dict(f=EV['b1'] + FILL_N, fill=.45, e='hold')]
+FILL_TIRZ = [dict(f=0, fill=.45, e='hold')] + [dict(f=EV['b1'] + k, fill=fill_curve(k, 'tirz'), e='linear') for k in range(FILL_N)] + [dict(f=EV['b1'] + FILL_N, fill=.45, e='hold')]
 
 
 # ------------------------------------------------------------------------------------------------ Cycles plate jobs
@@ -299,19 +320,19 @@ FILL_TIRZ = [dict(f=0, fill=.45, e='hold'), dict(f=270, fill=.45, e='inOutSine')
 # refraction only (so the glass refracts the same gradient the 2D comp draws behind it). 'home' = where the vial sits
 # in the 1080x1920 plate when rendered (it is then moved/scaled in 2D). 'seq' = frame ranges rendered per frame (light
 # sweeps, the liquid beat); every other frame uses the job's still (fill .45, no sweep).
-PLATES = [
-    dict(id='sema_hero', vial='sema', world='light', home=[HERO['sx'], HERO['sy'], HERO['h'] * 1.05], rot=LOCK['hero'], uses=[[0, 157]],
-         seq=[dict(f0=96, f1=132, why='sweep_sema')]),
-    dict(id='tirz_hero', vial='tirz', world='dark', home=[HERO['sx'], HERO['sy'], HERO['h'] * 1.05], rot=LOCK['hero'], uses=[[158, 262]],
-         seq=[dict(f0=190, f1=226, why='sweep_tirz')]),
-    dict(id='sema_pair', vial='sema', world='light', home=[BEN['xs'][0], BEN_Y, BEN['h'] * 1.14], rot=LOCK['pair_s'], uses=[[263, 419]],
-         seq=[dict(f0=270, f1=309, why='fill (same price at any dose)'), dict(f0=405, f1=419, why='sweep_pair')]),
-    dict(id='tirz_pair', vial='tirz', world='light', home=[BEN['xs'][1], BEN_Y, BEN['h'] * 1.14], rot=LOCK['pair_t'], uses=[[263, 419]],
-         seq=[dict(f0=270, f1=309, why='fill (same price at any dose)'), dict(f0=405, f1=419, why='sweep_pair')]),
-    dict(id='sema_end', vial='sema', world='end', home=[END_VIAL_X[0], END_Y, END_VIAL_H * 1.25], rot=LOCK['end_s'], uses=[[420, N - 1]],
-         seq=[dict(f0=480, f1=510, why='sweep_end')]),
-    dict(id='tirz_end', vial='tirz', world='end', home=[END_VIAL_X[1], END_Y, END_VIAL_H * 1.25], rot=LOCK['end_t'], uses=[[420, N - 1]],
-         seq=[dict(f0=480, f1=510, why='sweep_end')]),
+SWEEP_N = 37
+PLATES = [   # seq: name, first frame in THIS voice's timeline, length; renders are named <name>_<k> and shared by both voices
+    dict(id='sema_hero', vial='sema', world='light', home=[HERO['sx'], HERO['sy'], HERO['h'] * 1.05], rot=LOCK['hero'], uses=[[0, EV['whip'] - 1]],
+         seq=[dict(name='sweep', f0=EV['sweep_sema'], n=SWEEP_N)]),
+    dict(id='tirz_hero', vial='tirz', world='dark', home=[HERO['sx'], HERO['sy'], HERO['h'] * 1.05], rot=LOCK['hero'], uses=[[EV['whip'], EV['tilt'] - 1]],
+         seq=[dict(name='sweep', f0=EV['sweep_tirz'], n=SWEEP_N)]),
+    dict(id='sema_pair', vial='sema', world='light', home=[BEN['xs'][0], BEN_Y, BEN['h'] * 1.14], rot=LOCK['pair_s'], uses=[[EV['tilt'], EV['end'] - 1]],
+         seq=[dict(name='fill', f0=EV['b1'], n=FILL_N), dict(name='sweep', f0=EV['end'] - 15, n=15)]),
+    dict(id='tirz_pair', vial='tirz', world='light', home=[BEN['xs'][1], BEN_Y, BEN['h'] * 1.14], rot=LOCK['pair_t'], uses=[[EV['tilt'], EV['end'] - 1]],
+         seq=[dict(name='fill', f0=EV['b1'], n=FILL_N), dict(name='sweep', f0=EV['end'] - 15, n=15)]),
+    # end card vials: stills handed to the shared end card component (endcard/endcard.html ?sema=&tirz=)
+    dict(id='sema_card', vial='sema', world='end', home=[540, 960, 560], rot=LOCK['end_s'], uses=[], seq=[], card=True),
+    dict(id='tirz_card', vial='tirz', world='end', home=[540, 960, 560], rot=LOCK['end_t'], uses=[], seq=[], card=True),
 ]
 
 # camera: whips and tilts are lens shifts in plate px (Blender shift_x/shift_y, three.js setViewOffset); a small
@@ -319,11 +340,11 @@ PLATES = [
 CAM = [
     dict(f=0, sx=0, sy=0, roll=0, e='hold'),
     dict(f=30, sx=0, sy=-14, roll=.5, e='outCubic'), dict(f=33, sx=0, sy=0, roll=0, e='hold'),      # impact jolt
-    dict(f=152, sx=0, sy=0, roll=0, e='inCubic'), dict(f=158, sx=1250, sy=0, roll=2, e='hold'),       # whip left (content exits left)
-    dict(f=158, sx=-1250, sy=0, roll=-2, e='outCubic', cut=True), dict(f=165, sx=0, sy=0, roll=0, e='hold'),
-    dict(f=255, sx=0, sy=0, roll=0, e='inCubic'), dict(f=263, sx=0, sy=1500, roll=0, e='hold'),       # tilt: content exits up
-    dict(f=263, sx=0, sy=-1500, roll=0, e='outCubic', cut=True), dict(f=270, sx=0, sy=0, roll=0, e='hold'),
-    dict(f=420, sx=0, sy=0, roll=0, e='hold', cut=True),
+    dict(f=EV['whip'] - 6, sx=0, sy=0, roll=0, e='inCubic'), dict(f=EV['whip'], sx=1250, sy=0, roll=2, e='hold'),       # whip left (content exits left)
+    dict(f=EV['whip'], sx=-1250, sy=0, roll=-2, e='outCubic', cut=True), dict(f=EV['tirz'], sx=0, sy=0, roll=0, e='hold'),
+    dict(f=EV['tilt'] - 8, sx=0, sy=0, roll=0, e='inCubic'), dict(f=EV['tilt'], sx=0, sy=1500, roll=0, e='hold'),       # tilt: content exits up
+    dict(f=EV['tilt'], sx=0, sy=-1500, roll=0, e='outCubic', cut=True), dict(f=EV['b1'], sx=0, sy=0, roll=0, e='hold'),
+    dict(f=EV['end'], sx=0, sy=0, roll=0, e='hold', cut=True),
 ]
 def cam_bake():
     # keys at the same frame: the later one wins from that frame on (cut); dedupe by keeping both via 'cut'
@@ -346,7 +367,7 @@ def cam_bake():
     return out
 CAMB = cam_bake()
 # sanity: the whip must be mid-motion at the cut frame and at rest on the land beat
-assert CAMB['shift_x'][157] > 400 and CAMB['shift_x'][158] < -1000 and CAMB['shift_x'][165] == 0, CAMB['shift_x'][150:166]
+assert CAMB['shift_x'][EV['whip'] - 1] > 400 and CAMB['shift_x'][EV['whip']] < -1000 and CAMB['shift_x'][EV['tirz']] == 0
 
 def win_bake():
     out = {}
@@ -356,13 +377,12 @@ def win_bake():
 WINB = win_bake()
 
 # ------------------------------------------------------------------------------------------------ worlds, lights
-SEGMENTS = [dict(f0=0, f1=157, world='light'), dict(f0=158, f1=262, world='dark'), dict(f0=263, f1=419, world='light'),
-            dict(f0=420, f1=N - 1, world='end')]
+SEGMENTS = [dict(f0=0, f1=EV['whip'] - 1, world='light'), dict(f0=EV['whip'], f1=EV['tilt'] - 1, world='dark'), dict(f0=EV['tilt'], f1=EV['end'] - 1, world='light'),
+            dict(f0=EV['end'], f1=N - 1, world='end')]
 SWEEPS = [  # one soft strip light travelling across the glass (the "premium" beat), once per vial and once on the end card
-    dict(id='sweep_sema', f0=96, f1=132, targets=['sema'], from_x=-1.4, to_x=1.4, note='peaks under "fifty-eight" (3.9 s)'),
-    dict(id='sweep_tirz', f0=190, f1=226, targets=['tirz'], from_x=-1.4, to_x=1.4, note='peaks under "seventy-nine" (7.02 s)'),
-    dict(id='sweep_pair', f0=405, f1=419, targets=['sema', 'tirz'], from_x=-1.4, to_x=1.4, note='the silent beat'),
-    dict(id='sweep_end', f0=480, f1=510, targets=['sema', 'tirz'], from_x=-1.4, to_x=1.4),
+    dict(id='sweep_sema', f0=EV['sweep_sema'], f1=EV['sweep_sema'] + SWEEP_N - 1, targets=['sema'], from_x=-1.4, to_x=1.4, note='peaks under "fifty-eight"'),
+    dict(id='sweep_tirz', f0=EV['sweep_tirz'], f1=EV['sweep_tirz'] + SWEEP_N - 1, targets=['tirz'], from_x=-1.4, to_x=1.4, note='peaks under "seventy-nine"'),
+    dict(id='sweep_pair', f0=EV['end'] - 15, f1=EV['end'] - 1, targets=['sema', 'tirz'], from_x=-1.4, to_x=1.4, note='the silent beat'),
 ]
 
 # ------------------------------------------------------------------------------------------------ shots (the board)
@@ -373,28 +393,27 @@ SHOTS = [
                  '(f30) with a squash and a camera jolt; f34-37 the whole headline keeps falling out of frame.',
          refs=['Apple "Don\'t Blink": 5-7 frame words, type acts out its meaning', 'iPhone Air: product as a letter of the headline',
                'motionmaxxing: arrive from oversize, nothing grows from zero', 'Meta: hook with visual + sound 1.5x']),
-    dict(id='S2', name='Semaglutide $58/mo', f0=38, f1=157, world='light',
+    dict(id='S2', name='Semaglutide $58/mo', f0=38, f1=EV['whip'] - 1, world='light',
          picture='Hard cut on motion at f38: the price column drops in from above while the vial is pulled out of the "1" into '
-                 'the hero spot; the price locks on beat 4 (f45) exactly as the VO says "dropped". Slow push; one light sweep '
-                 'runs across the glass (f96-132), peaking under "fifty-eight".',
+                 'the hero spot; the price locks on beat 4 (f45) with the VO "dropped". Slow push; one light sweep across the '
+                 f'glass (f{EV["sweep_sema"]}-{EV["sweep_sema"] + SWEEP_N - 1}) peaking under "fifty-eight".',
          refs=['Ramp and hold', 'BUCK x Oura: tone-on-tone world per product', 'Oura: macro, low camera', 'research/01 #4: qualifier on screen with the price']),
-    dict(id='S3', name='Tirzepatide $79/mo', f0=158, f1=262, world='dark',
-         picture='Whip pan left as the VO finishes "a month" (cut hidden in the blur at f158) into a navy dark-field world; the '
-                 'Tirzepatide vial and its price column land on beat 3.4 (f165), same layout as Semaglutide. Light sweep f190-226, '
-                 'peaking under "seventy-nine".',
+    dict(id='S3', name='Tirzepatide $79/mo', f0=EV['whip'], f1=EV['tilt'] - 1, world='dark',
+         picture=f'Whip pan left as the VO finishes "a month" (cut hidden in the blur at f{EV["whip"]}) into a navy dark-field '
+                 f'world; the Tirzepatide vial and its price column land on f{EV["tirz"]}, same layout as Semaglutide. Light '
+                 f'sweep f{EV["sweep_tirz"]}-{EV["sweep_tirz"] + SWEEP_N - 1} peaking under "seventy-nine".',
          refs=['Whip-pan cut hiding', 'research/02 §3.1 dark-field glass (strip lights draw white edges)', 'motionmaxxing: cut on motion']),
-    dict(id='S4', name='Same price at any dose / No membership fees / Delivered to your door', f0=263, f1=419, world='light',
-         picture='Tilt into a bright world with both vials together. Three benefit beats, each landing on the grid with its VO: '
-                 'SAME PRICE locks (f270) while both liquid levels swing obviously (f270-309); "membership fees" is struck and NO '
-                 'stamps (f330), the strike stays; DELIVERED slides in like a parcel (f375). Text clears for one silent beat '
-                 '(f405-419) while a light passes the pair.',
+    dict(id='S4', name='Same price at any dose / No membership fees / Delivered to your door', f0=EV['tilt'], f1=EV['end'] - 1, world='light',
+         picture=f'Tilt into a bright world with both vials together. Three benefit beats, each on the grid with its VO: SAME '
+                 f'PRICE locks (f{EV["b1"]}) while both liquid levels swing 22 % <-> 72 % (f{EV["b1"]}-{EV["b1"] + FILL_N - 1}); '
+                 f'"membership fees" is struck and NO stamps (f{EV["b2"]}), the strike stays; DELIVERED slides in like a parcel '
+                 f'(f{EV["b3"]}). Text clears for one silent beat (f{EV["end"] - 15}-{EV["end"] - 1}) while a light passes the pair.',
          refs=['research/01 #4: "same price at any dose" is the rare differentiator', 'Type that acts out meaning (Don\'t Blink)',
                'research/03: one beat of silence before the end card', 'Meta: USP context 5.3x']),
-    dict(id='S5', name='End card', f0=420, f1=N - 1, world='end',
-         picture='Hard cut on the bar-8 downbeat as the VO starts "See if you qualify": the brief\'s end card, both vials in their '
-                 'price columns. The official logo lands from oversize on f450 with "MyFastRx". Light sweep f480-510, CTA '
-                 'pulse f540; the vials keep a slow push and float, so no frame is static. Complete from f450: 4.0 s hold.',
-         refs=['Brief end card (exact copy and order)', 'Meta: brand on screen <=25 % of duration (logo 21 %)', 'Meta: CTA visual + audio 1.9x',
+    dict(id='S5', name='End card (shared V1/V2 component)', f0=EV['end'], f1=N - 1, world='end',
+         picture=f'Hard cut on the downbeat (f{EV["end"]}) into the shared end card (endcard/endcard.html), which builds in over '
+                 f'~0.7 s with its Cycles vials and holds complete to the last frame ({(N - EV["end"] - CARD_BUILD_F) / FPS:.1f} s).',
+         refs=['Brief end card (exact copy and order)', 'Meta: brand on screen <=25 % of duration', 'Meta: CTA visual + audio 1.9x',
                'motionmaxxing: resolved end hold']),
 ]
 
@@ -414,8 +433,8 @@ ELEMENTS = [
     hl_elem('hl_dropped', 'DROPPED', 3, 24, 30, 'gravity'),
 ]
 for p, (vid, name, amount, f_in, f_land, f_out, f_gone, anim_out) in enumerate([
-        ('sema', 'Semaglutide', '58', 38, 45, 152, 158, 'none'),
-        ('tirz', 'Tirzepatide', '79', 158, 158, 255, 263, 'none')]):
+        ('sema', 'Semaglutide', '58', 38, 45, EV['whip'] - 6, EV['whip'], 'none'),
+        ('tirz', 'Tirzepatide', '79', EV['whip'], EV['whip'], EV['tilt'] - 8, EV['tilt'], 'none')]):
     lay = {}
     for r in RATIOS:
         pc = PRICE_COL[r]
@@ -428,11 +447,11 @@ for p, (vid, name, amount, f_in, f_land, f_out, f_gone, anim_out) in enumerate([
                          rule='"Starting at" and "Select multi-month plans" are parts of the price element: they can never be on '
                               'screen without the price or the price without them'))
 BEN_ITEMS = [
-    dict(id='ben_dose', big='Same price', small='at any dose', f_in=264, f_land=270, f_out=316, f_gone=322, act='lock',
+    dict(id='ben_dose', big='Same price', small='at any dose', f_in=EV['b1'] - 6, f_land=EV['b1'], f_out=EV['b2'] - 14, f_gone=EV['b2'] - 8, act='lock',
          note='both liquid levels swing (f270-309), a quarter of the body each way, while SAME PRICE stays perfectly still'),
-    dict(id='ben_fees', big='No', small='membership fees', f_in=322, f_land=330, f_out=363, f_gone=369, act='strike',
+    dict(id='ben_fees', big='No', small='membership fees', f_in=EV['b2'] - 8, f_land=EV['b2'], f_out=EV['b3'] - 12, f_gone=EV['b3'] - 6, act='strike',
          note='"membership fees" lands f322, a blue strike draws f326-330, NO stamps on beat 6.3 (f330); the strike stays until the line exits'),
-    dict(id='ben_door', big='Delivered', small='to your door', f_in=369, f_land=375, f_out=396, f_gone=402, act='slide',
+    dict(id='ben_door', big='Delivered', small='to your door', f_in=EV['b3'] - 6, f_land=EV['b3'], f_out=EV['b3_out'], f_gone=EV['b3_out'] + 6, act='slide',
          note='slides in from the right like a parcel arriving; vials dolly toward camera f375-405 ("to you")'),
 ]
 for b in BEN_ITEMS:
@@ -443,33 +462,31 @@ for b in BEN_ITEMS:
                          anim_in='slideR' if b['act'] == 'slide' else ('strike' if b['act'] == 'strike' else 'oversize'),
                          anim_out='up', note=b['note'], layout=lay))
 ELEMENTS.append(dict(
-    id='endcard', kind='endcard', role='endcard', f_in=420, f_land=438, f_out=None, f_gone=None,
-    copy=dict(eyebrow='GLP-1 WEIGHT LOSS', cols=[dict(vial='sema', eyebrow='COMPOUNDED', name='Semaglutide', amount='58'),
-                                                 dict(vial='tirz', eyebrow='COMPOUNDED', name='Tirzepatide', amount='79')],
-              starting='Starting at', unit='/mo', qualifier='Select multi-month plans',
-              checks=['Same Price at Any Dose', 'No Membership Fees', 'Delivered to Your Door'], cta='SEE IF YOU QUALIFY',
-              url='MyFastRx.com'),
-    stagger=dict(eyebrow=420, cols=421, qual=421, checks=[426, 429, 432], cta=435, url=438, logo=[444, 450], pulse=[540, 552]),
-    logo=LOGO_SRC, layout={r: EL[r] for r in RATIOS}))
+    id='endcard', kind='sharedCard', role='endcard', f_in=EV['end'], f_land=EV['end'] + CARD_BUILD_F, f_out=None, f_gone=None,
+    src='endcard/endcard.html', vials=dict(sema='sema_card', tirz='tirz_card'),
+    note='The shared V1/V2 end card (orchestrator, endcard/): rendered per build-in frame (t = (f - f_in) / fps) by '
+         'pricedrop/endcard_frames.mjs, with the Cycles card vials; its own disclaimer replaces ours from f_in. Hard cut '
+         'into it on the downbeat.'))
 ELEMENTS.append(dict(id='disclaimer', kind='disclaimer', role='fine', text=DISCLAIMER, f_in=0, f_land=0, f_out=None, f_gone=None,
                      layout=DISC, rule='exact text, visible and static on every frame, inside the safe box, never moved by whips'))
 
 # ------------------------------------------------------------------------------------------------ sound: music events and SFX
-MUSIC = [   # provisional sync points (VO may still change to Talia: everything here tolerates +-0.3 s)
+_w = lambda key: next(w for l in VO for k, w in l['words'].items() if k == key)   # VO word frame (after _fr)
+MUSIC = [   # sync points for the music session; every one tolerates +-0.3 s
     dict(f=0, kind='drop', label='Full drop on the downbeat, no intro'),
     dict(f=30, kind='accent', label='Sub thump with DROPPED landing (beat 1.3)'),
-    dict(f=45, kind='accent', label='Accent: price lands with the VO "dropped" (1.50 s, beat 1.4)'),
-    dict(f=150, kind='fill', label='Drum fill into the whip (f135-150)'),
-    dict(f=165, kind='accent', label='Stab: Tirzepatide price lands (5.5 s)'),
-    dict(f=210, kind='accent', label='Accent under "seventy-nine" (7.02 s)'),
-    dict(f=270, kind='accent', label='Stab: benefit 1, "Same price" (VO 8.91 s)'),
-    dict(f=330, kind='accent', label='Stab: NO stamps (VO "No" 10.89 s)'),
-    dict(f=375, kind='accent', label='Stab + 1/8 delay throw: DELIVERED (VO 12.23 s)'),
-    dict(f=390, kind='riser', label='Half-bar filter riser + snare roll (f390-405)'),
-    dict(f=405, kind='silence', label='One beat of silence (f405-419): VO "door" has ended (13.35 s)'),
-    dict(f=420, kind='button', label='Button: full-band tonic hit on the end card (no bells/chimes), ring-out 3 s'),
-    dict(f=450, kind='accent', label='Soft low accent with the logo and the VO "MyFastRx" (15.18 s), no sting'),
-    dict(f=480, kind='bed', label='Soft pad bed under the hold; last chord rings to the end (f569)'),
+    dict(f=45, kind='accent', label='Accent: $58 lands, VO "dropped" (f%d)' % _w('dropped')),
+    dict(f=EV['whip'] - 15, kind='fill', label='Drum fill into the whip'),
+    dict(f=EV['tirz'], kind='accent', label='Stab: $79 lands'),
+    dict(f=EV['sweep_tirz'] + 18, kind='accent', label='Accent under "seventy-nine" (VO f%d)' % _w('$79')),
+    dict(f=EV['b1'], kind='accent', label='Stab: SAME PRICE (VO "Same" f%d)' % _w('Same')),
+    dict(f=EV['b2'], kind='accent', label='Stab: NO stamps (VO "No" f%d)' % _w('No')),
+    dict(f=EV['b3'], kind='accent', label='Stab + 1/8 delay throw: DELIVERED (VO f%d)' % _w('Delivered')),
+    dict(f=EV['end'] - 30, kind='riser', label='Half-bar filter riser + snare roll'),
+    dict(f=EV['end'] - 15, kind='silence', label='One beat of silence before the end card'),
+    dict(f=EV['end'], kind='button', label='Button: full-band tonic hit on the end card (no bells/chimes), ring-out 3 s'),
+    dict(f=EV['logo'], kind='accent', label='Optional soft low accent on "MyFastRx" (VO f%d), no sting' % _w('MyFastRx')),
+    dict(f=EV['end'] + 60, kind='bed', label='Soft pad bed under the hold; last chord rings to the end'),
 ]
 # Client (Dec 20): no chimes, bells or glassy tings anywhere. Palette = whooshes, soft impacts, paper / stamp sounds
 # and subtle risers; nothing pitched. ALLOWED_SFX is enforced by qa.py.
@@ -482,17 +499,16 @@ SFX = [
     dict(id='thud_dropped', f=30, sync='transient', kind='impact', gain_db=-8, meaning='DROPPED hits the line: low soft thud, felt more than heard'),
     dict(id='whoosh_out', f=37, sync='peak', kind='whoosh', gain_db=-18, meaning='The headline falls out of frame'),
     dict(id='land_sema', f=45, sync='transient', kind='impact', gain_db=-12, meaning='$58 lands with the VO "dropped": soft felted impact'),
-    dict(id='whip_1', f=158, sync='peak', kind='whoosh', gain_db=-12, meaning='Whip pan, peak on the hidden cut'),
-    dict(id='land_tirz', f=165, sync='transient', kind='impact', gain_db=-12, meaning='$79 lands: soft impact, a variation'),
-    dict(id='whoosh_tilt', f=263, sync='peak', kind='whoosh', gain_db=-14, meaning='Tilt into the benefits world'),
-    dict(id='land_b1', f=270, sync='transient', kind='impact', gain_db=-13, meaning='SAME PRICE locks in with the VO "Same price"'),
-    dict(id='strike', f=326, f_end=330, sync='end', kind='paper', gain_db=-15, meaning='Marker strike across "membership fees": a fast paper scrape'),
-    dict(id='stamp_no', f=330, sync='transient', kind='stamp', gain_db=-10, meaning='NO stamps down with the VO "No": rubber stamp on paper'),
-    dict(id='whoosh_door', f=373, sync='peak', kind='whoosh', gain_db=-14, meaning='DELIVERED slides in'),
-    dict(id='land_b3', f=375, sync='transient', kind='paper', gain_db=-14, meaning='DELIVERED parks: a parcel-on-table paper thump'),
-    dict(id='riser', f=390, f_end=405, sync='end', kind='riser', gain_db=-16, meaning='Subtle noise lift into the gap; sync point is its end'),
-    dict(id='end_hit', f=420, sync='transient', kind='impact', gain_db=-8, meaning='End card cut on the bar-8 downbeat'),
-    dict(id='logo_land', f=450, sync='transient', kind='impact', gain_db=-16, meaning='Logo lands with "MyFastRx": a soft low impact, no sting'),
+    dict(id='whip_1', f=EV['whip'], sync='peak', kind='whoosh', gain_db=-12, meaning='Whip pan, peak on the hidden cut'),
+    dict(id='land_tirz', f=EV['tirz'], sync='transient', kind='impact', gain_db=-12, meaning='$79 lands: soft impact, a variation'),
+    dict(id='whoosh_tilt', f=EV['tilt'], sync='peak', kind='whoosh', gain_db=-14, meaning='Tilt into the benefits world'),
+    dict(id='land_b1', f=EV['b1'], sync='transient', kind='impact', gain_db=-13, meaning='SAME PRICE locks in with the VO "Same price"'),
+    dict(id='strike', f=EV['b2'] - 4, f_end=EV['b2'], sync='end', kind='paper', gain_db=-15, meaning='Marker strike across "membership fees": a fast paper scrape'),
+    dict(id='stamp_no', f=EV['b2'], sync='transient', kind='stamp', gain_db=-10, meaning='NO stamps down with the VO "No": rubber stamp on paper'),
+    dict(id='whoosh_door', f=EV['b3'] - 2, sync='peak', kind='whoosh', gain_db=-14, meaning='DELIVERED slides in'),
+    dict(id='land_b3', f=EV['b3'], sync='transient', kind='paper', gain_db=-14, meaning='DELIVERED parks: a parcel-on-table paper thump'),
+    dict(id='riser', f=EV['end'] - 30, f_end=EV['end'] - 15, sync='end', kind='riser', gain_db=-16, meaning='Subtle noise lift into the gap; sync point is its end'),
+    dict(id='end_hit', f=EV['end'], sync='transient', kind='impact', gain_db=-8, meaning='End card cut on the bar-8 downbeat'),
 ]
 for s in SFX: s['grid'] = bb(s['f'])
 for m in MUSIC: m['grid'] = bb(m['f'])
@@ -502,18 +518,19 @@ for s in SHOTS: s['grid'] = [bb(s['f0']), bb(s['f1'])]
 BOARD = [
     (4, 'GLP- + vial "1" arriving from oversize (downbeat)'), (12, 'PRICES lands (8th)'), (21, 'JUST settled'),
     (27, 'DROPPED falls through (6 frames, blurred)'), (31, 'DROPPED hits beat 3: jolt'), (41, 'Cut on motion at f38: price drops in, vial pulled to hero'),
-    (46, '$58/mo locked on beat 4 (1.5 s) with VO "dropped"'), (117, 'Light sweep peaks under "fifty-eight"'),
-    (156, 'Whip pan left (motion blur hides the cut)'), (166, 'Navy dark-field world: $79/mo lands (5.5 s)'),
-    (209, 'Light sweep peaks under "seventy-nine"'), (259, 'Tilt up out of the dark world'), (284, 'SAME PRICE holds, liquid levels swing'),
-    (297, 'Levels swapped: the liquid reads'), (328, 'MEMBERSHIP FEES struck'), (334, 'NO stamped; the strike stays'),
-    (378, 'DELIVERED parks'), (412, 'Silent beat: light over the pair'), (426, 'End card cut on the bar-8 downbeat'),
-    (452, 'Logo lands with "MyFastRx" (f450)'), (495, 'Light sweep on the end card'), (568, 'Last frame (4.0 s complete hold)'),
+    (46, '$58/mo locked on beat 4 (1.5 s), VO "dropped"'), (EV['sweep_sema'] + 18, 'Light sweep peaks under "fifty-eight"'),
+    (EV['whip'] - 2, 'Whip pan left (motion blur hides the cut)'), (EV['tirz'] + 1, 'Navy dark-field world: $79/mo lands'),
+    (EV['sweep_tirz'] + 18, 'Light sweep peaks under "seventy-nine"'), (EV['tilt'] - 4, 'Tilt up out of the dark world'),
+    (EV['b1'] + 13, 'SAME PRICE holds; Semaglutide low, Tirzepatide high'), (EV['b1'] + 26, 'Levels swapped: the liquid reads'),
+    (EV['b2'] - 2, 'MEMBERSHIP FEES struck'), (EV['b2'] + 4, 'NO stamped; the strike stays'), (EV['b3'] + 3, 'DELIVERED parks'),
+    (EV['end'] - 8, 'Silent beat: light over the pair'), (EV['end'] + 6, 'Shared end card builds in on the downbeat'),
+    (EV['end'] + CARD_BUILD_F + 2, 'End card complete'), (N - 1, 'Last frame (complete hold >= 3.8 s)'),
 ]
 
 # ------------------------------------------------------------------------------------------------ QA contract
 QA = dict(
     allowed_sfx=ALLOWED_SFX,
-    frames=N, fps=FPS, duration_s=N / FPS, price_readable_by_frame=45, price_readable_by_s=1.5, endcard_complete_frame=450,
+    frames=N, fps=FPS, duration_s=N / FPS, price_readable_by_frame=45, price_readable_by_s=1.5, endcard_complete_frame=EV['end'] + CARD_BUILD_F,
     endcard_hold_min_frames=90, max_static_run_frames=3, min_contrast_fine=4.5, min_contrast_large=3.0,
     min_px=dict(fine=30, qualifier=42, label=30, price=100, headline=100, benefit=60, cta=36), phone_width_pt=390,
     banned=['12-month', '12 month', 'twelve', 'upfront', 'up front', 'monthly equivalent', 'coupon', 'promo code', 'code ',
@@ -530,21 +547,26 @@ def plate_frames(vid, track):
         seq = next((q for q in job['seq'] if q['f0'] <= f <= q['f1']), None)
         out.append(dict(job=job['id'], frame=f if seq else 'still'))
     return out
-for j in PLATES:   # the render job list: every frame Cycles must produce, with its parameters
-    j['home_world'] = to_world(*j['home'])
-    j['renders'] = ['still'] + [f for q in j['seq'] for f in range(q['f0'], q['f1'] + 1)]
-    j['fill'] = {str(f): None for f in []}
+def plate_frames(vid, track):
+    out = []
+    for f in range(N):
+        if not track[f]['visible'] or f >= EV['end']: out.append(None); continue
+        job = next(j for j in PLATES if j['vial'] == vid and any(a <= f <= b for a, b in j['uses']))
+        q = next((q for q in job['seq'] if q['f0'] <= f < q['f0'] + q['n']), None)
+        out.append(dict(job=job['id'], frame=f'{q["name"]}_{f - q["f0"]:03d}' if q else 'still'))
+    return out
 VIALS_BAKED = dict(sema=vial_track(SEMA, FILL_SEMA), tirz=vial_track(TIRZ, FILL_TIRZ, 0.5))
-for j in PLATES:
+for j in PLATES:   # the Cycles render list: voice-independent (local sequence indices), shared by both timelines
+    j['home_world'] = to_world(*j['home'])
+    j['renders'] = ['still'] + [f'{q["name"]}_{k:03d}' for q in j['seq'] for k in range(q['n'])]
     j['params'] = {'still': dict(fill=.45, sweep=None)}
-    for f in j['renders'][1:]:
-        sw = next((w for w in SWEEPS if w['f0'] <= f <= w['f1'] and j['vial'] in w['targets']), None)
-        j['params'][str(f)] = dict(fill=VIALS_BAKED[j['vial']][f]['fill'],
-                                   sweep=None if sw is None else dict(id=sw['id'], p=round((f - sw['f0']) / (sw['f1'] - sw['f0']), 4)))
-    del j['fill']
+    for q in j['seq']:
+        for k in range(q['n']):
+            j['params'][f'{q["name"]}_{k:03d}'] = dict(fill=fill_curve(k, j['vial']) if q['name'] == 'fill' else .45,
+                                                      sweep=dict(p=round(k / (q['n'] - 1), 4)) if q['name'] == 'sweep' else None)
 
 TIMELINE = dict(
-    schema='myfastrx.timeline/1', id='v2-price-drop', title='GLP-1 Prices Just Dropped (Video 2)',
+    schema='myfastrx.timeline/1', id=f'v2-price-drop-{VOICE}', title=f'GLP-1 Prices Just Dropped (Video 2, {VX["name"]})', voice=VOICE, events=EV,
     generated_by='pricedrop/build_timeline.py', fps=FPS, frames=N, duration_s=N / FPS,
     music=dict(bpm=BPM, frames_per_beat=FPB, beats_per_bar=4, frames_per_bar=FPBAR, bars=BARS, downbeat_frame=0,
                note='Every hit is on a beat (multiple of 15) or an 8th (rounded to the frame); f0 is the downbeat of the drop',
@@ -563,16 +585,16 @@ TIMELINE = dict(
     vials=VIALS_BAKED,
     plates=PLATES, plate_frames=dict(sema=plate_frames('sema', VIALS_BAKED['sema']), tirz=plate_frames('tirz', VIALS_BAKED['tirz'])),
     vial_keys=dict(sema=SEMA, tirz=TIRZ, note='authoring keys in plate px (sx, sy = vial centre, h = on-screen height); baked above'),
-    cuts=[38, 158, 263, 420],   # frames that start a new picture: the shutter (motion blur) never reaches across them
+    cuts=[38, EV['whip'], EV['tilt'], EV['end']],   # frames that start a new picture: the shutter (motion blur) never reaches across them
     worlds=WORLDS, segments=SEGMENTS, light_sweeps=SWEEPS, colors=C,
     shots=SHOTS, vo=VO, type=dict(family='Geist 1.900 (OFL-1.1)', cap_height_em=CAP, elements=ELEMENTS, scale=TYPE),
     sfx=SFX, board=[dict(f=f, grid=bb(f), caption=c) for f, c in BOARD], qa=QA,
 )
 
 if __name__ == '__main__':
-    out = os.path.join(HERE, 'timeline.json')
+    out = os.path.join(HERE, f'timeline_{VOICE}.json')
     with open(out, 'w') as fh: json.dump(TIMELINE, fh, indent=1)
-    print('wrote', out, f'{os.path.getsize(out) / 1e3:.0f} kB')
-    print('vial-as-1 plate pos', round(VIAL1_X), round(S1_Y), 'h', VIAL1_H, '| hero cy', HERO['sy'], '| ben cy', BEN_Y, '| end cy', END_Y)
-    for r in RATIOS:
-        print(r, 'content', content_box(r), 'disc lines', len(DISC[r]['lines']), 'win', sorted(set(WINB[r])), 'end total', round(EL[r]['total']))
+    print('wrote', out, f'{os.path.getsize(out) / 1e3:.0f} kB', '| voice', VX['name'], '| frames', N)
+    if '--vo' not in sys.argv and not any(a.startswith('--vo=') for a in sys.argv):   # default: build both voices
+        import subprocess
+        subprocess.run([sys.executable, __file__, '--vo', 'talia1'], check=True)

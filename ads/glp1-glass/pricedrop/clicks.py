@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Temp timing track for the animatic (not music): a click on every beat of the 120 BPM grid (accented on bar downbeats,
-muted during the silent beat f345-359), plus a distinct marker sound for every SFX cue in timeline.json, so timing can
-be judged by ear. 48 kHz stereo WAV, exactly frames/fps long.   python3 pricedrop/clicks.py -> pricedrop/out/clicks.wav"""
+muted during the silent beat before the end card), plus a distinct marker sound for every SFX cue in timeline.json, so timing can
+be judged by ear. 48 kHz stereo WAV, exactly frames/fps long.   python3 pricedrop/clicks.py [gia4|talia1] -> pricedrop/out/<vo>/clicks.wav"""
 import json, os, wave
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TL = json.load(open(os.path.join(HERE, 'timeline.json')))
+import sys
+VO = sys.argv[1] if len(sys.argv) > 1 else 'gia4'
+TL = json.load(open(os.path.join(HERE, f'timeline_{VO}.json')))
 SR, FPS = 48000, TL['fps']
 n = round(TL['frames'] / FPS * SR)
 buf = np.zeros(n)
@@ -54,7 +56,7 @@ for f in range(0, TL['frames'], fpb):
 
 buf = buf / max(1e-9, np.abs(buf).max()) * 0.7
 pcm = (np.repeat(buf[:, None], 2, 1) * 32767).astype('<i2')
-os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
-with wave.open(os.path.join(HERE, 'out', 'clicks.wav'), 'wb') as w:
+os.makedirs(os.path.join(HERE, 'out', VO), exist_ok=True)
+with wave.open(os.path.join(HERE, 'out', VO, 'clicks.wav'), 'wb') as w:
     w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(pcm.tobytes())
-print('wrote pricedrop/out/clicks.wav', n / SR, 's')
+print(f'wrote pricedrop/out/{VO}/clicks.wav', n / SR, 's')

@@ -85,15 +85,16 @@ export function draw(g, f, cam, vialScreen, wantMeta, ground) {
   g.translate(F.w / 2, F.h / 2); g.rotate(cam.roll * Math.PI / 180); g.translate(-F.w / 2, -F.h / 2);
   g.translate(-cam.sx, -cam.sy);
   for (const el of TL.type.elements) {
-    if (el.kind === 'disclaimer') continue;
+    if (el.kind === 'disclaimer' || el.kind === 'sharedCard') continue;
     if (f < el.f_in - 0.001) continue;
     if (el.f_gone != null && f >= el.f_gone) continue;
     g.save();
-    ({glp: drawGlp, word: drawWord, priceBlock: drawPriceBlock, benefit: drawBenefit, endcard: drawEnd})[el.kind](g, el, f, W, cam, camStill, vialScreen);
+    ({glp: drawGlp, word: drawWord, priceBlock: drawPriceBlock, benefit: drawBenefit})[el.kind](g, el, f, W, cam, camStill, vialScreen);
     g.restore();
   }
   g.restore();
-  drawDisclaimer(g, f, W);
+  const card = TL.type.elements.find(e => e.kind === 'sharedCard');
+  if (!card || f < card.f_in) drawDisclaimer(g, f, W);   // the shared end card carries its own disclaimer
   const out = META; META = null; return out;
 }
 
