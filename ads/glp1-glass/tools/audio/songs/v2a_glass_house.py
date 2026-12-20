@@ -85,15 +85,15 @@ def build(sync=None, name='v2a_glass_house'):
         Part('bass_body', I.bass_pick(seed=79), [(n[0], n[1], n[2] + 12, n[3] - 10) for n in bs], bus='bass', gain_db=-12,
              chain=[lambda x: fx.hpf(x, 120, 2)], render_opts={'release': 0.08}, pump={'depth_db': 6, 'release_ms': 150}),
     ]
-    # ---------------- top-line hook (bell pluck + glock) on the price accents; original 2-bar phrase
+    # ---------------- top-line hook (warm piano + soft pluck; client: no chimes/bells) on the price accents; original 2-bar phrase
     hook = []
     phrase = [(0, 0.5, 85, 100), (0.75, 0.5, 83, 90), (1.5, 0.5, 81, 96), (2.0, 1.0, 80, 92), (3.5, 0.5, 78, 84), (4.0, 1.5, 81, 96)]
     for pb in prices: hook += T.shift(phrase, pb)
     parts += [
-        Part('hook', I.surge('Plucks/Nice Pluck 3'), hook, gain_db=-12, pan=0.2, chain=[lambda x: fx.hpf(x, 500, 2)],
-             sends={'delay': -12, 'hall': -16}),
-        Part('glock', I.glock(), [(n[0], 1.0, n[2], 76) for n in hook], gain_db=-21, pan=-0.2, chain=[lambda x: fx.hpf(x, 1500, 2)],
-             sends={'hall': -14}),
+        Part('hook', I.piano_steinway(seed=41), [(n[0], n[1], n[2] - 12, n[3]) for n in hook], gain_db=-10, pan=0.15,
+             chain=[lambda x: fx.hpf(x, 250, 2), lambda x: fx.lpf(x, 6000, 2)], sends={'delay': -14, 'plate': -16}),
+        Part('hook_soft', I.surge('Plucks/Nice Pluck 1'), [(n[0], n[1], n[2] - 12, n[3] - 20) for n in hook], gain_db=-20, pan=-0.2,
+             chain=[lambda x: fx.hpf(x, 300, 2), lambda x: fx.lpf(x, 3500, 2)], sends={'hall': -18}),
     ]
     # ---------------- benefit brass stabs (VSCO 2 CE trumpet + horn, CC0)
     br, hn = [], []
@@ -132,7 +132,6 @@ def build(sync=None, name='v2a_glass_house'):
     rz, rzs = sfxlib.noise_riser(S['gap'] - S['benefits'][-1]); sfx.append(Sfx('riser', rz, S['gap'], rzs, gain_db=-13))
     rc, rcs = sfxlib.reverse_crash(S['button'] - S['gap'] + G.beat); sfx.append(Sfx('rev_crash', rc, S['button'] - 0.005, rcs, gain_db=-9))
     im2, ims2 = sfxlib.impact(33); sfx.append(Sfx('impact_button', im2, S['button'], ims2, gain_db=-7, send_hall_db=-14))
-    st_, sts = sfxlib.wz('shimmer-long-bright'); sfx.append(Sfx('shimmer', st_, S['button'] + 0.05, sts, gain_db=-16))
     beat = G.beat
     t_build, t_gap, t_btn = S['benefits'][-1], S['gap'], S['button']
     bus_build = lambda x: fx.mute(fx.build_sweep(x, t_build + 0.5, t_gap, 120, 900), t_gap, t_btn)

@@ -2,9 +2,9 @@
 Original composition. Under dialogue: guitar-led groove with air around 1-4 kHz, hook only in the gaps between lines.
   bar 0        groove already playing, light (chops, muted guitar, shaker, soft kick) under "Wait... $58 a month?!"
   lift_beat    (default beat 4 = 2.4 s, right after the reveal line) bass, claps, tambourine in; reverse swell into it;
-               glock + pluck sparkle in the reaction gap
+               piano + pluck answer in the reaction gap
   gap_beats    hook phrases answer each line in the pauses (parameters; default from V1_LINES)
-  button_beat  (default 26 = 15.6 s) tonic A6/9 hit: slow downstroke, bass, kick + soft crash, glock; rings ~3 s
+  button_beat  (default 26 = 15.6 s) tonic A6/9 hit: slow downstroke, bass, kick + soft crash, piano; rings ~3 s
 Chords (1 per bar, avoiding the tonic until the button): F#m9 | Dmaj9 | A/C# | Bm7 E7sus4 | F#m9 | Dmaj9 | E6sus | A6/9"""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -82,7 +82,7 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
         Part('gtr_muted', I.gtr_muted(seed=29), T.humanize(gm, seed=29, ms=4, vel=5, bpm=G.bpm), gain_db=-12, pan=0.45,
              chain=[lambda x: fx.hpf(x, 220, 2), lambda x: fx.eq(x, [('peak', 2000, -3, 0.9)])], gain_auto=gauto),
     ]
-    # ---------------- hook: Surge pluck doubled by glockenspiel an octave up, only in the gaps
+    # ---------------- hook: Surge pluck doubled by warm upright piano (no chimes), only in the gaps
     motifs = [[(0, 0.5, 73, 92), (0.5, 0.5, 76, 88), (1.0, 1.0, 81, 96)],                 # reveal sparkle (up)
               [(0, 0.5, 78, 90), (0.5, 0.5, 76, 84), (1.0, 0.75, 73, 90)],                # answer (down)
               [(0, 0.5, 74, 90), (0.5, 0.5, 76, 86), (1.0, 0.5, 78, 90), (1.5, 0.75, 81, 94)],
@@ -90,11 +90,11 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
     hook = []
     for gb, m in zip(gap_beats, motifs): hook += T.shift(m, gb)
     hook += [(button_beat, 2.0, 81, 96), (button_beat, 2.0, 76, 80)]
-    glock = [(n[0], 1.5, n[2] + 12, 70) for n in hook]
+    keys = [(n[0], n[1] + 0.25, n[2], n[3] - 12) for n in hook]   # client: no chimes/bells -> warm upright piano double
     parts += [
-        Part('pluck', I.surge('Plucks/Nice Pluck 1'), hook, gain_db=-9, pan=0.15, chain=[lambda x: fx.hpf(x, 350, 2)],
+        Part('pluck', I.surge('Plucks/Nice Pluck 1'), hook, gain_db=-11, pan=0.15, chain=[lambda x: fx.hpf(x, 350, 2), lambda x: fx.lpf(x, 4200, 2)],
              sends={'delay': -14, 'hall': -18}),
-        Part('glock', I.glock(), glock, gain_db=-20, pan=-0.2, chain=[lambda x: fx.hpf(x, 1200, 2)], sends={'hall': -14}),
+        Part('keys', I.piano_upright(seed=31), keys, gain_db=-14, pan=-0.2, chain=[lambda x: fx.hpf(x, 300, 2), lambda x: fx.lpf(x, 5000, 2)], sends={'plate': -16}),
     ]
     # ---------------- end-card warmth: pad blooms under the button chord
     parts.append(Part('end_pad', I.surge('Pads/Bright'), [(button_beat - 0.25, 6.5, n, 70) for n in [57, 64, 66, 71, 73]],
@@ -102,7 +102,7 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
     # ---------------- button percussion
     parts.append(Part('btn_kit', I.kit(seed=30), [(button_beat, 0.3, I.KICK, 110), (button_beat, 0.3, I.CRASH, 86)], bus='drums',
                       gain_db=-5, sends={'hall': -20}))
-    # ---------------- SFX: soft reverse swell into the lift (real reversed crash), shimmer on the reveal
+    # ---------------- SFX: soft reverse swell into the lift (real reversed crash)
     sfx = []
     rc, rs = sfxlib.reverse_crash(G.beat * 2); sfx.append(Sfx('rev_into_lift', rc, G.sec(lift_beat) - 0.01, rs, gain_db=-20))
     beat = G.beat
