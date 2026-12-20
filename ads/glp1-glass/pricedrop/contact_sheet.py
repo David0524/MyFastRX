@@ -7,13 +7,15 @@ import io, json, os, subprocess
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-TL = json.load(open(os.path.join(HERE, 'timeline.json')))
+import sys
+VO = sys.argv[1] if len(sys.argv) > 1 else 'gia4'
+TL = json.load(open(os.path.join(HERE, f'timeline_{VO}.json')))
 FD = os.path.join(HERE, '..', 'assets', 'fonts', 'geist-1.9')
 fnt = lambda wt, px: ImageFont.truetype(os.path.join(FD, f'Geist-{wt}.ttf'), px)
 os.makedirs(os.path.join(HERE, 'previews'), exist_ok=True)
 
 def frame(r, f):
-    mp4 = os.path.join(HERE, 'out', r, f'animatic_{r}.mp4')
+    mp4 = os.path.join(HERE, 'out', VO, r, f'animatic_{VO}_{r}.mp4')
     png = subprocess.run(['ffmpeg', '-v', 'error', '-i', mp4, '-vf', f'select=eq(n\\,{f})', '-frames:v', '1', '-f', 'image2pipe', '-vcodec', 'png', '-'],
                          capture_output=True).stdout
     return Image.open(io.BytesIO(png)).convert('RGB')
@@ -33,9 +35,9 @@ board = TL['board']; rows = (len(board) + COLS - 1) // COLS
 W = COLS * TW + (COLS + 1) * PAD; H = 170 + rows * (TH + CAPH + PAD) + PAD
 sheet = Image.new('RGB', (W, H), BG); d = ImageDraw.Draw(sheet)
 d.text((PAD, 24), 'MyFastRx Video 2 "GLP-1 Prices Just Dropped": animatic storyboard (9:16)', font=fnt('Bold', 34), fill=INK)
-d.text((PAD, 74), f'Concept A "The 1 in GLP-1". 18.0 s = 540 frames at 30 fps = 9 bars at 120 BPM (1 beat = 15 frames). '
-                  'Placeholder three.js vials; final vials are Blender Cycles plates.', font=fnt('Medium', 20), fill=MUTE)
-d.text((PAD, 104), 'Each frame: f# / seconds / bar.beat, what happens, VO under it, SFX cue. Scratch VO timings until the read is recorded.',
+d.text((PAD, 74), f'Concept A "The 1 in GLP-1". VO: {TL["vo"][0]["status"].split(": ")[-1]}. {TL["duration_s"]:.1f} s = {TL["frames"]} frames at 30 fps, '
+                  f'120 BPM (1 beat = 15 frames). Vials: Blender Cycles renders.', font=fnt('Medium', 20), fill=MUTE)
+d.text((PAD, 104), 'Each frame: f# / seconds / bar.beat, what happens, the VO line under it (measured), SFX cue.',
        font=fnt('Medium', 20), fill=MUTE)
 for k, b in enumerate(board):
     r_, c_ = divmod(k, COLS); x = PAD + c_ * (TW + PAD); y = 170 + r_ * (TH + CAPH + PAD)
@@ -52,11 +54,11 @@ for k, b in enumerate(board):
         d.text((x + 10, yy + 4), line, font=fnt('Medium', 15), fill=MUTE); yy += 19
     sfx = [s['id'] for s in TL['sfx'] if abs(s['f'] - b['f']) <= 3]
     if sfx: d.text((x + 10, yy + 8), 'SFX: ' + ', '.join(sfx)[:40], font=fnt('Medium', 15), fill=(170, 110, 0))
-sheet.save(os.path.join(HERE, 'previews', 'storyboard_9x16.jpg'), quality=88)
-print('wrote previews/storyboard_9x16.jpg', sheet.size)
+sheet.save(os.path.join(HERE, 'previews', f'storyboard_{VO}_9x16.jpg'), quality=88)
+print(f'wrote previews/storyboard_{VO}_9x16.jpg', sheet.size)
 
 # ---------------------------------------------------------------- formats sheet with safe zones
-KEY = [4, 46, 136, 230, 274, 318, 450]
+E = TL['events']; KEY = [4, 46, E['tirz'] + 1, E['b1'] + 13, E['b2'] + 4, E['b3'] + 3, TL['frames'] - 1]
 scale = 0.24
 cols = [('9x16', 1080, 1920), ('4x5', 1080, 1350), ('1x1', 1080, 1080)]
 cw = round(1080 * scale); rowh = round(1920 * scale) + 40
@@ -77,5 +79,5 @@ for ri, (r, w, h) in enumerate(cols):
         im = Image.alpha_composite(im, ov).convert('RGB').resize((cw, round(h * scale)), Image.LANCZOS)
         sh.paste(im, (x, y))
         d.text((x, y + round(h * scale) + 6), f'{r}  f{f}', font=fnt('SemiBold', 16), fill=INK)
-sh.save(os.path.join(HERE, 'previews', 'formats_sheet.jpg'), quality=88)
-print('wrote previews/formats_sheet.jpg', sh.size)
+sh.save(os.path.join(HERE, 'previews', f'formats_sheet_{VO}.jpg'), quality=88)
+print(f'wrote previews/formats_sheet_{VO}.jpg', sh.size)

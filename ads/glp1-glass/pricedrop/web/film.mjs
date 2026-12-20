@@ -1,9 +1,10 @@
 // Frame assembly for the Video 2 animatic. One output frame = the average of K sub-frames spread over a 180-degree
 // shutter (motion blur) with Halton sub-pixel jitter (anti-aliasing), each sub-frame = 3D plate + type at that instant.
 // Never interpolates across a cut. Deterministic: no clocks, no Math.random, everything is a function of the frame.
-import * as S3 from './scene3d.mjs';
+import * as S3 from './plates2d.mjs';   // Cycles sprites only (the three.js vials are retired)
 import * as T2 from './type2d.mjs';
 
+let CARD = null, CARDM = null, CARDI = {};
 let TL, R, F, gl3, comp, cg, out, og, acc, overlay = false, logo;
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 
@@ -14,6 +15,13 @@ export async function init(timeline, ratio, opts = {}) {
   out = document.createElement('canvas'); out.width = F.w; out.height = F.h; og = out.getContext('2d', {willReadFrequently: true});
   logo = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = '/images/logo_myfastrx_official.jpg'; });
   await S3.init(TL, gl3, R);
+  // the shared end card (pricedrop/endcard_frames.mjs): one image per build-in frame + 'final', with DOM text meta
+  CARD = TL.type.elements.find(e => e.kind === 'sharedCard');
+  if (CARD) {
+    CARDM = await fetch(`/pricedrop/endcard_frames/${R}/meta.json`).then(r => r.ok ? r.json() : null);
+    const names = CARDM ? Object.keys(CARDM.frames).concat(['final_bg']) : [];
+    await Promise.all(names.map(n => new Promise(res => { const im = new Image(); im.onload = () => { CARDI[n] = im; res(); }; im.onerror = res; im.src = `/pricedrop/endcard_frames/${R}/${n}.png`; })));
+  }
   T2.setup(TL, R, logo);
   acc = new Float32Array(F.w * F.h * 4);
   return {ratio: R, w: F.w, h: F.h};
@@ -31,12 +39,23 @@ function motionPx(f) {
     const fast = ['gravity', 'slideR'].includes(el.anim_in) ? 600 : el.anim_in === 'strike' ? 120 : 100;
     if (el.f_in != null && el.f_land != null && f >= el.f_in - 1 && f <= el.f_land + 1) m = Math.max(m, fast);
     if (el.f_out != null && f >= el.f_out - 1 && f <= el.f_gone) m = Math.max(m, 600);
-    if (el.kind === 'endcard' && f >= 359 && f <= 424) m = Math.max(m, 60);
+    if (el.kind === 'sharedCard' && f >= el.f_in - 1 && f <= el.f_land + 1) m = Math.max(m, 30);
   }
   return m;
 }
 
+function cardName(f) { const k = Math.floor(f - CARD.f_in); return k < CARDM.build_frames ? 'k' + String(k).padStart(3, '0') : 'final'; }
 function layer(f, jx, jy, wantMeta) {
+  if (CARD && f >= CARD.f_in) {               // end card: the shared component's own frame, nothing of ours on top
+    const cam = S3.cameraState(f, R), n = CARDM ? cardName(f) : null;
+    cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalAlpha = 1; cg.globalCompositeOperation = 'source-over';
+    if (!n || !CARDI[n]) { cg.fillStyle = '#ff00ff'; cg.fillRect(0, 0, F.w, F.h); return {meta: [{id: 'endcard:missing', role: 'error', text: 'missing end card frame', px: 0, color: '#000000', alpha: 1, bbox: [0, 0, 1, 1], settled: false}], bg: null, cam}; }
+    cg.drawImage(CARDI[n], jx, jy);
+    let bg = null;
+    if (wantMeta) { const t = document.createElement('canvas'); t.width = F.w; t.height = F.h; const tg = t.getContext('2d');
+      tg.drawImage(CARDI[n === 'final' && CARDI.final_bg ? 'final_bg' : n] ?? CARDI[n], 0, 0); bg = tg.getImageData(0, 0, F.w, F.h).data; }
+    return {meta: wantMeta ? CARDM.frames[n].map(x => ({...x})) : null, bg, cam};
+  }
   const cam = S3.cameraState(f, R);
   const c3 = S3.render(f, R, jx, jy);
   cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalAlpha = 1; cg.globalCompositeOperation = 'source-over';
@@ -108,7 +127,7 @@ export function renderFrame(fi, opts = {}) {
   if (opts.meta !== false) {      // exact-time pass (no jitter, no blur) for QA measurements
     const L = layer(fi, 0, 0, true);
     contrast(L.meta, L.bg);
-    lastMeta = {f: fi, spp, cam: L.cam, items: L.meta, vials: ['sema', 'tirz'].map(id => ({id, ...S3.vialScreen(id, fi)}))};
+    lastMeta = {f: fi, spp, cam: L.cam, items: L.meta, missing_plates: S3.missingPlates(), vials: ['sema', 'tirz'].map(id => ({id, ...S3.vialScreen(id, fi)}))};
   }
   if (overlay) drawOverlay(og, fi);
   return spp;

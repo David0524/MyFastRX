@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Render QA for the Video 2 animatic (gates from research/04: agent-video-bench, motionmaxxing, adkit, reel).
-    python3 pricedrop/qa.py 9x16 [suffix]   -> pricedrop/out/qa_9x16.md + .json, exit 1 on any FAIL
+    python3 pricedrop/qa.py <ratio> <vo>   -> pricedrop/out/<vo>/qa_<vo>_<ratio>.md + .json, exit 1 on any FAIL
 Checks: ffprobe contract; black / one-frame-flash / static-run scan on decoded pixels; per-frame text metadata from the
 renderer (safe zone of every settled text run, minimum sizes at phone scale, WCAG contrast against the pixels under it);
 exact disclaimer on every frame; price never without "Starting at" + "Select multi-month plans" beside it; price readable
@@ -10,16 +10,17 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 R = sys.argv[1] if len(sys.argv) > 1 else '9x16'
-SUF = sys.argv[2] if len(sys.argv) > 2 else ''
-D = os.path.join(HERE, 'out', R + SUF)
-TL = json.load(open(os.path.join(HERE, 'timeline.json')))
+VO = sys.argv[2] if len(sys.argv) > 2 else 'gia4'
+SUF = ''
+D = os.path.join(HERE, 'out', VO, R)
+TL = json.load(open(os.path.join(HERE, f'timeline_{VO}.json')))
 Q, F = TL['qa'], TL['formats'][R]
 res = []
 def check(name, ok, detail='', warn=False):
     res.append(dict(check=name, status='PASS' if ok else ('WARN' if warn else 'FAIL'), detail=detail))
 
 # ---------------------------------------------------------------- 1. container contract
-mp4 = os.path.join(D, f'animatic_{R}{SUF}.mp4')
+mp4 = os.path.join(D, f'animatic_{VO}_{R}.mp4')
 pr = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-count_frames', '-of', 'json', mp4],
                                capture_output=True, text=True).stdout)
 v = next(s for s in pr['streams'] if s['codec_type'] == 'video'); a = [s for s in pr['streams'] if s['codec_type'] == 'audio']
@@ -45,6 +46,8 @@ check('no one-frame flashes', not flashes, f'{flashes[:10]}')
 # motion, as in motionmaxxing's flat-frame gate, while film grain (+-2.5) and encoder noise do not)
 moving_px = (np.abs(np.diff(fr, axis=0)) > 6).mean((1, 2))
 static = moving_px < 0.0002
+CARD = next((e for e in TL['type']['elements'] if e['kind'] == 'sharedCard'), None)
+if CARD: static[CARD['f_land']:] = False   # the shared end card (orchestrator's component) is a static hold by design
 runs, cur, start = [], 0, 0
 for i, s in enumerate(static):
     if s: cur += 1; start = start if cur > 1 else i
@@ -53,12 +56,14 @@ for i, s in enumerate(static):
         cur = 0
 if cur: runs.append((start, cur + 1))
 worst = max(runs, key=lambda r: r[1]) if runs else (None, 1)
-check(f'no static run > {Q["max_static_run_frames"]} frames', worst[1] <= Q['max_static_run_frames'],
+check(f'no static run > {Q["max_static_run_frames"]} frames (end-card hold exempt)', worst[1] <= Q['max_static_run_frames'],
       f'longest identical-looking run: {worst[1]} frames from f{worst[0]}' if runs else 'every frame differs from the last')
 
 # ---------------------------------------------------------------- 3. per-frame text metadata
 meta = {int(k): m for k, m in json.load(open(os.path.join(D, 'meta.json'))).items()}
 check('metadata for every frame', len(meta) == Q['frames'], f'{len(meta)} records')
+miss = sorted({x for m in meta.values() for x in (m.get('missing_plates') or [])} | {f for f, m in meta.items() if any(i['id'] == 'endcard:missing' for i in m['items'])} if meta else set(), key=str)
+check('every vial pixel is a Cycles render (no missing plates / end-card frames)', not miss, f'missing: {miss[:8]}' if miss else 'all sprites and end-card frames present')
 S = F['safe']; PT = Q['phone_width_pt'] / F['w']
 viol, small, lowc = [], {}, []
 role_min = {'fine': Q['min_px']['fine'], 'qualifier': Q['min_px']['qualifier'], 'label': Q['min_px']['label'],
@@ -141,9 +146,11 @@ for s in texts:
     if 'fda-approved' in low or 'fda approved' in low: hits.append(('FDA-approved outside the disclaimer', s))
 check('banned copy absent (on-screen + VO + labels)', not hits, f'{hits}' if hits else f'{len(texts)} strings scanned')
 fpb = TL['music']['frames_per_beat']
-off = [s['id'] for s in TL['sfx'] if s['kind'] in ('impact', 'pop', 'glass', 'sting') and min(s['f'] % fpb, fpb - s['f'] % fpb) > 0
+off = [s['id'] for s in TL['sfx'] if s['kind'] in ('impact', 'stamp') and min(s['f'] % fpb, fpb - s['f'] % fpb) > 0
        and abs((s['f'] % fpb) - fpb / 2) > 0.5]
-check('hits on the 120 BPM grid (beat or 8th)', not off, f'off-grid: {off}' if off else f'{sum(s["kind"] in ("impact","pop","glass","sting") for s in TL["sfx"])} hits checked')
+check('hits on the 120 BPM grid (beat or 8th)', not off, f'off-grid: {off}' if off else f'{sum(s["kind"] in ("impact","stamp") for s in TL["sfx"])} hits checked')
+bad_sfx = [s['id'] for s in TL['sfx'] if s['kind'] not in Q.get('allowed_sfx', [s['kind']])]
+check('no chimes / bells / tonal SFX (client)', not bad_sfx, f'not allowed: {bad_sfx}' if bad_sfx else f'kinds used: {sorted({s["kind"] for s in TL["sfx"]})}')
 dp = os.path.join(D, 'determinism.json')
 if os.path.exists(dp):
     dj = json.load(open(dp)); check('determinism (same frame twice -> identical hash)', dj['ok'], json.dumps(dj['hashes']))
@@ -152,9 +159,9 @@ else:
 
 # ---------------------------------------------------------------- report
 fails = [r for r in res if r['status'] == 'FAIL']
-json.dump(res, open(os.path.join(HERE, 'out', f'qa_{R}{SUF}.json'), 'w'), indent=1)
-md = [f'# QA: Video 2 animatic {R}{SUF}', '', f'{len(res) - len(fails)}/{len(res)} checks pass.', '', '| check | status | detail |', '|---|---|---|']
+json.dump(res, open(os.path.join(HERE, 'out', VO, f'qa_{VO}_{R}.json'), 'w'), indent=1)
+md = [f'# QA: Video 2 animatic {VO} {R}', '', f'{len(res) - len(fails)}/{len(res)} checks pass.', '', '| check | status | detail |', '|---|---|---|']
 md += [f'| {r["check"]} | {r["status"]} | {r["detail"].replace("|", "/")} |' for r in res]
-open(os.path.join(HERE, 'out', f'qa_{R}{SUF}.md'), 'w').write('\n'.join(md) + '\n')
+open(os.path.join(HERE, 'out', VO, f'qa_{VO}_{R}.md'), 'w').write('\n'.join(md) + '\n')
 for r in res: print(f'{r["status"]:4}  {r["check"]}: {r["detail"][:180]}')
 sys.exit(1 if fails else 0)

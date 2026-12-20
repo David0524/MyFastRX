@@ -85,15 +85,16 @@ export function draw(g, f, cam, vialScreen, wantMeta, ground) {
   g.translate(F.w / 2, F.h / 2); g.rotate(cam.roll * Math.PI / 180); g.translate(-F.w / 2, -F.h / 2);
   g.translate(-cam.sx, -cam.sy);
   for (const el of TL.type.elements) {
-    if (el.kind === 'disclaimer') continue;
+    if (el.kind === 'disclaimer' || el.kind === 'sharedCard') continue;
     if (f < el.f_in - 0.001) continue;
     if (el.f_gone != null && f >= el.f_gone) continue;
     g.save();
-    ({glp: drawGlp, word: drawWord, priceBlock: drawPriceBlock, benefit: drawBenefit, endcard: drawEnd})[el.kind](g, el, f, W, cam, camStill, vialScreen);
+    ({glp: drawGlp, word: drawWord, priceBlock: drawPriceBlock, benefit: drawBenefit})[el.kind](g, el, f, W, cam, camStill, vialScreen);
     g.restore();
   }
   g.restore();
-  drawDisclaimer(g, f, W);
+  const card = TL.type.elements.find(e => e.kind === 'sharedCard');
+  if (!card || f < card.f_in) drawDisclaimer(g, f, W);   // the shared end card carries its own disclaimer
   const out = META; META = null; return out;
 }
 
@@ -177,7 +178,7 @@ function drawBenefit(g, el, f, W, cam, camStill) {
     smallA = sm.a; smallS = sm.s;
     const no = oversize(f, el.f_land - 4, el.f_land, 1.7);
     bigA = no ? no.a : 0; bigS = no ? no.s : 1;
-    strike = clamp((f - (el.f_land - 4)) / 4); strikeA = 1 - clamp((f - (el.f_land + 8)) / 6);
+    strike = clamp((f - (el.f_land - 4)) / 4); strikeA = 1;   // client: the strike stays to the end of the beat
   } else {   // slide
     const p1 = clamp((f - el.f_in) / (el.f_land - el.f_in)), p2 = clamp((f - el.f_in - 3) / (el.f_land - el.f_in));
     if (f < el.f_in) return;

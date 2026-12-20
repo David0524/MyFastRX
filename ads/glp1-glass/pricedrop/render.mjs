@@ -2,6 +2,7 @@
 // headless Chromium renders frame i (t = i / fps, fixed step, no real-time clock) as the average of K jittered
 // sub-frames over a 180-degree shutter, posts raw RGBA here, and ffmpeg encodes it. Workers split the frame range.
 //
+//   node pricedrop/render.mjs --vo gia4|talia1 --ratio 9x16   full animatic (out/<vo>/<ratio>/)
 //   node pricedrop/render.mjs --ratio 9x16                 full animatic (video only) -> pricedrop/out/9x16/video.mp4 + meta.json
 //   node pricedrop/render.mjs --ratio all --workers 2      all three formats
 //   node pricedrop/render.mjs --ratio 9x16 --only 0,45,135  stills -> pricedrop/out/9x16/stills/f0045.png
@@ -18,7 +19,8 @@ const {chromium} = require('playwright');
 
 const HERE = path.dirname(new URL(import.meta.url).pathname), ROOT = path.dirname(HERE);
 const argv = process.argv.slice(2), flag = k => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; }, has = k => argv.includes(k);
-const TL = JSON.parse(readFileSync(path.join(HERE, 'timeline.json'), 'utf8'));
+const VO = flag('--vo') || 'gia4';
+const TL = JSON.parse(readFileSync(path.join(HERE, `timeline_${VO}.json`), 'utf8'));
 const ratios = (flag('--ratio') || '9x16') === 'all' ? Object.keys(TL.formats) : (flag('--ratio') || '9x16').split(',');
 const overlay = has('--overlay'), workers = +(flag('--workers') || 1);
 const frameOpts = has('--draft') ? {spp: 1} : flag('--spp') ? {spp: +flag('--spp')} : {};
@@ -46,7 +48,7 @@ const browser = await chromium.launch({args: ['--no-sandbox', '--use-angle=swift
 async function openPage(ratio, wid) {
   const page = await browser.newPage({viewport: {width: 600, height: 1000}, deviceScaleFactor: 1});
   const errs = []; page.on('pageerror', e => errs.push(String(e))); page.on('console', m => { if (['error', 'warning'].includes(m.type())) errs.push(m.text()); });
-  await page.goto(`http://127.0.0.1:${port}/pricedrop/web/index.html?ratio=${ratio}&overlay=${overlay ? 1 : 0}&w=${wid}`);
+  await page.goto(`http://127.0.0.1:${port}/pricedrop/web/index.html?tl=${VO}&ratio=${ratio}&overlay=${overlay ? 1 : 0}&w=${wid}`);
   await page.waitForFunction('window.__ready === true', null, {timeout: 300000}).catch(e => { console.error(errs.join('\n')); throw e; });
   await page.evaluate(w => { window.__post = async (i) => { const c = document.querySelector('canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     return (await fetch(`/frame?w=${w}&i=${i}`, {method: 'POST', body: d})).status; }; }, wid);
@@ -54,7 +56,7 @@ async function openPage(ratio, wid) {
 }
 
 for (const ratio of ratios) {
-  const F = TL.formats[ratio], outDir = path.join(HERE, 'out', ratio + tag); mkdirSync(outDir, {recursive: true});
+  const F = TL.formats[ratio], outDir = path.join(HERE, 'out', VO, ratio + tag); mkdirSync(outDir, {recursive: true});
   const only = flag('--only')?.split(',').map(Number);
   if (only || has('--determinism')) {
     const {page, errs} = await openPage(ratio, 's');
