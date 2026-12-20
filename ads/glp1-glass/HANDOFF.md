@@ -1,5 +1,8 @@
 # Handoff: MyFastRx ad work (October 2026)
 
+> **Pricing changed Dec 20, 2026: see `../PRICING.md`.** It overrides every price below (the $69 / $129
+> "first month" introductory offers and MY70 are retired).
+
 Read this first. **Then `CLIENT_BRIEF_GLP1_2026-10.md`: the client's GLP-1 video brief.** It was drafted with ChatGPT, so treat it as strong
 guidance, not gospel; the decisions below (Oct 7) override it where they differ. Then `HANDOVER.md` **section 2**; for UGC work, `UGC_PLAYBOOK.md`. Section 2 holds the brand and compliance rules, which still apply to
 everything. The rest of `HANDOVER.md` is history from v3–v5.
