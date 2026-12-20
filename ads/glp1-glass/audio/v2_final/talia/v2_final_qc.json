@@ -1,0 +1,48 @@
+{
+ "sync_s": {
+  "accents": [
+   1.0,
+   7.6333
+  ],
+  "benefits": [
+   9.5,
+   11.2667,
+   12.2667
+  ],
+  "impact": 0.0,
+  "price1": 1.5,
+  "fill": 5.2667,
+  "price2": 6.0,
+  "riser": 13.0,
+  "gap": 13.5,
+  "button": 14.0,
+  "soft_accent": 15.5,
+  "end": 18.5
+ },
+ "vo": "v2_pricedrop_vo_talia_take1.mp3",
+ "vo_offset_s": 0.0,
+ "music_under_vo_gap_lu": 8.58,
+ "music_master": {
+  "lufs_i": -14.01,
+  "true_peak_dbtp": -1.15,
+  "tilt_rms_dev_db_63_8k": 2.97,
+  "phone_loss_lu": 3.03,
+  "flags": [
+   "tonal balance outliers: 8000 Hz -5.5"
+  ]
+ },
+ "mix": {
+  "lufs_i": -14.04,
+  "true_peak_dbtp": -1.15,
+  "phone_loss_lu": -1.16,
+  "flags": [
+   "tonal balance outliers: 63 Hz -10.1, 125 Hz -15.0, 250 Hz -10.0"
+  ]
+ },
+ "ffmpeg_mix": {
+  "I_lufs": -14.0,
+  "LRA": 3.4,
+  "true_peak_dbtp": -1.2
+ },
+ "sfx_substitutes": "glass->soft thud+pop, shimmer->faint swish, tick->pen tick, sting->none (music carries the logo)"
+}

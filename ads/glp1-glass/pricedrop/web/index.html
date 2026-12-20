@@ -1,0 +1,32 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Video 2 animatic</title>
+<style>html,body{margin:0;background:#111}canvas{display:block;max-height:96vh}</style>
+</head>
+<body>
+<script type="module">
+// Harness contract (used by pricedrop/render.mjs): ?tl=gia4|talia1&ratio=9x16|4x5|1x1&overlay=0|1
+//   window.__ready -> true once fonts, logo, scene and shaders are ready
+//   window.__frame(i, opts) renders frame i (opts: spp, sppMotion, sppStill, meta)    window.__meta() -> QA record of the last frame
+//   window.__post(i) posts raw RGBA to the server    window.__png() -> data URL (stills)
+const q = new URLSearchParams(location.search), ratio = q.get('ratio') || '9x16';
+const TL = await (await fetch(`/pricedrop/timeline_${q.get('tl') || 'gia4'}.json`)).json();
+for (const [w, f] of [[500, 'Medium'], [600, 'SemiBold'], [700, 'Bold'], [900, 'Black']]) {
+  const ff = new FontFace('Geist', `url(/assets/fonts/geist-1.9/Geist-${f}.woff2)`, {weight: String(w)});
+  document.fonts.add(await ff.load());
+}
+await document.fonts.ready;
+const film = await import('./film.mjs');
+await film.init(TL, ratio, {overlay: q.get('overlay') === '1'});
+const c = film.canvas(); document.body.appendChild(c);
+window.__frame = (i, opts) => film.renderFrame(i, opts || {});
+window.__meta = () => film.meta();
+window.__png = () => c.toDataURL('image/png');
+window.__post = async (i) => {
+  const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  return (await fetch('/frame?i=' + i, {method: 'POST', body: d})).status;
+};
+// warm-up: compile every shader path (both worlds, transmission) before frame 0 so timing never depends on order
+for (const f of [0, 140, 400]) film.renderFrame(f, {spp: 1, meta: false});
+window.__ready = true;
+</script>
+</body></html>
