@@ -1,4 +1,12 @@
-# `pricedrop/timeline.json`: schema `myfastrx.timeline/1`
+# `pricedrop/timeline_<vo>.json`: schema `myfastrx.timeline/1`
+
+Revision 2: one file per voice (`timeline_gia4.json`, `timeline_talia1.json`; `python3 pricedrop/build_timeline.py`
+builds both, `--vo gia4|talia1` one). New keys: `voice`, `events` (the picture event frames of this read), `cuts`,
+`plates` (the Cycles sprite jobs: `id`, `vial`, `world`, `home` [x, y, h] plate px, `rot` [yaw, tilt], `uses`
+frame ranges, `seq` [{name, f0, n}], `renders` (names, shared by both voices), `params` per render {fill mm, sweep p},
+`card` true for the end-card stills) and `plate_frames.<vial>[f]` = {job, frame name} or null. `vials.*[f].fill` is
+now the liquid level in **mm above the base** (vial.py `--fill` > 1). The end card is a `sharedCard` element
+(`endcard/endcard.html`). `sync_<vo>.json` holds the music sync points in seconds (v2_final.py `--sync` format).
 
 One file drives the three.js animatic (`pricedrop/web`), the Blender Cycles vial plates (camera, vial transforms, light
 sweeps, liquid level) and the music/SFX build (beat grid, hits, VO windows). It is **generated**: edit

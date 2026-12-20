@@ -13,7 +13,9 @@ const argv = process.argv.slice(2), flag = k => { const i = argv.indexOf(k); ret
 const TL = JSON.parse(readFileSync(path.join(HERE, 'timeline_gia4.json'), 'utf8'));   // the card is voice-independent
 const card = TL.type.elements.find(e => e.kind === 'sharedCard'), NB = card.f_land - card.f_in;
 const ratios = (flag('--ratio') || 'all') === 'all' ? Object.keys(TL.formats) : flag('--ratio').split(',');
-const vialPng = id => { const p = path.join(HERE, 'plates', id, 'still.png'); return existsSync(p) ? '../pricedrop/plates/' + id + '/still.png' : ''; };
+import {spawnSync} from 'node:child_process';
+spawnSync('python3', [path.join(HERE, 'blender', 'trim_card.py')], {stdio: 'inherit'});   // tight alpha crop of the Cycles card vials
+const vialPng = id => { const p = path.join(HERE, 'plates', id, 'still_trim.png'); return existsSync(p) ? '../pricedrop/plates/' + id + '/still_trim.png' : ''; };
 const sema = vialPng('sema_card'), tirz = vialPng('tirz_card');
 if (!sema || !tirz) console.warn('WARNING: Cycles card vials missing -> the card shows its dashed placeholders (do not show to the client)');
 const LB = [167, 172, 1384, 372], LW = 1600, LH = 532;   // logo content box inside the official JPG (px)

@@ -68,6 +68,15 @@ export function render(f, ratio, jx = 0, jy = 0) {
     g.save(); g.translate(cx, cy); g.rotate(v.roll * Math.PI / 180); g.scale(k, k);
     g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
     g.drawImage(im, m.crop.x0 - job.home[0], m.crop.y0 - job.home[1], m.crop.w, m.crop.h);
+    // "any dose": a fine level line tracking the meniscus while the levels swing (no numbers), in sprite space
+    const q = job.seq.find(q => q.name === 'fill' && f >= q.f0 - 4 && f < q.f0 + q.n + 4);
+    if (q) {
+      const fill = TL.vials[id][fiOf(f)].fill, ppmm = job.home[2] / m.vial_mm;
+      const y = -(fill + 0.6 - m.vial_mm / 2) * ppmm * Math.cos(m.elev_deg * Math.PI / 180) + Math.sin(m.elev_deg * Math.PI / 180) * 11.5 * ppmm * 0.5;
+      const a = Math.min(1, (f - (q.f0 - 4)) / 4, (q.f0 + q.n + 4 - f) / 4), half = 12 * ppmm + 26;
+      g.save(); g.globalAlpha = Math.max(0, a); g.strokeStyle = TL.worlds[worldAt(f)].accent; g.lineWidth = 3 / k; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(-half, y); g.lineTo(-12 * ppmm - 6, y); g.moveTo(12 * ppmm + 6, y); g.lineTo(half, y); g.stroke(); g.restore();
+    }
     g.restore();
   }
   return cv;
