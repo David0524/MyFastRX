@@ -83,9 +83,9 @@ function draw(t){
     const VI=TL.vials&&TL.vials[s.drug], SH=0;   // placement is solved after layout (place()): card + vial centred as a pair
     h+=`<div class="sb" style="bottom:${L.h-L.stB}px;min-width:${470*S}px;padding:${28*S}px ${42*S}px ${28*S}px;transform-origin:50% 100%;transform:translateX(calc(-50% - ${SH}px)) translateY(${(1-kin)*16+out*12}px) scale(${(0.9+0.1*kin)*(1-out*0.04)});opacity:${op}">
       <div class="tag" style="font-size:${23*S}px;margin-bottom:${20*S}px;${row(0)}">${s.drug.toUpperCase()}</div>
-      <div class="p" style="${row(1)}"><span class="sa" style="font-size:${34*S}px;align-self:flex-end;margin:0 ${14*S}px ${7*S}px 0">Starting at</span><span class="cur" style="font-size:${52*S}px;margin:${8*S}px ${3*S}px 0 0">$</span><span style="font-size:${124*S}px">${s.amt}</span><span class="mo" style="font-size:${42*S}px;margin:0 0 ${5*S}px ${5*S}px">/mo</span></div>
+      <div class="p" style="${row(1)}"><span class="sa" style="font-size:${Math.max(32,36*S)}px;align-self:flex-end;margin:0 ${14*S}px ${7*S}px 0">Starting at</span><span class="cur" style="font-size:${52*S}px;margin:${8*S}px ${3*S}px 0 0">$</span><span style="font-size:${124*S}px">${s.amt}</span><span class="mo" style="font-size:${42*S}px;margin:0 0 ${5*S}px ${5*S}px">/mo</span></div>
       <div class="rule" style="margin:${24*S}px 0 ${18*S}px;${row(2)}"></div>
-      <div class="q" style="font-size:${28*S}px;${row(2)}">Select multi-month plans</div></div>`;
+      <div class="q" style="font-size:${Math.max(30,31*S)}px;${row(2)}">Select multi-month plans</div></div>`;
     if(VI){ const vk=back((t-s.t0-0.08)/0.34), vo=ease((t-s.t0-0.08)/0.14)*(1-out), vh=L.vH*S;
       // the vial stands at the card's right edge, overlapping it a little, a touch lower than the card: a product shot,
       // not a sticker. Straight-alpha Cycles render; its own soft shadow is a CSS drop shadow matched to the card's.
