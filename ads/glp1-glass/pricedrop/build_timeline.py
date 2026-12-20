@@ -307,10 +307,10 @@ def vial_track(keys, fill_keys, phase=0.0):
 # liquid level (fraction of the body): steady, except "same price at ANY dose" where both levels move while the price holds
 # client: "I don't see the liquid" -> a big, obvious move (about a quarter of the body each way) while SAME PRICE holds
 FILL_N = 40   # the liquid swing, frames (shared Cycles sequence 'fill_000'..'fill_039')
-# Liquid level in mm above the vial base (vial.py --fill > 1 = mm). The lookdev label covers 4.0-24.5 mm and the
-# shoulder starts at 29.4 mm, so the line can only be seen in that band: rest 27.0 (just above the label), swing
-# 25.2 <-> 29.2 with the camera raised 8 deg so the meniscus reads as an ellipse; a fine level line tracks it in 2D.
-FILL_REST, FILL_LO, FILL_HI = 27.0, 25.2, 29.2
+# Liquid level in mm above the vial base (vial.py --fill > 1 = mm). Lookdev iteration 2: the label covers 2.6-23.1 mm
+# and the shoulder starts at 29.4 mm, so the line reads in that band: rest 26.3 (lookdev default), swing 24.0 <-> 29.0,
+# camera 7 deg above with the lookdev meniscus kicker; a fine level line tracks it in 2D.
+FILL_REST, FILL_LO, FILL_HI = 26.3, 24.0, 29.0
 def fill_curve(k, vial):   # level (mm) at local frame k of the swing (0..FILL_N-1)
     seg = [(0, FILL_REST), (13, FILL_LO if vial == 'sema' else FILL_HI), (26, FILL_HI if vial == 'sema' else FILL_LO), (39, FILL_REST)]
     for (k0, v0), (k1, v1) in zip(seg, seg[1:]):
