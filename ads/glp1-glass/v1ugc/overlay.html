@@ -38,9 +38,9 @@ const P=new URLSearchParams(location.search); const CARD=P.get('card')||'B';
 const DRUGC={Semaglutide:'#14A3B8',Tirzepatide:'#0071FE'};
 // Per-format layout, in OUTPUT pixels. crop = source y offset of the 1080-wide video.
 const L={
- '9x16':{w:1080,h:1920,crop:0,  capC:1065,capFs:60,capW:900, stTop:892,stS:.94, stB:1250,cS:1,   discB:1332,hlY:296,hlFs:50,bugX:65,bugY:290,bugH:62,discFs:23,discW:960,scrim:[880,1920]},
- '4x5': {w:1080,h:1350,crop:250,capC:862, capFs:56,capW:860, stTop:725,stS:.9,  stB:1226,cS:.92, discB:1306,hlY:52,hlFs:46,bugX:56,bugY:48,bugH:56,discFs:22,discW:960,scrim:[640,1350]},
- '1x1': {w:1080,h:1080,crop:270,capC:765, capFs:52,capW:860, stTop:648,stS:.82, stB:968, cS:.82, discB:1044,hlY:40,hlFs:42,bugX:50,bugY:40,bugH:52,discFs:21,discW:980,scrim:[600,1080]}
+ '9x16':{w:1080,h:1920,crop:0,  capC:1065,capFs:60,capW:900, stTop:892,stS:.94, stB:1250,cS:1,   discB:1332,labY:372,vOver:18,vH:330,vDrop:8,hlY:296,hlFs:50,bugX:65,bugY:290,bugH:62,discFs:23,discW:960,scrim:[880,1920]},
+ '4x5': {w:1080,h:1350,crop:250,capC:862, capFs:56,capW:860, stTop:725,stS:.9,  stB:1226,cS:.92, discB:1306,labY:140,vOver:18,vH:330,vDrop:8,hlY:52,hlFs:46,bugX:56,bugY:48,bugH:56,discFs:22,discW:960,scrim:[640,1350]},
+ '1x1': {w:1080,h:1080,crop:270,capC:765, capFs:52,capW:860, stTop:648,stS:.82, stB:968, cS:.82, discB:1044,labY:124,vOver:18,vH:330,vDrop:8,hlY:40,hlFs:42,bugX:50,bugY:40,bugH:52,discFs:21,discW:980,scrim:[600,1080]}
 }[P.get('fmt')||'9x16'];
 let TL=null;
 const ov=document.getElementById('ov'); ov.style.width=L.w+'px'; ov.style.height=L.h+'px';
@@ -51,7 +51,8 @@ const chk=s=>`<span class="ck" style="width:${s}px;height:${s}px;margin-right:${
 function draw(t){
   let h='';
   // soft scrim behind lower text (constant)
-  h+=`<div class="scrim" style="top:${L.scrim[0]}px;height:${L.scrim[1]-L.scrim[0]}px;background:linear-gradient(180deg,rgba(0,15,40,0) 0%,rgba(0,15,40,.30) 45%,rgba(0,15,40,.50) 100%)"></div>`;
+  const IN=TL.insert, inIns=IN&&t>=IN.t0, scr=IN?1-ease((t-IN.t0)/0.3):1;
+  h+=`<div class="scrim" style="opacity:${scr};top:${L.scrim[0]}px;height:${L.scrim[1]-L.scrim[0]}px;background:linear-gradient(180deg,rgba(0,15,40,0) 0%,rgba(0,15,40,.30) 45%,rgba(0,15,40,.50) 100%)"></div>`;
   // opening headline: on from frame 0 (muted autoplay + thumbnail), off just before the first price card lands
   if(TL.headline && t<TL.headline.t1+0.2){ const H=TL.headline, k=back(t/0.0001), out=ease((t-H.t1)/0.16);
     h+=`<div class="hl" style="top:${L.hlY}px;font-size:${L.hlFs}px;padding:${L.hlFs*.36}px ${L.hlFs*.6}px ${L.hlFs*.4}px;border-radius:${L.hlFs*.42}px;transform:translateX(-50%) translateY(${-out*10}px);opacity:${1-out}">${H.text}</div>`; }
@@ -65,6 +66,8 @@ function draw(t){
     const out=ease((t-c.t1)/0.18); let ws='';
     if(c.check){const k=back((t-c.t0)/0.25); ws+=`<span class="w" style="transform:scale(${k});opacity:${ease((t-c.t0)/0.12)}">${chk(L.capFs*0.95)}</span>`;}
     c.words.forEach(([w,wt],i)=>{const k=ease((t-wt)/0.14); ws+=`<span class="w" style="opacity:${k};transform:translateY(${(1-k)*10}px)">${w}${i<c.words.length-1?' ':''}</span>`;});
+    if(IN && c.t0>=IN.t0){ const fs=L.capFs*0.82;
+      h+=`<div class="hl" style="top:${L.labY-fs*0.78}px;font-size:${fs}px;padding:${fs*.34}px ${fs*.58}px ${fs*.38}px;border-radius:${fs*.42}px;transform:translateX(-50%);opacity:${(1-out)*ease((t-c.t0)/0.12)}"><span style="display:inline-flex">${ws}</span></div>`; continue; }
     h+=`<div class="cap" style="top:${L.capC-L.capFs*0.75}px;opacity:${1-out}"><div class="capin" style="font-size:${L.capFs}px;max-width:${L.capW}px;line-height:1.12">${ws}</div></div>`;
   }
   // price cards
@@ -76,16 +79,31 @@ function draw(t){
       <div class="p"><span class="sa" style="font-size:${40*S}px">Starting at</span><span style="font-size:${92*S}px">$${s.amt}</span><span class="mo" style="font-size:${42*S}px">/mo</span></div>
       <div class="q" style="font-size:${28*S}px">Select multi-month plans</div></div>`; continue;}
     const S=L.cS, st=i=>ease((t-s.t0-0.04-Math.min(i,1)*0.05)/0.20), row=i=>`opacity:${st(i)};transform:translateY(${(1-st(i))*8*S}px)`;
-    h+=`<div class="sb" style="bottom:${L.h-L.stB}px;min-width:${470*S}px;padding:${28*S}px ${42*S}px ${28*S}px;transform-origin:50% 100%;transform:translateX(-50%) translateY(${(1-kin)*16+out*12}px) scale(${(0.9+0.1*kin)*(1-out*0.04)});opacity:${op}">
+    const VI=TL.vials&&TL.vials[s.drug], SH=0;   // placement is solved after layout (place()): card + vial centred as a pair
+    h+=`<div class="sb" style="bottom:${L.h-L.stB}px;min-width:${470*S}px;padding:${28*S}px ${42*S}px ${28*S}px;transform-origin:50% 100%;transform:translateX(calc(-50% - ${SH}px)) translateY(${(1-kin)*16+out*12}px) scale(${(0.9+0.1*kin)*(1-out*0.04)});opacity:${op}">
       <div class="tag" style="font-size:${23*S}px;margin-bottom:${20*S}px;${row(0)}">${s.drug.toUpperCase()}</div>
       <div class="p" style="${row(1)}"><span class="sa" style="font-size:${34*S}px;align-self:flex-end;margin:0 ${14*S}px ${7*S}px 0">Starting at</span><span class="cur" style="font-size:${52*S}px;margin:${8*S}px ${3*S}px 0 0">$</span><span style="font-size:${124*S}px">${s.amt}</span><span class="mo" style="font-size:${42*S}px;margin:0 0 ${5*S}px ${5*S}px">/mo</span></div>
       <div class="rule" style="margin:${24*S}px 0 ${18*S}px;${row(2)}"></div>
       <div class="q" style="font-size:${28*S}px;${row(2)}">Select multi-month plans</div></div>`;
+    if(VI){ const vk=back((t-s.t0-0.08)/0.34), vo=ease((t-s.t0-0.08)/0.14)*(1-out), vh=L.vH*S;
+      // the vial stands at the card's right edge, overlapping it a little, a touch lower than the card: a product shot,
+      // not a sticker. Straight-alpha Cycles render; its own soft shadow is a CSS drop shadow matched to the card's.
+      h+=`<img class="vial" data-h="${vh}" data-ov="${L.vOver*S}" src="${VI}" style="position:absolute;height:${vh}px;left:0px;bottom:${L.h-L.stB-L.vDrop*S}px;opacity:${vo};
+        transform-origin:50% 100%;transform:translateY(${(1-vk)*26*S+out*12}px) rotate(${(1-vk)*-3}deg) scale(${0.92+0.08*vk});
+        filter:drop-shadow(0 ${16*S}px ${22*S}px rgba(0,20,50,.32)) drop-shadow(0 ${3*S}px ${5*S}px rgba(0,20,50,.18))">`; }
   }
   // disclaimer, always
-  h+=`<div class="disc" style="bottom:${L.h-L.discB}px"><div style="font-size:${L.discFs}px;line-height:1.28;max-width:${L.discW}px">${TL.disclaimer}</div></div>`;
-  ov.innerHTML=h;
+  let dk=0; if(IN && DD && t>=IN.t0){ const i=Math.round((t-IN.t0)*TL.fps); dk=DD[Math.min(DD.length-1,Math.max(0,i))]||0; }
+  const dcol=`rgba(${Math.round(255+(51-255)*dk)},${Math.round(255+(71-255)*dk)},${Math.round(255+(96-255)*dk)},${.86+.1*dk})`, dsh=`0 1px 2px rgba(0,0,0,${.55*(1-dk)})`;
+  h+=`<div class="disc" style="bottom:${L.h-L.discB}px"><div style="color:${dcol};text-shadow:${dsh};font-size:${L.discFs}px;line-height:1.28;max-width:${L.discW}px">${TL.disclaimer}</div></div>`;
+  ov.innerHTML=h; place();
 }
-window.setup=async()=>{TL=await (await fetch('timeline.json')).json(); await document.fonts.ready; window.READY=true;};
+// card + vial as one centred pair: measure the card's layout width (transforms excluded), then shift both
+function place(){ document.querySelectorAll('.vial').forEach(v=>{ const c=v.previousElementSibling; if(!c||!c.classList.contains('sb')) return;
+  const cw=c.offsetWidth, vw=+v.dataset.h*(VR[v.getAttribute('src')]||0.45), ov=+v.dataset.ov, shift=(vw-ov)/2;
+  c.style.marginLeft=(-shift)+'px';
+  v.style.left=(L.w/2-shift+cw/2-ov)+'px'; }); }
+let DD=null; const VR={};
+window.setup=async()=>{ await Promise.all(['500','600','700','900'].map(w=>document.fonts.load(`${w} 40px G`)));TL=await (await fetch('timeline.json')).json(); await Promise.all(Object.values(TL.vials||{}).map(src=>new Promise(r=>{const i=new Image();i.onload=()=>{VR[src]=i.naturalWidth/i.naturalHeight;r()};i.onerror=r;i.src=src;}))); try{DD=(await (await fetch('phone/insert_disc.json')).json())[P.get('fmt')||'9x16'];}catch(e){DD=null} await document.fonts.ready; window.READY=true;};
 window.draw=draw; window.L=L; setup();
 </script></body></html>
