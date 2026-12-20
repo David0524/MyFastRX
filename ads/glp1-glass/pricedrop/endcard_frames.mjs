@@ -13,11 +13,9 @@ const argv = process.argv.slice(2), flag = k => { const i = argv.indexOf(k); ret
 const TL = JSON.parse(readFileSync(path.join(HERE, 'timeline_gia4.json'), 'utf8'));   // the card is voice-independent
 const card = TL.type.elements.find(e => e.kind === 'sharedCard'), NB = card.f_land - card.f_in;
 const ratios = (flag('--ratio') || 'all') === 'all' ? Object.keys(TL.formats) : flag('--ratio').split(',');
-import {spawnSync} from 'node:child_process';
-spawnSync('python3', [path.join(HERE, 'blender', 'trim_card.py')], {stdio: 'inherit'});   // tight alpha crop of the Cycles card vials
-const vialPng = id => { const p = path.join(HERE, 'plates', id, 'still_trim.png'); return existsSync(p) ? '../pricedrop/plates/' + id + '/still_trim.png' : ''; };
-const sema = vialPng('sema_card'), tirz = vialPng('tirz_card');
-if (!sema || !tirz) console.warn('WARNING: Cycles card vials missing -> the card shows its dashed placeholders (do not show to the client)');
+// the card's own default vials (assets/vial/card/vial_*_card.png: tight lookdev iteration-2 cut-outs, shared with V1)
+const sema = '', tirz = '';
+for (const d of ['sema', 'tirz']) if (!existsSync(path.join(ROOT, 'assets', 'vial', 'card', `vial_${d}_card.png`))) console.warn('WARNING: missing card vial', d);
 const LB = [167, 172, 1384, 372], LW = 1600, LH = 532;   // logo content box inside the official JPG (px)
 
 const browser = await chromium.launch({args: ['--no-sandbox', '--font-render-hinting=none', '--force-color-profile=srgb']});
@@ -34,7 +32,7 @@ for (const r of ratios) {
     await page.evaluate(t => window.pose(t), t);
     const name = k === 'final' ? 'final' : 'q' + String(k).padStart(4, '0');
     await page.screenshot({path: path.join(dir, name + '.png'), clip: {x: 0, y: 0, width: F.w, height: F.h}});
-    meta[name] = await page.evaluate(([LB, LW, LH, settled]) => {
+    meta[name] = await page.evaluate(([LB, LW, LH, settled, ctaPress]) => {
       const op = el => { let o = 1; for (let e = el; e && e.id !== 'card'; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
       const box = el => { const b = el.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(v => Math.round(v * 10) / 10); };
       const tight = el => { const rg = document.createRange(); rg.selectNodeContents(el); const b = rg.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(v => Math.round(v * 10) / 10); };
@@ -42,30 +40,30 @@ for (const r of ratios) {
         return {id, role, text: el.textContent.trim().replace(/\s+/g, ' '), px: parseFloat(cs.fontSize), weight: +cs.fontWeight,
           color: '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase(), alpha: op(el), bbox: tight(el), settled, bg: null, ...extra}; };
       const out = [], q = s => [...document.querySelectorAll(s)];
-      const lg = q('.logo img')[0]; if (lg) { const b = lg.getBoundingClientRect(), s = b.width / LW;
+      const lg = q('.logo img')[0];   // (the card's .logo box crops the JPEG to its ink; LB maps that box)
+      if (lg) { const b = lg.getBoundingClientRect(), s = b.width / LW;
         out.push({id: 'end:logo', role: 'logo', text: '[logo]', px: (LB[3] - LB[1]) * s, weight: 0, color: '#001E46', alpha: op(lg), settled, bg: null,
           bbox: [b.left + LB[0] * s, b.top + LB[1] * s, b.left + LB[2] * s, b.top + LB[3] * s]}); }
-      q('.head').forEach(e => out.push(rec(e, 'end:eyebrow', 'label')));
-      q('.col').forEach((c, i) => {
-        c.querySelectorAll('.drug').forEach(e => out.push(rec(e, `end:c${i}:name`, 'label')));
-        c.querySelectorAll('.start').forEach(e => out.push(rec(e, `end:c${i}:starting`, 'qualifier')));
-        c.querySelectorAll('.price').forEach(e => { const sp = [...e.querySelectorAll('span')], big = sp.find(x => !x.className) || sp[1];
-          out.push({...rec(big, `end:c${i}:price:amount`, 'price'), text: e.textContent.trim(), bbox: tight(e)}); });
+      q('.hd').forEach(e => out.push(rec(e, 'end:eyebrow', 'label')));
+      q('.offer').forEach((c, i) => {
+        c.querySelectorAll('.eb').forEach(e => out.push(rec(e, `end:c${i}:name`, 'label')));
+        c.querySelectorAll('.sa').forEach(e => out.push(rec(e, `end:c${i}:starting`, 'qualifier')));
+        c.querySelectorAll('.pr').forEach(e => out.push({...rec(e, `end:c${i}:price:amount`, 'price'), text: e.textContent.trim()}));
+        c.querySelectorAll('.q').forEach(e => out.push(rec(e, `end:c${i}:qualifier`, 'qualifier')));
       });
-      q('.qual').forEach(e => out.push(rec(e, 'end:qualifier', 'qualifier')));
-      q('.ck').forEach((e, i) => out.push(rec(e, `end:check${i}`, 'label')));
-      q('.cta').forEach(e => { const r = rec(e, 'end:cta', 'cta'); r.bg = '#0171FD'; out.push(r); });
+      q('.ben').forEach((e, i) => out.push(rec(e, `end:check${i}`, 'label')));
+      q('.cta').forEach(e => { const r = rec(e, 'end:cta', 'cta'); r.bg = '#0171FD'; r.settled = settled && !ctaPress; out.push(r); });
       q('.url').forEach(e => out.push(rec(e, 'end:url', 'label')));
       q('.disc').forEach(e => out.push(rec(e, 'disclaimer:0', 'fine')));
       return out;
-    }, [LB, LW, LH, k === 'final']);
+    }, [LB, LW, LH, k === 'final' || t >= 1.0, t >= 2.0 && t <= 2.42]);
   }
   // background-only plate for contrast measurement (text made transparent; the CTA fill stays)
   await page.evaluate(() => window.pose(9));
   await page.addStyleTag({content: '#card, #card * {color: transparent !important; text-shadow: none !important}'});
   await page.screenshot({path: path.join(dir, 'final_bg.png'), clip: {x: 0, y: 0, width: F.w, height: F.h}});
   writeFileSync(path.join(dir, 'meta.json'), JSON.stringify({vials: {sema, tirz}, build_frames: NB, sub: SUB, frames: meta}));
-  console.log(r, 'end card frames:', NB * SUB + 1, sema && tirz ? '(Cycles vials)' : '(PLACEHOLDER vials)');
+  console.log(r, 'end card frames:', NB * SUB + 1, '(card default vials: assets/vial/card/vial_*_card.png)');
   await page.close();
 }
 await browser.close();

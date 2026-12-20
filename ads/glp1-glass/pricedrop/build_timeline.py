@@ -60,7 +60,8 @@ VOICES = {
 VOICE = next((a.split('=', 1)[1] for a in sys.argv if a.startswith('--vo=')), None) or (sys.argv[sys.argv.index('--vo') + 1] if '--vo' in sys.argv else 'gia4')
 VX = VOICES[VOICE]; EV = VX['ev']
 VO_OFFSET_S = 0.0
-CARD_BUILD_F = 22   # endcard.html builds in over ~0.7 s (rows stagger 45 ms, 0.32 s each); complete from end + 22
+CARD_BUILD_F = 76   # endcard.html (direction A): builds in by ~0.9 s, one CTA press at 2.0-2.42 s; frames rendered to 2.53 s
+CARD_COMPLETE_F = 30   # every element landed (t >= 1.0 s)
 VO_FILE = VX['file']
 _fr = lambda t: round((t + VO_OFFSET_S) * FPS)
 VO = [dict(id=i, text=tx, t=[a, b], words=w) for i, tx, a, b, w in VX['lines']]
@@ -417,7 +418,7 @@ SHOTS = [
                'research/03: one beat of silence before the end card', 'Meta: USP context 5.3x']),
     dict(id='S5', name='End card (shared V1/V2 component)', f0=EV['end'], f1=N - 1, world='end',
          picture=f'Hard cut on the downbeat (f{EV["end"]}) into the shared end card (endcard/endcard.html), which builds in over '
-                 f'~0.7 s with its Cycles vials and holds complete to the last frame ({(N - EV["end"] - CARD_BUILD_F) / FPS:.1f} s).',
+                 f'~0.9 s with its Cycles vials, presses the CTA once at +2.0 s and holds complete to the last frame ({(N - EV["end"] - CARD_COMPLETE_F) / FPS:.1f} s).',
          refs=['Brief end card (exact copy and order)', 'Meta: brand on screen <=25 % of duration', 'Meta: CTA visual + audio 1.9x',
                'motionmaxxing: resolved end hold']),
 ]
@@ -527,13 +528,13 @@ BOARD = [
     (EV['b1'] + 13, 'SAME PRICE holds; Semaglutide low, Tirzepatide high'), (EV['b1'] + 26, 'Levels swapped: the liquid reads'),
     (EV['b2'] - 9, '"membership fees" lands'), (EV['b2'] - 4, 'Strike drawn across'), (EV['b2'] + 4, 'NO stamped; the strike stays'), (EV['b3'] + 3, 'DELIVERED parks'),
     (EV['end'] - 8, 'Silent beat: light over the pair'), (EV['end'] + 6, 'Shared end card builds in on the downbeat'),
-    (EV['end'] + CARD_BUILD_F + 2, 'End card complete'), (N - 1, 'Last frame (complete hold >= 3.8 s)'),
+    (EV['end'] + CARD_COMPLETE_F + 15, 'End card complete (t = +1.5 s)'), (EV['end'] + 66, 'CTA press'), (N - 1, 'Last frame (complete hold >= 3.8 s)'),
 ]
 
 # ------------------------------------------------------------------------------------------------ QA contract
 QA = dict(
     allowed_sfx=ALLOWED_SFX,
-    frames=N, fps=FPS, duration_s=N / FPS, price_readable_by_frame=45, price_readable_by_s=1.5, endcard_complete_frame=EV['end'] + CARD_BUILD_F,
+    frames=N, fps=FPS, duration_s=N / FPS, price_readable_by_frame=45, price_readable_by_s=1.5, endcard_complete_frame=EV['end'] + CARD_COMPLETE_F,
     endcard_hold_min_frames=90, max_static_run_frames=3, min_contrast_fine=4.5, min_contrast_large=3.0,
     min_px=dict(fine=dict(**{'9x16': 22, '4x5': 21, '1x1': 21}), qualifier=32, label=26, price=90, headline=100, benefit=60, cta=32),
     min_px_reason='client direction 2026-12-20: smaller, less prominent disclaimer (V1 uses 23/22/21 px); qualifiers >= 32 px and always beside the price (FTC proximity)', phone_width_pt=390,

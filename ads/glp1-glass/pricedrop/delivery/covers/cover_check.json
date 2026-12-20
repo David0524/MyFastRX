@@ -1,0 +1,413 @@
+{
+ "9x16": {
+  "errors": [],
+  "items": [
+   {
+    "cls": "hl",
+    "text": "GLP-1 PRICESJUST DROPPED",
+    "px": 98.56,
+    "box": [
+     162,
+     303,
+     918,
+     496
+    ]
+   },
+   {
+    "cls": "vial",
+    "text": "",
+    "px": 16,
+    "box": [
+     265,
+     537,
+     398,
+     827
+    ]
+   },
+   {
+    "cls": "eb",
+    "text": "Semaglutide",
+    "px": 26.4,
+    "box": [
+     218,
+     843,
+     444,
+     878
+    ]
+   },
+   {
+    "cls": "sa",
+    "text": "Starting at",
+    "px": 31.68,
+    "box": [
+     250,
+     888,
+     412,
+     929
+    ]
+   },
+   {
+    "cls": "pr",
+    "text": "$58/mo",
+    "px": 103.84,
+    "box": [
+     212,
+     936,
+     450,
+     1026
+    ]
+   },
+   {
+    "cls": "q",
+    "text": "Select multi-month plans",
+    "px": 29.92,
+    "box": [
+     150,
+     1052,
+     512,
+     1091
+    ]
+   },
+   {
+    "cls": "vial",
+    "text": "",
+    "px": 16,
+    "box": [
+     683,
+     537,
+     815,
+     827
+    ]
+   },
+   {
+    "cls": "eb",
+    "text": "Tirzepatide",
+    "px": 26.4,
+    "box": [
+     648,
+     843,
+     850,
+     878
+    ]
+   },
+   {
+    "cls": "sa",
+    "text": "Starting at",
+    "px": 31.68,
+    "box": [
+     668,
+     888,
+     830,
+     929
+    ]
+   },
+   {
+    "cls": "pr",
+    "text": "$79/mo",
+    "px": 103.84,
+    "box": [
+     639,
+     936,
+     859,
+     1026
+    ]
+   },
+   {
+    "cls": "q",
+    "text": "Select multi-month plans",
+    "px": 29.92,
+    "box": [
+     568,
+     1052,
+     930,
+     1091
+    ]
+   },
+   {
+    "cls": "disc",
+    "text": "MyFastRx does not manufacture ",
+    "px": 26,
+    "box": [
+     65,
+     1149,
+     1015,
+     1248
+    ]
+   }
+  ]
+ },
+ "4x5": {
+  "errors": [],
+  "items": [
+   {
+    "cls": "hl",
+    "text": "GLP-1 PRICESJUST DROPPED",
+    "px": 89.6,
+    "box": [
+     196,
+     256,
+     884,
+     432
+    ]
+   },
+   {
+    "cls": "vial",
+    "text": "",
+    "px": 16,
+    "box": [
+     290,
+     468,
+     410,
+     732
+    ]
+   },
+   {
+    "cls": "eb",
+    "text": "Semaglutide",
+    "px": 24,
+    "box": [
+     248,
+     747,
+     452,
+     778
+    ]
+   },
+   {
+    "cls": "sa",
+    "text": "Starting at",
+    "px": 28.8,
+    "box": [
+     276,
+     787,
+     424,
+     824
+    ]
+   },
+   {
+    "cls": "pr",
+    "text": "$58/mo",
+    "px": 94.4,
+    "box": [
+     242,
+     831,
+     458,
+     912
+    ]
+   },
+   {
+    "cls": "q",
+    "text": "Select multi-month plans",
+    "px": 27.2,
+    "box": [
+     186,
+     936,
+     514,
+     971
+    ]
+   },
+   {
+    "cls": "vial",
+    "text": "",
+    "px": 16,
+    "box": [
+     670,
+     468,
+     790,
+     732
+    ]
+   },
+   {
+    "cls": "eb",
+    "text": "Tirzepatide",
+    "px": 24,
+    "box": [
+     638,
+     747,
+     822,
+     778
+    ]
+   },
+   {
+    "cls": "sa",
+    "text": "Starting at",
+    "px": 28.8,
+    "box": [
+     656,
+     787,
+     804,
+     824
+    ]
+   },
+   {
+    "cls": "pr",
+    "text": "$79/mo",
+    "px": 94.4,
+    "box": [
+     630,
+     831,
+     830,
+     912
+    ]
+   },
+   {
+    "cls": "q",
+    "text": "Select multi-month plans",
+    "px": 27.2,
+    "box": [
+     566,
+     936,
+     894,
+     971
+    ]
+   },
+   {
+    "cls": "disc",
+    "text": "MyFastRx does not manufacture ",
+    "px": 26,
+    "box": [
+     100,
+     1001,
+     980,
+     1100
+    ]
+   }
+  ]
+ },
+ "1x1": {
+  "errors": [],
+  "items": [
+   {
+    "cls": "hl",
+    "text": "GLP-1 PRICESJUST DROPPED",
+    "px": 82.88,
+    "box": [
+     222,
+     147,
+     858,
+     309
+    ]
+   },
+   {
+    "cls": "vial",
+    "text": "",
+    "px": 16,
+    "box": [
+     308,
+     343,
+     420,
+     588
+    ]
+   },
+   {
+    "cls": "eb",
+    "text": "Semaglutide",
+    "px": 22.2,
+    "box": [
+     270,
+     601,
+     459,
+     630
+    ]
+   },
+   {
+    "cls": "sa",
+    "text": "Starting at",
+    "px": 26.64,
+    "box": [
+     296,
+     639,
+     432,
+     674
+    ]
+   },
+   {
+    "cls": "pr",
+    "text": "$58/mo",
+    "px": 87.32,
+    "box": [
+     264,
+     680,
+     464,
+     755
+    ]
+   },
+   {
+    "cls": "q",
+    "text": "Select multi-month plans",
+    "px": 25.16,
+    "box": [
+     212,
+     778,
+     516,
+     810
+    ]
+   },
+   {
+    "cls": "vial",
+    "text": "",
+    "px": 16,
+    "box": [
+     660,
+     343,
+     772,
+     588
+    ]
+   },
+   {
+    "cls": "eb",
+    "text": "Tirzepatide",
+    "px": 22.2,
+    "box": [
+     631,
+     601,
+     800,
+     630
+    ]
+   },
+   {
+    "cls": "sa",
+    "text": "Starting at",
+    "px": 26.64,
+    "box": [
+     648,
+     639,
+     784,
+     674
+    ]
+   },
+   {
+    "cls": "pr",
+    "text": "$79/mo",
+    "px": 87.32,
+    "box": [
+     623,
+     680,
+     809,
+     755
+    ]
+   },
+   {
+    "cls": "q",
+    "text": "Select multi-month plans",
+    "px": 25.16,
+    "box": [
+     564,
+     778,
+     868,
+     810
+    ]
+   },
+   {
+    "cls": "disc",
+    "text": "MyFastRx does not manufacture ",
+    "px": 26,
+    "box": [
+     100,
+     881,
+     980,
+     980
+    ]
+   }
+  ]
+ }
+}

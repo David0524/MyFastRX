@@ -46,8 +46,8 @@ function motionPx(f) {
 
 function cardName(f) {   // nearest quarter-frame pose of the build-in, then the complete card
   const q = Math.round((f - CARD.f_in) * CARDM.sub); return q < CARDM.build_frames * CARDM.sub ? 'q' + String(Math.max(0, q)).padStart(4, '0') : 'final'; }
-// the hold is never frozen: a slow 2 % push-in of the whole card (layout unchanged), from build end to the last frame
-function cardPush(f) { const p = Math.max(0, Math.min(1, (f - CARD.f_land) / (TL.frames - 1 - CARD.f_land))); return 1 + 0.02 * (p * p * (3 - 2 * p) * 0.5 + p * 0.5); }
+// the hold is never frozen: a slow 2 % push-in of the whole card (layout unchanged), from the end of the build-in (+0.9 s) to the last frame
+function cardPush(f) { const f0 = CARD.f_in + 27; const p = Math.max(0, Math.min(1, (f - f0) / (TL.frames - 1 - f0))); return 1 + 0.02 * (p * p * (3 - 2 * p) * 0.5 + p * 0.5); }
 function layer(f, jx, jy, wantMeta) {
   if (CARD && f >= CARD.f_in) {               // end card: the shared component's own frame, nothing of ours on top
     const cam = S3.cameraState(f, R), n = CARDM ? cardName(f) : null;
