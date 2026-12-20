@@ -42,7 +42,7 @@ for (const r of ratios) {
       const out = [], q = s => [...document.querySelectorAll(s)];
       const lg = q('.logo img')[0];   // (the card's .logo box crops the JPEG to its ink; LB maps that box)
       if (lg) { const b = lg.getBoundingClientRect(), s = b.width / LW;
-        out.push({id: 'end:logo', role: 'logo', text: '[logo]', px: (LB[3] - LB[1]) * s, weight: 0, color: '#001E46', alpha: op(lg), settled, bg: null,
+        out.push({id: 'end:logo', role: 'logo', text: '[logo]', px: (LB[3] - LB[1]) * s, weight: 0, color: '#001E46', alpha: op(lg), settled, bg: '#F7F7F7',   // the official JPEG on its own ground
           bbox: [b.left + LB[0] * s, b.top + LB[1] * s, b.left + LB[2] * s, b.top + LB[3] * s]}); }
       q('.hd').forEach(e => out.push(rec(e, 'end:eyebrow', 'label')));
       q('.offer').forEach((c, i) => {

@@ -59,7 +59,8 @@ function layer(f, jx, jy, wantMeta) {
     let bg = null;
     if (wantMeta) { const t = document.createElement('canvas'); t.width = F.w; t.height = F.h; const tg = t.getContext('2d');
       tg.translate(cx, cy); tg.scale(k, k); tg.translate(-cx, -cy);
-      tg.drawImage(CARDI[n === 'final' && CARDI.final_bg ? 'final_bg' : n] ?? CARDI[n], 0, 0); bg = tg.getImageData(0, 0, F.w, F.h).data; }
+      tg.drawImage(CARDI.final_bg ?? CARDI[n], 0, 0);   // contrast against the card's text-free plate, never its own glyphs
+      bg = tg.getImageData(0, 0, F.w, F.h).data; }
     const sc = b => [cx + (b[0] - cx) * k, cy + (b[1] - cy) * k, cx + (b[2] - cx) * k, cy + (b[3] - cy) * k];
     return {meta: wantMeta ? CARDM.frames[n].map(x => ({...x, px: x.px * k, bbox: sc(x.bbox)})) : null, bg, cam};
   }

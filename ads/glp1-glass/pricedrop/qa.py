@@ -61,9 +61,10 @@ check(f'no static run > {Q["max_static_run_frames"]} frames', worst[1] <= Q['max
 meta = {int(k): m for k, m in json.load(open(os.path.join(D, 'meta.json'))).items()}
 check('metadata for every frame', len(meta) == Q['frames'], f'{len(meta)} records')
 miss = sorted({x for m in meta.values() for x in (m.get('missing_plates') or [])} | {f for f, m in meta.items() if any(i['id'] == 'endcard:missing' for i in m['items'])} if meta else set(), key=str)
-miss |= {x for m in meta.values() for x in (m.get('standin_plates') or [])}
+miss = sorted(set(map(str, miss)) | {x for m in meta.values() for x in (m.get('standin_plates') or [])})
 check('every vial pixel is a Cycles render (no missing plates / end-card frames / WIP stand-ins)', not miss, f'missing: {miss[:8]}' if miss else 'all sprites and end-card frames present')
 S = F['safe']; PT = Q['phone_width_pt'] / F['w']
+CARDF = next((e['f_in'] for e in TL['type']['elements'] if e['kind'] == 'sharedCard'), None)
 viol, small, lowc = [], {}, []
 role_min = {'fine': Q['min_px']['fine'][R] if isinstance(Q['min_px']['fine'], dict) else Q['min_px']['fine'], 'qualifier': Q['min_px']['qualifier'], 'label': Q['min_px']['label'],
             'headline': Q['min_px']['headline'], 'benefit': Q['min_px']['benefit'], 'cta': Q['min_px']['cta']}
@@ -72,7 +73,10 @@ for f, m in meta.items():
     for it in m['items']:
         if it['alpha'] < 0.5 or not it['settled']: continue
         x0, y0, x1, y1 = it['bbox']
-        if it['role'] != 'logo' and (x0 < S['x0'] - 1 or x1 > S['x1'] + 1 or y0 < S['y0'] - 1 or y1 > S['y1'] + 1):
+        ybot = S['y1']
+        exc = (Q.get('safe_exceptions') or {}).get(R)
+        if exc and it['id'].startswith('disclaimer') and CARDF is not None and f >= CARDF: ybot = exc['disclaimer_bottom_max']   # documented client exception
+        if it['role'] != 'logo' and (x0 < S['x0'] - 1 or x1 > S['x1'] + 1 or y0 < S['y0'] - 1 or y1 > ybot + 1):
             viol.append((f, it['id'], [round(v) for v in it['bbox']]))
         key = it['role'] if not it['id'].endswith(':amount') else 'price'
         if it['id'].endswith(':$') or it['id'].endswith(':unit'): key = 'price-part'
@@ -83,7 +87,7 @@ for f, m in meta.items():
         need = Q['min_contrast_fine'] if it['role'] in ('fine', 'qualifier', 'label') else Q['min_contrast_large']
         if c is not None and c < need: lowc.append((f, it['id'], c, need))
 check('settled text inside the safe zone', not viol, f'{len(viol)} violations; first: {viol[:4]}' if viol else
-      f'safe box x {S["x0"]}-{S["x1"]}, y {S["y0"]}-{S["y1"]}')
+      f'safe box x {S["x0"]}-{S["x1"]}, y {S["y0"]}-{S["y1"]}' + (f'; documented exception: end-card disclaimer bottom <= {Q["safe_exceptions"][R]["disclaimer_bottom_max"]} ({Q["safe_exceptions"][R]["reason"]})' if (Q.get('safe_exceptions') or {}).get(R) else ''))
 check('minimum type sizes (phone scale)', not small,
       ('; '.join(f'{k}: {v:.0f}px' for k, v in list(small.items())[:6])) if small else
       ', '.join(f'{k} {v:.0f}px = {v * PT * 1.0:.1f}pt' for k, v in sorted(minpx.items())))

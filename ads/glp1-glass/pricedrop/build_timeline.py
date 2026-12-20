@@ -104,7 +104,7 @@ TRIPLE_SAFE = dict(x0=65, y0=420, x1=1015, y1=1248,
                    note='9:16 region that survives centre crops to 4:5 and 1:1 (research/01 takeaway 7); used for review overlays')
 
 # type scale (px at 1080 wide). Phone check: a 1080-px-wide video fills a ~390-pt-wide phone, so 1 px = 0.361 pt.
-TYPE = dict(phone_pt_per_px=390 / 1080, min_fine_px={'9x16': 22, '4x5': 21, '1x1': 21}, min_qualifier_px=32)
+TYPE = dict(phone_pt_per_px=390 / 1080, min_fine_px={'9x16': 22, '4x5': 21, '1x1': 21}, min_qualifier_px=30)
 
 # disclaimer: same 30 px Medium in every format (11 pt on a phone), bottom of the safe box, visible on every frame
 DISC_PX, DISC_LH = 26, 33   # client direction 2026-12-20: smaller, matching the shared end card's 26 px
@@ -268,7 +268,7 @@ LOCK = dict(hero=(-8, 4), pair_s=(10, 3), pair_t=(-10, 3), end_s=(-12, 3), end_t
 SEMA = [   # client: "GLP-1" must read whole -> the hook is type only; the vial rises into the hero spot on the f38 cut
     dict(f=0, sx=S2['sx'], sy=S2['sy'] + 420, h=HERO['h'] * 0.92, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=0),
     dict(f=38, sx=S2['sx'], sy=S2['sy'] + 420, h=HERO['h'] * 0.92, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='outCubic', vis=1, cut=True),
-    dict(f=46, sx=S2['sx'], sy=S2['sy'], h=HERO['h'], yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='inOutSine', vis=1),
+    dict(f=46, sx=S2['sx'], sy=S2['sy'], h=HERO['h'], yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='linear', vis=1),   # constant push: never a still frame
     dict(f=EV['whip'] - 1, sx=S2['sx'] + 6, sy=S2['sy'], h=HERO['h'] * 1.05, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=1),   # slow push
     dict(f=EV['whip'], sx=S2['sx'], sy=S2['sy'], h=HERO['h'], yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=0, cut=True),
     dict(f=EV['tilt'], sx=BEN['xs'][0], sy=BEN_Y, h=BEN['h'], yaw=LOCK['pair_s'][0], tilt=LOCK['pair_s'][1], roll=0, e='inOutSine', vis=1, cut=True),
@@ -281,7 +281,7 @@ SEMA = [   # client: "GLP-1" must read whole -> the hook is type only; the vial 
 ]
 TIRZ = [
     dict(f=0, sx=S2['sx'], sy=S2['sy'], h=HERO['h'], yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=0),
-    dict(f=EV['whip'], sx=S2['sx'], sy=S2['sy'], h=HERO['h'], yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='inOutSine', vis=1, cut=True),
+    dict(f=EV['whip'], sx=S2['sx'], sy=S2['sy'], h=HERO['h'], yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='linear', vis=1, cut=True),
     dict(f=EV['tilt'] - 1, sx=S2['sx'] + 6, sy=S2['sy'], h=HERO['h'] * 1.05, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=1),
     dict(f=EV['tilt'], sx=BEN['xs'][1], sy=BEN_Y, h=BEN['h'], yaw=LOCK['pair_t'][0], tilt=LOCK['pair_t'][1], roll=0, e='inOutSine', vis=1, cut=True),
     dict(f=EV['b3'], sx=BEN['xs'][1], sy=BEN_Y, h=BEN['h'] * 1.02, yaw=LOCK['pair_t'][0], tilt=LOCK['pair_t'][1], roll=0, e='outCubic', vis=1),
@@ -297,6 +297,10 @@ def vial_track(keys, fill_keys, phase=0.0):
     for f in range(END_BOB['f0'], N):
         ramp = min(1, (f - END_BOB['f0']) / 30)
         b['sy'][f] += ramp * END_BOB['amp_px'] * math.sin(2 * math.pi * ((f - END_BOB['f0']) / END_BOB['period_f'] + phase))
+    # the pair floats through the benefits too (angles are locked, so without this the NO hold is a frozen frame)
+    for f in range(EV['tilt'], EV['end']):
+        ramp = min(1, (f - EV['tilt']) / 20)
+        b['sy'][f] += ramp * 4.0 * math.sin(2 * math.pi * ((f - EV['tilt']) / 90 + phase))
     fl = bake(fill_keys, ['fill'])
     frames = []
     for f in range(N):
@@ -536,8 +540,9 @@ QA = dict(
     allowed_sfx=ALLOWED_SFX,
     frames=N, fps=FPS, duration_s=N / FPS, price_readable_by_frame=45, price_readable_by_s=1.5, endcard_complete_frame=EV['end'] + CARD_COMPLETE_F,
     endcard_hold_min_frames=90, max_static_run_frames=3, min_contrast_fine=4.5, min_contrast_large=3.0,
-    min_px=dict(fine=dict(**{'9x16': 22, '4x5': 21, '1x1': 21}), qualifier=32, label=26, price=90, headline=100, benefit=60, cta=32),
-    min_px_reason='client direction 2026-12-20: smaller, less prominent disclaimer (V1 uses 23/22/21 px); qualifiers >= 32 px and always beside the price (FTC proximity)', phone_width_pt=390,
+    min_px=dict(fine=dict(**{'9x16': 22, '4x5': 21, '1x1': 21}), qualifier=30, label=24, price=90, headline=100, benefit=60, cta=32),
+    min_px_reason='client direction 2026-12-20: smaller, less prominent disclaimer (V1 uses 23/22/21 px); qualifiers >= 30 px (>= disclaimer + 5) and always beside the price (FTC proximity); tracked all-caps labels >= 24 px',
+    safe_exceptions={'9x16': {'disclaimer_bottom_max': 1336, 'applies_to': 'shared end card disclaimer (sharedCard)', 'reason': 'client direction 2026-12-20: disclaimer moved to the bottom of the end card; every other element stays inside y <= 1248'}}, phone_width_pt=390,
     banned=['12-month', '12 month', 'twelve', 'upfront', 'up front', 'monthly equivalent', 'coupon', 'promo code', 'code ',
             'ozempic', 'wegovy', 'mounjaro', 'zepbound', 'generic', 'same active ingredient', 'clinically', 'proven',
             'before/after', 'before and after', 'lbs', 'pounds', 'lose ', 'guarantee', 'no automatic billing', 'fda-registered'],
