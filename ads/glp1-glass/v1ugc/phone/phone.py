@@ -21,6 +21,7 @@ MM = 0.001
 FPS = 24
 NF = 51                                       # V1 frames 367..417
 TAP = 1.15
+SPAD_PX, SBLUR_PX = 48, 16                   # layer shadow: padding and blur at the @3x screen scale
 
 # ---- phone geometry (mm): a 6.1-inch class body
 BW, BH, BR, BT = 70.6, 146.6, 10.6, 8.25      # body width, height, corner radius, thickness
@@ -105,6 +106,10 @@ def build_textures(layers, cache):
         x0, y0, x1, y1 = im.getchannel('A').getbbox(); pad = 6
         x0, y0, x1, y1 = max(0, x0 - pad), max(0, y0 - pad), min(im.size[0], x1 + pad), min(im.size[1], y1 + pad)
         im.crop((x0, y0, x1, y1)).save(os.path.join(cache, f'L_{name}.png'))
+        # its shadow: the layer's own silhouette, blurred (so a vial casts a vial-shaped shadow, a glyph row a faint one)
+        a = im.crop((x0, y0, x1, y1)).getchannel('A'); sp = SPAD_PX
+        sm = Image.new('L', (a.size[0] + 2 * sp, a.size[1] + 2 * sp), 0); sm.paste(a, (sp, sp))
+        sm.filter(ImageFilter.GaussianBlur(SBLUR_PX)).save(os.path.join(cache, f'S_{name}.png'))
         # placement: size and centre in display mm (display centre = origin; y up)
         w, h = (x1 - x0) / k, (y1 - y0) / k
         cx = (x0 + x1) / 2 / k - DW / 2; cy = DH / 2 - (y0 + y1) / 2 / k
@@ -167,18 +172,13 @@ def m_layer(cache, name, nits):
     nt.links.new(tr.outputs[0], mix.inputs[1]); nt.links.new(gm.outputs[0], mix.inputs[2])
     nt.links.new(mix.outputs[0], out.inputs[0]); return m
 
-def m_shadow(name):
-    """Contact shadow under a lifted layer: a soft rounded-rect falloff (procedural), darkness keyed via 'dark'."""
+def m_shadow(cache, name):
+    """Contact shadow under a lifted layer: the layer's blurred silhouette (S_<name>.png), darkness keyed via 'dark'."""
     m, nt, out = mat('S_' + name)
-    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['UV'], sep.inputs[0])
-    def edge(c):   # distance-from-edge ramp across u or v: smooth 0 at the border -> 1 inside
-        s = nt.nodes.new('ShaderNodeMath'); s.operation = 'SUBTRACT'; nt.links.new(c, s.inputs[0]); s.inputs[1].default_value = .5
-        ab = nt.nodes.new('ShaderNodeMath'); ab.operation = 'ABSOLUTE'; nt.links.new(s.outputs[0], ab.inputs[0])
-        mr = nt.nodes.new('ShaderNodeMapRange'); mr.interpolation_type = 'SMOOTHSTEP'
-        mr.inputs['From Min'].default_value = .5; mr.inputs['From Max'].default_value = .30
-        nt.links.new(ab.outputs[0], mr.inputs['Value']); return mr.outputs['Result']
-    mu = nt.nodes.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'
-    nt.links.new(edge(sep.outputs['X']), mu.inputs[0]); nt.links.new(edge(sep.outputs['Y']), mu.inputs[1])
+    tex = img_tex(nt, os.path.join(cache, f'S_{name}.png')); tex.image.colorspace_settings.name = 'Non-Color'
+    sepc = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(tex.outputs['Color'], sepc.inputs[0])
+    mu = nt.nodes.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = 1.0
+    nt.links.new(sepc.outputs[0], mu.inputs[0])
     dark = nt.nodes.new('ShaderNodeValue'); dark.name = 'dark'; dark.outputs[0].default_value = 0.0
     mm = nt.nodes.new('ShaderNodeMath'); mm.operation = 'MULTIPLY'; nt.links.new(mu.outputs[0], mm.inputs[0]); nt.links.new(dark.outputs[0], mm.inputs[1])
     tr = nt.nodes.new('ShaderNodeBsdfTransparent'); bl = nt.nodes.new('ShaderNodeEmission'); bl.inputs['Color'].default_value = (0.0, 0.012, 0.04, 1); bl.inputs['Strength'].default_value = 0
@@ -284,7 +284,7 @@ def main():
         w, h, cx, cy = strips[name]
         ob = plane('L_' + name, w, h, 0); ob.data.materials.append(m_layer(cache, name, a.nits)); ob.parent = rig
         ob.visible_shadow = False; layers[name] = ob; ob['c'] = (cx, cy)
-        sh = plane('S_' + name, w * 0.92, h * 0.80, 0); sh.data.materials.append(m_shadow(name)); sh.parent = rig; sh['c'] = (cx, cy)
+        pad = SPAD_PX * DW / 1179; sh = plane('S_' + name, w + 2 * pad, h + 2 * pad, 0); sh.data.materials.append(m_shadow(cache, name)); sh.parent = rig; sh['c'] = (cx, cy)
         sh.visible_shadow = False; shadows[name] = sh
     w, h, cx, cy = strips['ring']
     ring = plane('L_ring', w, h, 0); ring['c'] = (cx, cy); ring.data.materials.append(m_layer(cache, 'ring', a.nits)); ring.parent = rig; ring.visible_shadow = False
