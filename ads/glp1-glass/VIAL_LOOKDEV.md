@@ -117,8 +117,19 @@ product. Text is brand navy #001D45 on both.
 | Label reads like a decal | Edge thickness 0.085→0.11 mm, fibre bump strength 0.18→0.3, fibre-driven roughness variation (±0.07). |
 | (self-review) A hard-edged dark rectangle in the liquid on the first alpha | The alpha camera was swung 22° off the rig axis, which brought a black flag into the refraction. The alpha camera now stays on axis and the vial turns 8° instead. |
 
-Timing impact: contact AO and the kicker add ~5–10 % per frame. The cut-outs dropped to ~370 s each because no other render
-was sharing the CPU.
+Timing impact (measured, 1080×1920, 128 spp, uncontended): **+40–50 % per frame**, mostly from the 16-sample contact AO
+in the sweep shader plus the longer light paths through the now-visible liquid. Single vial 760–796 s (was 540), pair
+773–812 s, macro 1231 s (was 960). The end-card cut-outs (1125×1800) take 355–358 s; the ratio shadow passes 684–688 s.
+Planning number for motion: **~13 min/frame at 128 spp, ~6.5 min at 64 spp** for one 4-vCPU session. If that is too
+slow for the fan-out, the cheaper equivalent is a baked contact-shadow texture instead of live AO (to be tested in the
+motion test).
+
+Still open after self-review:
+- The cut-outs' cast shadows have long diagonal streaks from the strip lights: physically right, a bit busy on a flat card.
+- Navy pair: the floor goes greyish toward the bottom of frame (the front fill reaching the floor). It is below the vials,
+  where type would sit, so it is harmless there, but it could be darker.
+- The macro is focused on the neck; at f/11 the cap's top moulding falls slightly soft at 100 %.
+- The turntable mp4 predates iteration 2 (no liquid tint or kicker yet).
 
 ## Entry points (for the animatic / sprite sessions)
 
