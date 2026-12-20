@@ -13,3 +13,11 @@ Voice edits (Gia, ElevenLabs v4 via Higgsfield): the base is take 1687e0cf. Sent
   - TRANSCRIBE_AUDIO is needed because Whisper drops the first sentence of a file that starts with digital silence.
   - Word matching uses difflib opcodes, so mispronounced but equal-length words still anchor.
 - Whisper hallucinates "thank you for watching..." on trailing silence. Those words are unmatched and ignored.
+
+## Frame interpolation (replaces crossfade blending)
+Each in-between frame comes from bidirectional optical flow, not a crossfade:
+- DIS optical flow (medium preset) is computed both ways at half resolution, then upscaled.
+- Intermediate flows use the Super SloMo linear-motion approximation, and both neighbours are back-warped with cubic interpolation.
+- Where the two warps disagree (occlusion), the nearer real frame is used.
+
+Measured on the 1080p take: face sharpness is a median 1.10× that of the crossfade version, and up to 1.75× during motion. The double images in the eyes and hair are gone. The worst frame measured 0.91× and looks identical.

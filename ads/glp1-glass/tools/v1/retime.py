@@ -46,12 +46,35 @@ raw=subprocess.run(['ffmpeg','-nostdin','-v','error','-i',src,'-f','rawvideo','-
 fr=np.frombuffer(raw,np.uint8).reshape(-1,H,W,3)
 nout=int((alen+tail)*fps)
 p=subprocess.Popen(['ffmpeg','-nostdin','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(fps),'-i','-','-i',audio,'-map','0:v','-map','1:a','-c:v','libx264','-crf','14','-preset','slow','-pix_fmt','yuv420p','-af','apad','-c:a','aac','-b:a','256k','-shortest',out],stdin=subprocess.PIPE)
-ratios=[]
+# Optical-flow frame interpolation (replaces crossfade blending): DIS flow both ways at half res,
+# linear-motion intermediate flows (Super SloMo approximation), backward warps of both neighbours,
+# occlusion-aware blend (where the two warps disagree, trust the temporally nearer frame).
+import cv2
+dis=cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_ULTRAFAST if os.environ.get('FASTFLOW') else 2)
+gy,gx=np.mgrid[0:H,0:W].astype(np.float32)
+_fc={}
+def flows(i,j):
+    if (i,j) in _fc: return _fc[(i,j)]
+    g0=cv2.cvtColor(cv2.resize(fr[i],(W//2,H//2),interpolation=cv2.INTER_AREA),cv2.COLOR_RGB2GRAY)
+    g1=cv2.cvtColor(cv2.resize(fr[j],(W//2,H//2),interpolation=cv2.INTER_AREA),cv2.COLOR_RGB2GRAY)
+    f01=cv2.resize(dis.calc(g0,g1,None),(W,H))*2; f10=cv2.resize(dis.calc(g1,g0,None),(W,H))*2
+    _fc.clear(); _fc[(i,j)]=(f01,f10); return f01,f10
+def warp(img,F): return cv2.remap(img,gx+F[...,0],gy+F[...,1],cv2.INTER_CUBIC,borderMode=cv2.BORDER_REPLICATE)
+def interp(i,j,a):
+    if i==j or a<0.03: return fr[i]
+    if a>0.97: return fr[j]
+    f01,f10=flows(i,j)
+    ft0=-(1-a)*a*f01+a*a*f10; ft1=(1-a)*(1-a)*f01-a*(1-a)*f10
+    w0=warp(fr[i],ft0).astype(np.float32); w1=warp(fr[j],ft1).astype(np.float32)
+    d=np.abs(w0-w1).mean(2,keepdims=True)
+    occ=np.clip((d-12)/30,0,1)                       # 0 = agree, 1 = strong disagreement
+    near=w0 if a<0.5 else w1
+    out=(w0*(1-a)+w1*a)*(1-occ)+near*occ
+    return np.clip(out+0.5,0,255).astype(np.uint8)
 for k in range(nout):
     t=k/fps; s=float(np.interp(t,ot,vt))*fps; i=int(np.floor(s)); a=s-i
     i=min(i,len(fr)-1); j=min(i+1,len(fr)-1)
-    f=(fr[i].astype(np.float32)*(1-a)+fr[j].astype(np.float32)*a).astype(np.uint8)
-    p.stdin.write(f.tobytes())
+    p.stdin.write(np.ascontiguousarray(interp(i,j,a)).tobytes())
 p.stdin.close(); p.wait()
 seg=np.diff(vt)/np.maximum(np.diff(ot),1e-6)
 print('speed factors (video/audio) min %.2f max %.2f'%(seg.min(),seg.max()))
