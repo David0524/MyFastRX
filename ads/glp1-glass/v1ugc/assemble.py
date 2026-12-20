@@ -17,9 +17,16 @@ def rgba(p):
     im = cv2.imread(p, cv2.IMREAD_UNCHANGED); im = im.astype(np.float32) / (65535 if im.dtype == np.uint16 else 255)
     if im.shape[2] == 3: im = np.concatenate([im, np.ones_like(im[..., :1])], 2)
     return im[..., [2, 1, 0, 3]]
+# the app page washes to the bare page gradient over the dive's last half second, so the dissolve into the end card
+# carries no ghosted rows: plate = the end card's background (its edge column, one value per row)
+e0 = rgba(os.path.join(ecd, '0000.png'))[..., :3]
+plate = np.broadcast_to(np.median(e0[:, :24], 1, keepdims=True), e0.shape)
+W0, W1 = 405, 416
 last = None
 for i in range(N_BODY):
     f = np.frombuffer(src.stdout.read(W * H * 3), np.uint8).reshape(H, W, 3).astype(np.float32) / 255
+    if i > W0:
+        w = min(1, (i - W0) / (W1 - W0)); w = w * w * (3 - 2 * w); f = f * (1 - w) + plate * w
     o = rgba(os.path.join(ovd, f'{i:04d}.png')); f = o[..., :3] * o[..., 3:] + f * (1 - o[..., 3:])
     last = f; enc.stdin.write((np.clip(f, 0, 1) * 255 + .5).astype(np.uint8).tobytes())
 src.kill()
