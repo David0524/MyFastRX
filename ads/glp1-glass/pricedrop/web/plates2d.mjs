@@ -3,12 +3,12 @@
 // rendered at a 'home' position on the 1080x1920 plate with its angle locked for the shot; here it is moved, scaled
 // and rolled in 2D over a ground gradient that matches the backdrop the glass refracted in Blender.
 // Same interface as the old scene3d.mjs: init, render(f, ratio, jx, jy) -> canvas, cameraState, vialScreen, cutAt.
-let TL, R, F, cv, g, IMG = {}, META = {}, missing = new Set();
+let TL, R, F, cv, g, IMG = {}, META = {}, missing = new Set(), WIP = false, standins = new Set();
 const PLATE = {w: 1080, h: 1920};
 const lerp = (a, b, t) => a + (b - a) * t;
 
-export async function init(timeline, canvas, ratio) {
-  TL = timeline; R = ratio; F = TL.formats[R];
+export async function init(timeline, canvas, ratio, opts = {}) {
+  TL = timeline; R = ratio; F = TL.formats[R]; WIP = !!opts.wip;
   cv = canvas; cv.width = F.w; cv.height = F.h; g = cv.getContext('2d', {willReadFrequently: true});
   const loads = [];
   for (const job of TL.plates.filter(j => !j.card)) {
@@ -24,6 +24,7 @@ export async function init(timeline, canvas, ratio) {
   return {missing: [...missing]};
 }
 export function missingPlates() { return [...missing]; }
+export function standinPlates() { return [...standins]; }
 
 const fiOf = f => Math.max(0, Math.min(TL.frames - 1, Math.floor(f)));
 function worldAt(f) { const fi = Math.max(0, Math.min(TL.frames - 1, Math.round(f))); return TL.segments.find(s => fi >= s.f0 && fi <= s.f1).world; }
@@ -61,7 +62,9 @@ export function render(f, ratio, jx = 0, jy = 0) {
   for (const id of ['sema', 'tirz']) {
     const v = vialScreen(id, f); if (!v.visible) continue;
     const pf = TL.plate_frames[id][fiOf(f)]; if (!pf) continue;
-    const job = TL.plates.find(j => j.id === pf.job), m = META[job.id], im = IMG[`${job.id}:${pf.frame}`];
+    const job = TL.plates.find(j => j.id === pf.job), m = META[job.id];
+    let im = IMG[`${job.id}:${pf.frame}`];
+    if (!im && WIP && IMG[`${job.id}:still`]) { im = IMG[`${job.id}:still`]; standins.add(`${job.id}:${pf.frame}`); }   // WIP only: the job's finished still stands in
     if (!m || !im) { missing.add(`${job.id}:${pf.frame}`); continue; }
     const k = v.h / job.home[2];                                  // on-screen height / rendered height
     const cx = v.x - cam.sx, cy = v.y - cam.y0 - cam.sy;            // vial centre in output px

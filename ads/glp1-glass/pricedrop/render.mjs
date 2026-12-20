@@ -24,7 +24,8 @@ const TL = JSON.parse(readFileSync(path.join(HERE, `timeline_${VO}.json`), 'utf8
 const ratios = (flag('--ratio') || '9x16') === 'all' ? Object.keys(TL.formats) : (flag('--ratio') || '9x16').split(',');
 const overlay = has('--overlay'), workers = +(flag('--workers') || 1);
 const frameOpts = has('--draft') ? {spp: 1} : flag('--spp') ? {spp: +flag('--spp')} : {};
-const tag = (flag('--tag') ? '_' + flag('--tag') : '') + (overlay ? '_overlay' : '');
+const wip = has('--wip');
+const tag = (flag('--tag') ? '_' + flag('--tag') : '') + (overlay ? '_overlay' : '') + (wip ? '_wip' : '');
 
 const MIME = {'.html': 'text/html', '.mjs': 'text/javascript', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png',
   '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.ttf': 'font/ttf'};
@@ -48,7 +49,7 @@ const browser = await chromium.launch({args: ['--no-sandbox', '--use-angle=swift
 async function openPage(ratio, wid) {
   const page = await browser.newPage({viewport: {width: 600, height: 1000}, deviceScaleFactor: 1});
   const errs = []; page.on('pageerror', e => errs.push(String(e))); page.on('console', m => { if (['error', 'warning'].includes(m.type())) errs.push(m.text()); });
-  await page.goto(`http://127.0.0.1:${port}/pricedrop/web/index.html?tl=${VO}&ratio=${ratio}&overlay=${overlay ? 1 : 0}&w=${wid}`);
+  await page.goto(`http://127.0.0.1:${port}/pricedrop/web/index.html?tl=${VO}&ratio=${ratio}&overlay=${overlay ? 1 : 0}&wip=${wip ? 1 : 0}&w=${wid}`);
   await page.waitForFunction('window.__ready === true', null, {timeout: 300000}).catch(e => { console.error(errs.join('\n')); throw e; });
   await page.evaluate(w => { window.__post = async (i) => { const c = document.querySelector('canvas'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
     return (await fetch(`/frame?w=${w}&i=${i}`, {method: 'POST', body: d})).status; }; }, wid);
