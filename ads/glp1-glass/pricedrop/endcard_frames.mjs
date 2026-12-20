@@ -28,10 +28,11 @@ for (const r of ratios) {
   await page.goto(url); await page.waitForFunction('window.READY===true');
   await page.evaluate(() => Promise.all([...document.images].map(im => im.complete ? 1 : new Promise(res => { im.onload = im.onerror = res; }))));
   const meta = {};
-  for (const k of [...Array(NB).keys(), 'final']) {
-    const t = k === 'final' ? 9 : k / TL.fps;
+  const SUB = 4;   // build-in rendered at quarter-frame steps, so the compositor's shutter samples real in-between poses
+  for (const k of [...Array(NB * SUB).keys(), 'final']) {
+    const t = k === 'final' ? 9 : k / (TL.fps * SUB);
     await page.evaluate(t => window.pose(t), t);
-    const name = k === 'final' ? 'final' : 'k' + String(k).padStart(3, '0');
+    const name = k === 'final' ? 'final' : 'q' + String(k).padStart(4, '0');
     await page.screenshot({path: path.join(dir, name + '.png'), clip: {x: 0, y: 0, width: F.w, height: F.h}});
     meta[name] = await page.evaluate(([LB, LW, LH, settled]) => {
       const op = el => { let o = 1; for (let e = el; e && e.id !== 'card'; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; };
@@ -63,8 +64,8 @@ for (const r of ratios) {
   await page.evaluate(() => window.pose(9));
   await page.addStyleTag({content: '#card, #card * {color: transparent !important; text-shadow: none !important}'});
   await page.screenshot({path: path.join(dir, 'final_bg.png'), clip: {x: 0, y: 0, width: F.w, height: F.h}});
-  writeFileSync(path.join(dir, 'meta.json'), JSON.stringify({vials: {sema, tirz}, build_frames: NB, frames: meta}));
-  console.log(r, 'end card frames:', NB + 1, sema && tirz ? '(Cycles vials)' : '(PLACEHOLDER vials)');
+  writeFileSync(path.join(dir, 'meta.json'), JSON.stringify({vials: {sema, tirz}, build_frames: NB, sub: SUB, frames: meta}));
+  console.log(r, 'end card frames:', NB * SUB + 1, sema && tirz ? '(Cycles vials)' : '(PLACEHOLDER vials)');
   await page.close();
 }
 await browser.close();

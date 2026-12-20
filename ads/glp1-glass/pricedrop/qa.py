@@ -46,8 +46,6 @@ check('no one-frame flashes', not flashes, f'{flashes[:10]}')
 # motion, as in motionmaxxing's flat-frame gate, while film grain (+-2.5) and encoder noise do not)
 moving_px = (np.abs(np.diff(fr, axis=0)) > 6).mean((1, 2))
 static = moving_px < 0.0002
-CARD = next((e for e in TL['type']['elements'] if e['kind'] == 'sharedCard'), None)
-if CARD: static[CARD['f_land']:] = False   # the shared end card (orchestrator's component) is a static hold by design
 runs, cur, start = [], 0, 0
 for i, s in enumerate(static):
     if s: cur += 1; start = start if cur > 1 else i
@@ -56,7 +54,7 @@ for i, s in enumerate(static):
         cur = 0
 if cur: runs.append((start, cur + 1))
 worst = max(runs, key=lambda r: r[1]) if runs else (None, 1)
-check(f'no static run > {Q["max_static_run_frames"]} frames (end-card hold exempt)', worst[1] <= Q['max_static_run_frames'],
+check(f'no static run > {Q["max_static_run_frames"]} frames', worst[1] <= Q['max_static_run_frames'],
       f'longest identical-looking run: {worst[1]} frames from f{worst[0]}' if runs else 'every frame differs from the last')
 
 # ---------------------------------------------------------------- 3. per-frame text metadata
@@ -151,6 +149,12 @@ off = [s['id'] for s in TL['sfx'] if s['kind'] in ('impact', 'stamp') and min(s[
 check('hits on the 120 BPM grid (beat or 8th)', not off, f'off-grid: {off}' if off else f'{sum(s["kind"] in ("impact","stamp") for s in TL["sfx"])} hits checked')
 bad_sfx = [s['id'] for s in TL['sfx'] if s['kind'] not in Q.get('allowed_sfx', [s['kind']])]
 check('no chimes / bells / tonal SFX (client)', not bad_sfx, f'not allowed: {bad_sfx}' if bad_sfx else f'kinds used: {sorted({s["kind"] for s in TL["sfx"]})}')
+low = []
+for j in TL['plates']:
+    mp = os.path.join(HERE, 'plates', j['id'], 'meta.json')
+    m = json.load(open(mp)) if os.path.exists(mp) else None
+    if not m or m.get('samples', 0) < 128 or 'vial.py' not in m.get('source', ''): low.append(j['id'])
+check('every vial sprite is a full-quality Cycles render (lookdev vial.py, >= 128 spp)', not low, f'below standard / missing: {low}' if low else f'{len(TL["plates"])} jobs, {sum(len(j["renders"]) for j in TL["plates"])} renders at >= 128 spp')
 dp = os.path.join(D, 'determinism.json')
 if os.path.exists(dp):
     dj = json.load(open(dp)); check('determinism (same frame twice -> identical hash)', dj['ok'], json.dumps(dj['hashes']))
