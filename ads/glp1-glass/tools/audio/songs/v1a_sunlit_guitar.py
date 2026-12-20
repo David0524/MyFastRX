@@ -13,9 +13,15 @@ from engine.grid import Grid
 from engine import theory as T, instruments as I, sfxlib
 
 G = Grid(100, fps=30, swing=0.04)
-PROG = ['F#m9', 'Dmaj9', 'A/C#', 'Bm7', 'F#m9', 'Dmaj9', 'E6']
+PROG = ['F#m9', 'Dmaj9', 'A/C#', 'Bm7', 'F#m9', 'Dmaj9', 'Bm7', 'E6']   # bar 3 ends on E7sus4; tonic only at the button
 
-def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name='v1a_sunlit_guitar', duck_key=None):
+MOTIFS = [[(0, 0.5, 73, 92), (0.5, 0.5, 76, 88), (1.0, 1.0, 81, 96)],                 # reveal answer (up)
+          [(0, 0.5, 78, 90), (0.5, 0.5, 76, 84), (1.0, 0.75, 73, 90)],                # answer (down)
+          [(0, 0.5, 74, 90), (0.5, 0.5, 76, 86), (1.0, 0.5, 78, 90), (1.5, 0.75, 81, 94)],
+          [(0, 0.5, 80, 90), (0.5, 1.0, 76, 88)]]
+
+def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name='v1a_sunlit_guitar', duck_key=None,
+          motifs=None, bass_beat=None):
     parts = []; nbars_groove = int(button_beat // 4) + (1 if button_beat % 4 else 0)
     def chord_at(beat):
         bar = int(beat // 4)
@@ -33,7 +39,7 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
             tb += [(o + 1.5, 0.2, 60, 62), (o + 3.5, 0.2, 60, 66)]
         sh += [(o + i * 0.25, 0.2, 62 if i % 2 else 60, 64 if i % 2 else 78) for i in range(16)]
         if o >= lift_beat: hat += T.grid('..x...x...x...x.', I.HAT_PEDAL, 60, start=o)
-    k = [n for n in k if n[0] < button_beat]
+    k, cl, sn, sh, tb, hat = [[n for n in L if n[0] < button_beat] for L in (k, cl, sn, sh, tb, hat)]
     hum = dict(ms=7, vel=6, bpm=G.bpm)
     parts += [
         Part('kick', I.kit(seed=21), T.humanize(k, seed=21, **hum), bus='drums', gain_db=-3,
@@ -52,12 +58,14 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
     bn = []
     for bar in range(nbars_groove):
         o = bar * 4
-        if o < lift_beat or o >= button_beat: continue
+        if o < (lift_beat if bass_beat is None else bass_beat) or o >= button_beat: continue
         r = T.bass_note(chord_at(o), 33, 44)
         r2 = T.bass_note(chord_at(o + 2), 33, 44)
         bn += [(o, 1.3, r, 100), (o + 1.5, 0.4, r, 80), (o + 2, 0.9, r2, 94), (o + 3, 0.4, r2 + 7, 84), (o + 3.5, 0.4, r2 + 12, 78)]
+    bn = [n for n in bn if n[0] < button_beat - 0.1]
     bn.append((button_beat, 3.5, 33, 108))
     parts.append(Part('bass', I.bass_finger(seed=27), T.humanize(bn, seed=27, ms=5, vel=5, bpm=G.bpm), bus='bass', gain_db=-8,
+                      gain_auto=[(0, -3), (lift_beat - 0.01, -3), (lift_beat, 0)],
                       chain=[lambda x: fx.comp(x, -22, 4, 10, 140, 3), lambda x: fx.parallel_sat_bass(x, mix_db=-8),
                              lambda x: fx.eq(x, [('peak', 900, -2, 1)])], render_opts={'release': 0.15}))
     # ---------------- guitars: clean offbeat chops (L, lower before the lift) + muted 8th riff (R)
@@ -71,6 +79,7 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
         r = T.bass_note(chord_at(o), 40, 51) + 12
         riff = [(0, r), (0.5, r), (1, r + 7), (1.5, r + 12), (2, r + 10 if bar % 4 == 3 else r + 7), (2.5, r), (3, r + 5 if bar % 2 else r + 7), (3.5, r)]
         gm += [(o + b, 0.22, n, 74 + (10 if b in (0, 2) else 0)) for b, n in riff]
+    gc = [n for n in gc if n[0] < button_beat - 0.05]; gm = [n for n in gm if n[0] < button_beat - 0.05]
     # button: slow downstroke
     vb = T.voicing('A6/9', 57, 78)
     gc += T.strum(button_beat, 9, [45, 52] + vb, 92, down=True, spread_ms=38, bpm=G.bpm, opts={'release': 1.4})
@@ -83,10 +92,7 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
              chain=[lambda x: fx.hpf(x, 220, 2), lambda x: fx.eq(x, [('peak', 2000, -3, 0.9)])], gain_auto=gauto),
     ]
     # ---------------- hook: Surge pluck doubled by warm upright piano (no chimes), only in the gaps
-    motifs = [[(0, 0.5, 73, 92), (0.5, 0.5, 76, 88), (1.0, 1.0, 81, 96)],                 # reveal sparkle (up)
-              [(0, 0.5, 78, 90), (0.5, 0.5, 76, 84), (1.0, 0.75, 73, 90)],                # answer (down)
-              [(0, 0.5, 74, 90), (0.5, 0.5, 76, 86), (1.0, 0.5, 78, 90), (1.5, 0.75, 81, 94)],
-              [(0, 0.5, 80, 90), (0.5, 1.0, 76, 88)]]
+    motifs = motifs or MOTIFS
     hook = []
     for gb, m in zip(gap_beats, motifs): hook += T.shift(m, gb)
     hook += [(button_beat, 2.0, 81, 96), (button_beat, 2.0, 76, 80)]

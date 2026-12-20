@@ -1,0 +1,40 @@
+{
+ "music_master": {
+  "lufs_i": -16.0,
+  "true_peak_dbtp": -1.91,
+  "tilt_rms_dev_db_63_8k": 2.08,
+  "phone_loss_lu": 1.55,
+  "flags": []
+ },
+ "mix_preview": {
+  "lufs_i": -16.09,
+  "true_peak_dbtp": -1.65,
+  "phone_loss_lu": 0.78,
+  "flags": [
+   "tonal balance outliers: 63 Hz -12.5, 125 Hz -13.2"
+  ]
+ },
+ "ffmpeg_mix": {
+  "I_lufs": -16.1,
+  "LRA": 3.0,
+  "true_peak_dbtp": -1.7
+ },
+ "vo_lufs_in_speech": -14.94,
+ "music_lufs_in_speech": -29.38,
+ "music_lufs_in_gaps": -26.32,
+ "music_under_vo_gap_lu": 12.75,
+ "sync_s": {
+  "lift": 9.6,
+  "bass_in": 4.8,
+  "button": 17.4,
+  "end": 20.4,
+  "hooks": [
+   4.125,
+   6.0,
+   8.574,
+   15.3
+  ]
+ },
+ "bpm": 100,
+ "frames_per_beat": 18.0
+}
