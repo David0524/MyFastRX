@@ -1,0 +1,166 @@
+# Vial lookdev: Video 2 "GLP-1 Prices Just Dropped" (Dec 20, 2026)
+
+Photoreal 3D vials for the premium ad, built entirely in code and rendered in **Blender 5.3.1 Cycles (CPU + OIDN)**,
+as planned in `../research/02_3d_vials.md`. This is the lookdev only: no animation has been rendered yet.
+
+Previews (540×960 JPG): `previews/vial_lookdev/`. Contact sheet: `previews/vial_lookdev/contact_sheet.jpg`.
+Turntable (540×960, 48 frames, 360°): `previews/vial_lookdev/turntable.mp4`. Full 16-bit PNGs stay out of git
+(`tools/blender/out/`, regenerate with the commands below).
+
+## Self-review fixes made during lookdev
+
+| Found | Fix |
+|---|---|
+| ℞ glyph read as "Px" (client) | Plain "Rx only" in Geist |
+| Dispersion: yellow cast + colour noise in the glass | Dispersion off (invisible in real borosilicate anyway) |
+| Wall-glow light sat in front of the vial and cut a lit wedge across the label | Moved behind the vial |
+| Glass edges grey, not defined | Black flags moved behind-side, just outside frame |
+| Sawtooth edge in the neck at 1:1 | Stopper plug was intersecting the glass bore; now 0.03 mm inside, same segment count |
+| Crimp wrinkles aliasing through the glass | Removed the high-frequency fold term |
+| Stopper too dark through the glass | Lighter bromobutyl grey |
+| Navy set: label read grey | Light-linked fill (label/cap only) raised; navy sweep unaffected |
+| Light set: visible floor/cove seam on the wide pair shot | Uniform sweep roughness, bigger cove radius |
+
+## How to reproduce
+
+```bash
+python3 -m venv bl && bl/bin/pip install bpy==5.3.1           # Blender 5.3.1 as a Python module (Python 3.13 wheel, bundles OIDN 2.5 + Embree)
+tools/blender/fetch_assets.sh                                   # Poly Haven CC0 HDRI -> tools/blender/cache/ (not in git)
+python3 tools/blender/label_art.py                              # label textures -> tools/blender/cache/
+bl/bin/python tools/blender/vial.py --shot sema_light --samples 128            # one 1080x1920 still -> tools/blender/out/
+bl/bin/python tools/blender/vial.py --list                                      # all shots
+bl/bin/python tools/blender/vial.py --shot turntable --samples 32 --scale 0.5 --frames 48
+python3 tools/blender/contact_sheet.py OUT_DIR shot:caption ...
+```
+
+Installed with the **pip wheel `bpy==5.3.1`** (it works with this container's Python 3.13.18); the official tarball was not
+needed. `CUEW initialization failed` on start-up is harmless (no CUDA in this container).
+
+## What is built (`tools/blender/vial.py`)
+
+All geometry is revolved from 2D profiles in millimetres (scene in metres, so f-stops and DOF are physical).
+
+| Part | Spec | Notes |
+|---|---|---|
+| Glass | ISO 8362-1 **10R**: OD 24.0, wall 1.0, neck OD 16.5, bore 12.6, crown OD 20.0, height 45.0, heel R2, push-up bottom 0.45 | Closed solid shell (outer + inner surface), S-shaped shoulder from two tangent arcs, R0.8 crown edges, thick (~2 mm) neck wall. 256 segments. |
+| Stopper | Grey bromobutyl serum stopper, plug Ø12.54 × 8.4 mm (sits 0.03 mm inside the bore so faceted surfaces never intersect) with centre dimple, flange Ø19.8 | Visible through the neck below the seal (the dark plug that makes the neck read as glass). |
+| Seal | ISO 8362-3 **20 mm** crimp: 0.2 mm aluminium, skirt Ø20.8, crimp rolled under the crown with 20 soft wrinkles | Clear-lacquered alu: metallic, roughness ~0.34, anisotropic around the axis, faint embossed texture + lacquer coat. |
+| Flip-off button | Ø20.9 × 2.9 mm matte polypropylene, R0.5 edge, faint moulding ring, tear-off notch on the rim | Roughness 0.48, low SSS. A glossy cap is a classic CG tell. |
+| Liquid | Clear aqueous, IOR 1.336, fill line at 26.3 mm (just above the label), **meniscus** rising 0.9 mm at the wall | Overlaps the inner glass by 0.03 mm (standard Cycles glass/liquid interface). Visible fill ≈ 9.5 mL; "appearance may vary". |
+| Label | 62 × 20.5 mm paper, 0.085 mm thick, wraps ~293°, ~13 mm clear window at the back | Free ends lift 0.16 mm off the glass; printed side, glued side (white with faint print show-through, seen through the back window), sharp rims. |
+
+Imperfections (all deliberately faint): glass micro-roughness noise (0–0.012), one fingerprint smudge (concentric ridges,
+roughness +0.075 max) on the upper left-back body where only a passing highlight reveals it, vertical tube-drawing
+waviness in the glass normal, slight tonal noise on the sweep, paper fibre bump on the label, ink glossier than paper.
+No dust or scratches (it would read as "dirty pharma").
+
+### Label (`tools/blender/label_art.py`)
+
+Generated with PIL at 3× supersampling, downsampled to **6200 × 2050 px (100 px/mm)** and softened by ~1 px so print
+edges aren't vector-perfect. Fonts: Geist (the ad's own) + DM Sans. One shared design; only the drug name and the accent
+colour change.
+
+- Front: "Compounded" / **Semaglutide** or **Tirzepatide** (exact spelling, reads "Compounded Semaglutide"), accent rule,
+  "For subcutaneous injection", **"Rx only"** (accent "Rx").
+- Sides: blank Lot / Exp fields; "Keep out of reach of children." "Use only as directed."
+- Top accent band + navy hairline, bottom accent band. White stock (#FAFAF8).
+- **Not on the label:** dose, concentration, manufacturer, MyFastRx name/logo, any real manufacturer's trade dress.
+- Fix (client, Dec 20): the first version used the ℞ glyph (U+211E); at label size it read as "Px". It is now plain
+  "Rx" text in Geist Bold.
+
+### Cap / accent colours (proposal)
+
+| Drug | Cap + label accent | Why |
+|---|---|---|
+| Semaglutide | Brand **teal #14A3B8** | Matches the approved reference vial (`images/vial_semaglutide_v2.png`, teal flip-off) and the ad's teal. |
+| Tirzepatide | Brand **blue #0071FE** | The logo blue; clearly distinct from teal at a glance, still on-brand. |
+
+Both are real flip-off colours (blue and teal/aqua are stock West/Datwyler button colours) and neither copies a brand
+product. Text is brand navy #001D45 on both.
+
+## Light and shading
+
+- **Bright field** (`rig_light`): pale cool sweep (#E8EBF0, matte wall, softer floor), two tall strip lights behind-side
+  (vertical pharma highlights), top softbox, big front-left fill, a light-linked fill on label/cap only, a small glow on
+  the wall behind the vial, and **two black flags** just outside frame (camera-invisible) that draw the dark glass edges.
+  Poly Haven `monochrome_studio_02` HDRI (CC0, dark ceiling + rectangular softboxes) at 0.12 for richness only.
+- **Dark field / brand navy** (`rig_navy`): navy sweep (#051A3C) with a glossy floor reflection, strips *behind* the vial
+  for bright edge lines, a cool wall glow for depth, restrained general fill, a light-linked fill so the white label
+  stays clean white without lifting the navy.
+- Glass: IOR 1.471 (Type I borosilicate), roughness ≈0, faint green-blue volume absorption (only visible on long paths:
+  edges and the thick neck). **Dispersion off**: at Abbe 65 it is invisible in a real photo, and in Cycles it only added
+  colour noise and a yellow cast at practical sample counts.
+- Camera: 100 mm lens, vertical 36 mm sensor fit, 2–3° above label height (pharma packshot angle), f/22 physical (the
+  whole vial sharp, sweep soft); macro at f/11 focused on the neck.
+- Colour: **Khronos PBR Neutral** view transform (keeps brand blues accurate), exposure +0.25 on the light set.
+  Film grain is left for the Chromium composite so 3D and type share one grain.
+- Cycles: adaptive sampling (threshold 0.01, min 32), OIDN with albedo+normal and the accurate prefilter, 24 bounces
+  (transmission 24, glossy 8, diffuse 3), refractive caustics on, filter glossy 0.4, indirect clamp 6, path guiding on,
+  fixed seed 7, 16-bit PNG.
+
+## Entry points (for the animatic / sprite sessions)
+
+`tools/blender/vial.py` (run with the bpy 5.3.1 Python: `bl/bin/python tools/blender/vial.py ...`):
+
+| Flag | Meaning |
+|---|---|
+| `--shot NAME` | `sema_light`, `tirz_light`, `sema_navy`, `tirz_navy`, `pair_light`, `pair_navy`, `macro_light`, `macro_navy`, `sema_alpha`, `tirz_alpha`, `turntable` (`--list` prints them). Shots live in the `SHOTS` dict: vials `[(drug, (x_mm, y_mm), rot_deg)]`, `rig`, camera kwargs, optional `res`. |
+| `--samples N` | Cycles samples (adaptive, threshold `--threshold`, default 0.01). 128 for hero stills; 64 holds on stills; motion test pending. |
+| `--scale F` | resolution percentage (1.0 = 1080×1920, or the shot's `res`). |
+| `--fill F` | liquid level: `0..1` = fraction of the cylindrical inner body (0 = empty, 1 ≈ top of the body), `>1` = fill line in mm above the base. Default 26.3 mm (just above the label so the line reads). For the "any dose" beat, 0.30 / 0.48 / 0.62 work directly. |
+| `--rig light\|navy` | override the shot's set: `light` = bright field (pale sweep, black flags, strips behind-side), `navy` = dark field (brand-navy sweep, glossy floor, strips behind). |
+| `--transparent vial\|shadow\|both` | RGBA, straight alpha, 16-bit PNG. `vial`: sweep hidden from the camera but still refracted/reflected by the glass, so the glass is never "empty" (composite on a backdrop of similar tone). `shadow`: shadow-catcher pass only (vial camera-invisible). `both`: vial + caught shadow. |
+| `--seed N` | Cycles seed (default 7, fixed, so frame ranges rendered in different sessions stitch cleanly). |
+| `--frames N --frame-range a:b` | turntable / sequences: frame `f` rotates the vials `360°·f/N`; render a sub-range per session. |
+| `--exposure EV`, `--tag S`, `--out DIR`, `--save-blend` | misc; timings are appended to `OUT/timings.jsonl`. |
+
+In Python: `build_vial(drug, loc=(x,y,z) metres, rot_deg, name, fill)` returns `(root_empty, parts)`; `rig_light()` /
+`rig_navy()` build the set; `frame_cam(target_z_mm, frame_h_mm, elev_deg, azim_deg, lens, fstop, target_xy, focus_y_mm)`
+places the camera; `render_settings(samples, scale, exposure, threshold)`; `setup_transparent(mode, roots)`.
+Units: metres (built from mm × 0.001), Z up, vial base at z=0, label front faces −Y, camera on −Y looking +Y.
+Drugs: `semaglutide` (teal #14A3B8 cap/accent), `tirzepatide` (blue #0071FE); caps are locked.
+Before the first run: `tools/blender/fetch_assets.sh` and `python3 tools/blender/label_art.py` (write to `tools/blender/cache/`).
+
+## Timings (4 vCPU Xeon @ 2.1 GHz, 1080×1920, one vial, OIDN)
+
+Measured with `vial.py` on `sema_light` (single vial, light set), adaptive threshold 0.01, OIDN accurate prefilter:
+
+| Samples | Time / frame | Mean abs. diff vs 256 spp (8-bit) | Verdict |
+|---|---|---|---|
+| 64 | **267 s** (4.4 min) | 0.45 / 255 | Indistinguishable from 256 at full size on a still. Faint denoiser smoothing in the neck refractions only at 200 %. |
+| 128 | **540 s** (9.0 min) | 0.38 / 255 | Used for the hero stills. |
+| 256 | **1084 s** (18 min) | (reference) | No visible gain over 128. |
+| 128, bounces 12 instead of 24 | 513 s (−5 %) | 0.61 / 255, max 137 | **Rejected**: terminated paths darken the neck and shoulder edges. Keep 24. |
+
+Other shots at 128 spp: pair (two vials) 578–602 s; macro (f/11, glass fills the frame) 939 s.
+Turntable (540×960, 32 spp): ~37 s/frame (in progress, mp4 follows in the next push).
+
+Observations:
+- Cost scales **linearly** with samples: adaptive sampling hardly stops early because glass, liquid and refracted
+  backdrop cover most of the frame. OIDN itself is ~2–3 s of each frame.
+- My research estimate (1.5–4 min at 128–256 spp) was optimistic by ~3×; these numbers replace it.
+
+**Estimate for N frames** (one 4-vCPU session): `N × 4.4 min` at 64 spp or `N × 9 min` at 128 spp.
+- 18 s × 30 fps = 540 frames: 40 h (64 spp) / 81 h (128 spp) on one session.
+- Realistic plan, 3D only in the vial beats (~9 s = 270 frames): 20 h at 64 spp → **~2.5 h wall time on 8 parallel
+  sessions** (fixed seed, frame ranges stitch cleanly: `--frame-range a:b`).
+- Further cuts: render the vial plate once for all three aspect ratios (central safe square), `adaptive_threshold`
+  0.02, and a render border around the vials when the camera is locked.
+- Recommendation: **96–128 spp for moving shots**. 64 spp holds on stills, but OIDN at low spp can "boil" across
+  frames on glass; that needs a 2 s motion test before committing to 64.
+
+
+## Open questions
+
+1. **Cap colours**: Semaglutide teal #14A3B8, Tirzepatide blue #0071FE (proposal above). OK, or swap?
+2. **Fill level**: the liquid line sits just above the label so it reads (≈9.5 mL in a 10R vial). Real compounded fills
+   are often 1–5 mL (the line would hide behind the label). Keep the readable fill under "appearance may vary"?
+3. **Side-panel copy**: "Keep out of reach of children." / "Use only as directed." / blank Lot and Exp. Fine, or
+   should the sides stay blank?
+4. **Backdrop per beat**: light (bright field) and navy (dark field) both hold up. Which goes where in the animatic is
+   for the timeline session; the navy set is the more "premium" read.
+5. **Render budget**: approve fanning out to parallel sessions for the final plates (see estimate), and a 2 s motion
+   test at 64 vs 128 spp first.
+6. Not done yet, on purpose: MNEE shadow caustics (the bright spot in the vial's shadow; costly, test on the motion
+   test), motion blur (only matters once there is motion), the Chromium composite with grain.
+
