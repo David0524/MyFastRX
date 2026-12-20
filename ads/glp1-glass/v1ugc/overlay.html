@@ -17,18 +17,30 @@
 .st .p .sa{font-weight:600;color:#334760;letter-spacing:0;margin-right:.35em}
 .st .p .mo{font-weight:700;color:#0058D6;letter-spacing:0}
 .st .q{font-weight:600;color:#334760}
+.sb{position:absolute;left:50%;background:#fff;border-radius:34px;color:#001E46;display:flex;flex-direction:column;align-items:flex-start;
+  box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 2px 6px rgba(0,20,50,.10),0 22px 60px rgba(0,20,50,.30)}
+.sb .tag{display:flex;align-items:center;font-weight:700;letter-spacing:.13em;color:#0058D6}
+.sb .dot{border-radius:50%;flex:none}
+.sb .sa{white-space:nowrap;font-weight:600;color:#334760;letter-spacing:-.005em}
+.sb .p{display:flex;align-items:flex-start;font-weight:700;letter-spacing:-.045em;line-height:.86;color:#001E46;font-feature-settings:"tnum" 0,"ss01" 1}
+.sb .p .cur{font-weight:700;letter-spacing:0;color:#001E46}
+.sb .p .mo{font-weight:600;color:#0058D6;letter-spacing:-.01em;align-self:flex-end}
+.sb .rule{height:2px;background:#E6EBF2;border-radius:2px;align-self:stretch}
+.sb .q{font-weight:600;color:#334760;display:flex;align-items:center}
 .disc{position:absolute;left:0;width:100%;display:flex;justify-content:center}
-.disc div{color:rgba(255,255,255,.93);font-weight:500;text-align:center;text-wrap:balance;text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.disc div{color:rgba(255,255,255,.86);font-weight:500;text-align:center;text-wrap:balance;text-shadow:0 1px 2px rgba(0,0,0,.55)}
 </style></head><body><div id="ov"></div><script>
-const P=new URLSearchParams(location.search);
+const P=new URLSearchParams(location.search); const CARD=P.get('card')||'B';
+const DRUGC={Semaglutide:'#14A3B8',Tirzepatide:'#0071FE'};
 // Per-format layout, in OUTPUT pixels. crop = source y offset of the 1080-wide video.
 const L={
- '9x16':{w:1080,h:1920,crop:0,  capC:1065,capFs:60,capW:900, stTop:892,stS:.94,   discB:1246,discFs:29,discW:940,scrim:[880,1920]},
- '4x5': {w:1080,h:1350,crop:250,capC:862, capFs:56,capW:860, stTop:725,stS:.9,  discB:1100,discFs:27,discW:880,scrim:[640,1350]},
- '1x1': {w:1080,h:1080,crop:270,capC:765, capFs:52,capW:860, stTop:648,stS:.82, discB:978, discFs:26,discW:880,scrim:[600,1080]}
+ '9x16':{w:1080,h:1920,crop:0,  capC:1065,capFs:60,capW:900, stTop:892,stS:.94, stB:1250,cS:1,   discB:1332,discFs:23,discW:960,scrim:[880,1920]},
+ '4x5': {w:1080,h:1350,crop:250,capC:862, capFs:56,capW:860, stTop:725,stS:.9,  stB:1226,cS:.92, discB:1306,discFs:22,discW:960,scrim:[640,1350]},
+ '1x1': {w:1080,h:1080,crop:270,capC:765, capFs:52,capW:860, stTop:648,stS:.82, stB:968, cS:.82, discB:1044,discFs:21,discW:980,scrim:[600,1080]}
 }[P.get('fmt')||'9x16'];
 let TL=null;
 const ov=document.getElementById('ov'); ov.style.width=L.w+'px'; ov.style.height=L.h+'px';
+if(P.get('bg')){ov.style.backgroundImage=`url(${P.get('bg')})`;ov.style.backgroundSize='cover';}
 const ease=k=>1-Math.pow(1-Math.min(1,Math.max(0,k)),3);
 const back=k=>{k=Math.min(1,Math.max(0,k));const c=1.5;return 1+(c+1)*Math.pow(k-1,3)+c*Math.pow(k-1,2)};
 const chk=s=>`<span class="ck" style="width:${s}px;height:${s}px;margin-right:${s*.32}px"><svg viewBox="0 0 24 24" width="64%" height="64%"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
@@ -43,16 +55,23 @@ function draw(t){
     c.words.forEach(([w,wt],i)=>{const k=ease((t-wt)/0.14); ws+=`<span class="w" style="opacity:${k};transform:translateY(${(1-k)*10}px)">${w}${i<c.words.length-1?' ':''}</span>`;});
     h+=`<div class="cap" style="top:${L.capC-L.capFs*0.75}px;opacity:${1-out}"><div class="capin" style="font-size:${L.capFs}px;max-width:${L.capW}px;line-height:1.12">${ws}</div></div>`;
   }
-  // price stickers
+  // price cards
   for(const s of TL.stickers){ if(t<s.t0-0.01||t>s.t1+0.2) continue;
-    const kin=back((t-s.t0)/0.28), out=ease((t-s.t1)/0.16), S=L.stS;
-    h+=`<div class="st" style="top:${L.stTop}px;width:${780*S}px;padding:${22*S}px 0 ${24*S}px;gap:${8*S}px;transform:translateX(-50%) translateY(${out*12}px) scale(${(0.86+0.14*kin)*(1-out*0.04)});opacity:${ease((t-s.t0)/0.12)*(1-out)}">
+    const kin=back((t-s.t0)/0.30), out=ease((t-s.t1)/0.16), op=ease((t-s.t0)/0.12)*(1-out);
+    if(CARD==='A'){ const S=L.stS;
+    h+=`<div class="st" style="top:${L.stTop}px;width:${780*S}px;padding:${22*S}px 0 ${24*S}px;gap:${8*S}px;transform:translateX(-50%) translateY(${out*12}px) scale(${(0.86+0.14*kin)*(1-out*0.04)});opacity:${op}">
       <div class="e" style="font-size:${28*S}px">${s.drug.toUpperCase()}</div>
       <div class="p"><span class="sa" style="font-size:${40*S}px">Starting at</span><span style="font-size:${92*S}px">$${s.amt}</span><span class="mo" style="font-size:${42*S}px">/mo</span></div>
-      <div class="q" style="font-size:${28*S}px">Select multi-month plans</div></div>`;
+      <div class="q" style="font-size:${28*S}px">Select multi-month plans</div></div>`; continue;}
+    const S=L.cS, st=i=>ease((t-s.t0-0.04-Math.min(i,1)*0.05)/0.20), row=i=>`opacity:${st(i)};transform:translateY(${(1-st(i))*8*S}px)`;
+    h+=`<div class="sb" style="bottom:${L.h-L.stB}px;min-width:${470*S}px;padding:${28*S}px ${42*S}px ${28*S}px;transform-origin:50% 100%;transform:translateX(-50%) translateY(${(1-kin)*16+out*12}px) scale(${(0.9+0.1*kin)*(1-out*0.04)});opacity:${op}">
+      <div class="tag" style="font-size:${23*S}px;margin-bottom:${20*S}px;${row(0)}">${s.drug.toUpperCase()}</div>
+      <div class="p" style="${row(1)}"><span class="sa" style="font-size:${34*S}px;align-self:flex-end;margin:0 ${14*S}px ${7*S}px 0">Starting at</span><span class="cur" style="font-size:${52*S}px;margin:${8*S}px ${3*S}px 0 0">$</span><span style="font-size:${124*S}px">${s.amt}</span><span class="mo" style="font-size:${42*S}px;margin:0 0 ${5*S}px ${5*S}px">/mo</span></div>
+      <div class="rule" style="margin:${24*S}px 0 ${18*S}px;${row(2)}"></div>
+      <div class="q" style="font-size:${28*S}px;${row(2)}">Select multi-month plans</div></div>`;
   }
   // disclaimer, always
-  h+=`<div class="disc" style="bottom:${L.h-L.discB}px"><div style="font-size:${L.discFs}px;line-height:1.3;max-width:${L.discW}px">${TL.disclaimer}</div></div>`;
+  h+=`<div class="disc" style="bottom:${L.h-L.discB}px"><div style="font-size:${L.discFs}px;line-height:1.28;max-width:${L.discW}px">${TL.disclaimer}</div></div>`;
   ov.innerHTML=h;
 }
 window.setup=async()=>{TL=await (await fetch('timeline.json')).json(); await document.fonts.ready; window.READY=true;};
