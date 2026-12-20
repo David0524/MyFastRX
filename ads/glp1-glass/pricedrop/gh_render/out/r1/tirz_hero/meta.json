@@ -1,0 +1,23 @@
+{
+ "job": "tirz_hero",
+ "vial": "tirz",
+ "world": "dark",
+ "rig": "navy",
+ "rot_deg": -8,
+ "elev_deg": 7.0,
+ "home": [
+  215,
+  702.5,
+  630.0
+ ],
+ "crop": {
+  "x0": -7.0,
+  "y0": 330.5,
+  "w": 444,
+  "h": 744
+ },
+ "vial_mm": 51.0,
+ "frame_h_mm": 60.18,
+ "samples": 128,
+ "source": "tools/blender/vial.py (lookdev)"
+}
