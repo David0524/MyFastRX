@@ -2,7 +2,7 @@
  "sync_s": {
   "accents": [
    1.0,
-   6.9333
+   7.0
   ],
   "benefits": [
    9.0,
@@ -21,12 +21,12 @@
  },
  "vo": "v2_pricedrop_vo_take4.mp3",
  "vo_offset_s": 0.0,
- "music_under_vo_gap_lu": 8.76,
+ "music_under_vo_gap_lu": 8.8,
  "music_master": {
-  "lufs_i": -14.01,
+  "lufs_i": -14.0,
   "true_peak_dbtp": -1.15,
-  "tilt_rms_dev_db_63_8k": 3.03,
-  "phone_loss_lu": 2.99,
+  "tilt_rms_dev_db_63_8k": 3.04,
+  "phone_loss_lu": 2.97,
   "flags": [
    "tonal balance outliers: 8000 Hz -5.6"
   ]
@@ -34,9 +34,9 @@
  "mix": {
   "lufs_i": -14.04,
   "true_peak_dbtp": -1.15,
-  "phone_loss_lu": 0.09,
+  "phone_loss_lu": 0.06,
   "flags": [
-   "tonal balance outliers: 63 Hz -11.0, 125 Hz -12.2"
+   "tonal balance outliers: 63 Hz -10.9, 125 Hz -12.2"
   ]
  },
  "ffmpeg_mix": {
