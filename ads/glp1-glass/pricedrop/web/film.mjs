@@ -39,22 +39,29 @@ function motionPx(f) {
     const fast = ['gravity', 'slideR'].includes(el.anim_in) ? 600 : el.anim_in === 'strike' ? 120 : 100;
     if (el.f_in != null && el.f_land != null && f >= el.f_in - 1 && f <= el.f_land + 1) m = Math.max(m, fast);
     if (el.f_out != null && f >= el.f_out - 1 && f <= el.f_gone) m = Math.max(m, 600);
-    if (el.kind === 'sharedCard' && f >= el.f_in - 1 && f <= el.f_land + 1) m = Math.max(m, 30);
+    if (el.kind === 'sharedCard' && f >= el.f_in - 1 && f <= el.f_land + 1) m = Math.max(m, 60);
   }
   return m;
 }
 
-function cardName(f) { const k = Math.floor(f - CARD.f_in); return k < CARDM.build_frames ? 'k' + String(k).padStart(3, '0') : 'final'; }
+function cardName(f) {   // nearest quarter-frame pose of the build-in, then the complete card
+  const q = Math.round((f - CARD.f_in) * CARDM.sub); return q < CARDM.build_frames * CARDM.sub ? 'q' + String(Math.max(0, q)).padStart(4, '0') : 'final'; }
+// the hold is never frozen: a slow 2 % push-in of the whole card (layout unchanged), from build end to the last frame
+function cardPush(f) { const p = Math.max(0, Math.min(1, (f - CARD.f_land) / (TL.frames - 1 - CARD.f_land))); return 1 + 0.02 * (p * p * (3 - 2 * p) * 0.5 + p * 0.5); }
 function layer(f, jx, jy, wantMeta) {
   if (CARD && f >= CARD.f_in) {               // end card: the shared component's own frame, nothing of ours on top
     const cam = S3.cameraState(f, R), n = CARDM ? cardName(f) : null;
     cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalAlpha = 1; cg.globalCompositeOperation = 'source-over';
     if (!n || !CARDI[n]) { cg.fillStyle = '#ff00ff'; cg.fillRect(0, 0, F.w, F.h); return {meta: [{id: 'endcard:missing', role: 'error', text: 'missing end card frame', px: 0, color: '#000000', alpha: 1, bbox: [0, 0, 1, 1], settled: false}], bg: null, cam}; }
-    cg.drawImage(CARDI[n], jx, jy);
+    const k = cardPush(f), cx = F.w / 2, cy = F.h / 2;
+    cg.fillStyle = '#F7F7F7'; cg.fillRect(0, 0, F.w, F.h);
+    cg.save(); cg.translate(cx + jx, cy + jy); cg.scale(k, k); cg.translate(-cx, -cy); cg.drawImage(CARDI[n], 0, 0); cg.restore();
     let bg = null;
     if (wantMeta) { const t = document.createElement('canvas'); t.width = F.w; t.height = F.h; const tg = t.getContext('2d');
+      tg.translate(cx, cy); tg.scale(k, k); tg.translate(-cx, -cy);
       tg.drawImage(CARDI[n === 'final' && CARDI.final_bg ? 'final_bg' : n] ?? CARDI[n], 0, 0); bg = tg.getImageData(0, 0, F.w, F.h).data; }
-    return {meta: wantMeta ? CARDM.frames[n].map(x => ({...x})) : null, bg, cam};
+    const sc = b => [cx + (b[0] - cx) * k, cy + (b[1] - cy) * k, cx + (b[2] - cx) * k, cy + (b[3] - cy) * k];
+    return {meta: wantMeta ? CARDM.frames[n].map(x => ({...x, px: x.px * k, bbox: sc(x.bbox)})) : null, bg, cam};
   }
   const cam = S3.cameraState(f, R);
   const c3 = S3.render(f, R, jx, jy);

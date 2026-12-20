@@ -86,3 +86,20 @@ def transpose(notes, semis): return [(n[0], n[1], n[2] + semis) + tuple(n[3:]) f
 def between(notes, b0, b1): return [n for n in notes if b0 <= n[0] < b1]
 
 def scale_vel(notes, f): return [(n[0], n[1], n[2], max(1, min(127, int(n[3] * f)))) + tuple(n[4:]) for n in notes]
+
+def perform(notes, bpm, seed=0, roll_ms=(4, 14), vel=7, ms=5, accent_first=True):
+    """Make block chords/stabs sound played: notes starting together are rolled by a few ms (direction varies),
+    each note gets its own velocity (top voice slightly louder) and the chord a small timing offset."""
+    rng = random.Random(seed); bps = bpm / 60.0; groups = {}
+    for n in notes: groups.setdefault(round(n[0], 4), []).append(n)
+    out = []
+    for t, g in sorted(groups.items()):
+        g = sorted(g, key=lambda n: n[2]); up = rng.random() < 0.7
+        roll = rng.uniform(*roll_ms) / 1000.0 if len(g) > 1 else 0.0
+        t0 = t + rng.gauss(0, ms / 3 if abs(t - round(t)) < 1e-6 else ms) / 1000.0 * bps
+        order = g if up else g[::-1]
+        for i, n in enumerate(order):
+            dt = (roll * i / max(1, len(g) - 1)) * bps
+            v = n[3] + rng.randint(-vel, vel) + (4 if n[2] == g[-1][2] else 0) - (3 if i and accent_first else 0)
+            out.append((max(0.0, t0 + dt), n[1], n[2], max(1, min(127, int(v)))) + tuple(n[4:]))
+    return out

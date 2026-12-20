@@ -1,5 +1,27 @@
 # Video 2 "GLP-1 Prices Just Dropped": storyboard, type system, timeline, animatic
 
+> **Revision 2 (Dec 20, client feedback). Where this and the sections below disagree, this wins.**
+> - **Vials are Blender Cycles only** (the lookdev `tools/blender/vial.py`); the three.js vials are deleted. Each shot locks
+>   the vial angle. Every vial is a transparent-film Cycles sprite (the lookdev rig's sweep is hidden from the camera but
+>   still refracted by the glass), moved and scaled in 2D. Only the light sweeps (37 frames per hero) and the liquid
+>   beat (40 frames per pair vial) are rendered sequences: **190 sprite renders**, shared by both voice versions
+>   (`pricedrop/blender/render_plates.py`, about 40 s per hero frame and 18 s per pair frame at 64 spp).
+> - **Two versions, one per voice**: `python3 pricedrop/build_timeline.py` writes `timeline_gia4.json` and
+>   `timeline_talia1.json`, plus `sync_<vo>.json` for the music session. It's the same edit; the type beats follow each
+>   measured read (VO offset 0). Both are **18.5 s (555 frames)**.
+> - **End card**: the shared V1/V2 component `endcard/endcard.html`, hard cut on the 14.0 s downbeat, with the
+>   Cycles card vials; `pricedrop/endcard_frames.mjs` renders it per build-in frame. My earlier end card (§3 S5, §4
+>   end-card sizes) is retired.
+> - **Sound**: no chimes, bells, tinks, shimmers or stings. The SFX are whooshes, soft impacts, paper/stamp sounds and
+>   one subtle riser (QA enforces this). The music session's locked mix is muxed in.
+> - **Strike** on "membership fees" stays until the line exits. **Liquid**: the lookdev label covers 4-24.5 mm and the
+>   shoulder starts at 29.4 mm, so the level rests at 27 mm (just above the label) and swings 25.2 ↔ 29.2 mm in
+>   opposite directions in the two vials. The camera is raised 8° so the meniscus reads, and a fine blue level line
+>   tracks each meniscus (no numbers).
+> - Event frames per voice (Gia / Talia): $58 lands f45 / f45 (VO "dropped" f45 / f52); whip f158 / f173; $79 lands
+>   f165 / f180; tilt f263 / f278; SAME PRICE f270 / f285; NO stamp f330 / f338; DELIVERED f375 / f368; silent beat
+>   f405-419; end card f420; end f554.
+
 Premium 18.0 s Meta ad: female VO, kinetic type, two 3D glass vials, end card. No person on screen. Built in code.
 This document covers the board, the typography and layout system, the shared timeline, and the animatic harness. The
 vials in the animatic are three.js placeholders; the final vials are Blender Cycles plates driven by the same timeline

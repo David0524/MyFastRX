@@ -17,7 +17,8 @@ declare -A ZIP=(
   [caveman-cosmonaut]=$G/karoryfer.caveman-cosmonaut/releases/download/v1.001/Karoryfer.Caveman_Cosmonaut.v1.001.zip
   [osiris-piano]=$G/Osiris_Piano/releases/download/v0.925/Osiris_Piano_0925.zip
 )
-want=("$@"); [ ${#want[@]} -eq 0 ] && want=("${!ZIP[@]}" upright-piano-kw vcsl vsco2ce wyzowl-sfx)
+OGA=https://opengameart.org/sites/default/files
+want=("$@"); [ ${#want[@]} -eq 0 ] && want=("${!ZIP[@]}" upright-piano-kw vcsl vsco2ce wyzowl-sfx foley)
 for n in "${want[@]}"; do
   [ -f "$L/$n/.done" ] && { echo "have $n"; continue; }
   echo "== $n"; rm -rf "$L/$n"; mkdir -p "$L/$n"
@@ -31,6 +32,13 @@ for n in "${want[@]}"; do
     vsco2ce)
       git clone -q --depth 1 --filter=blob:none --sparse -b SFZ https://github.com/sgossner/VSCO-2-CE.git "$L/$n"
       git -C "$L/$n" sparse-checkout set Brass Strings Percussion ;;
+    foley)  # recorded CC0 foley for Video 2 (OpenGameArt; licences + hashes in audio/LICENSES.md)
+      mkdir -p "$L/_foley"; rmdir "$L/$n" 2>/dev/null || true
+      for z in RPGsounds_Kenney.zip book_flips_-_starninjas.zip "Owlish%20Media%20Sound%20Effects.zip"; do
+        d="$L/_foley/pk_$(echo "${z%.zip}" | sed 's/%20/_/g')"; mkdir -p "$d"
+        curl -fL --retry 4 -o "$d/x.zip" "$OGA/$z" && (cd "$d" && unzip -q -o x.zip && rm x.zip)
+      done
+      mkdir -p "$L/$n" ;;
     wyzowl-sfx)
       git clone -q --depth 1 https://github.com/wyzowl/sfx-kit.git "$L/$n" ;;
     *)

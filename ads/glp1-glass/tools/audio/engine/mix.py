@@ -59,6 +59,7 @@ class Song:
     bus_chains: dict = field(default_factory=dict)
     pump_times_beats: list = field(default_factory=list)
     duck_key: Optional[np.ndarray] = None          # VO stem (2,N) for under-dialogue beds
+    duck_exclude: list = field(default_factory=list)  # buses not ducked (e.g. 'hook': answers that only play in VO gaps)
     duck: dict = field(default_factory=dict)       # kwargs for fx.duck_from_key; applied to music/drums/bass/fx
     sfx_duck_db: float = 0.0                       # music dips under SFX hits by this much
     master: dict = field(default_factory=dict)     # target_lufs, ceiling_db, glue (bool), tone (list)
@@ -162,7 +163,9 @@ def render_song(song: Song, outdir, stems=True, verbose=True):
     duck_amt = None
     if song.duck_key is not None:
         key = fx.pad_to(fx.st(song.duck_key), N)
-        for b in music_buses: buses[b], duck_amt = fx.duck_from_key(buses[b], key, **song.duck)
+        for b in music_buses:
+            if b in song.duck_exclude: continue
+            buses[b], duck_amt = fx.duck_from_key(buses[b], key, **song.duck)
     mixbus = sum(buses.values())
     # master
     m = song.master

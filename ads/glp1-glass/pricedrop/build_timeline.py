@@ -79,9 +79,11 @@ C = dict(
     ice='#E3ECF8', white='#FFFFFF', slate='#334760', mist='#C9D6EA',
     ink_dark='#031A3F', ink_dark2='#08306B')
 WORLDS = {
-    'light': dict(bg_top='#F8F9FB', bg_bot='#DCE6F4', ink=C['navy'], accent=C['blue'], accent_small=C['blue600'],
+    'light': dict(bg_top='#F2F4F7', bg_bot='#DEE3EA',   # centred on the lookdev light sweep #E8EBF0 (refracted in the glass)
+                  ink=C['navy'], accent=C['blue'], accent_small=C['blue600'],
                   fine=C['slate'], rig='bright-field'),
-    'dark': dict(bg_top='#0A2A5E', bg_bot='#020E26', ink=C['white'], accent=C['sky'], accent_small=C['sky'],
+    'dark': dict(bg_top='#0A2552', bg_bot='#03132E',    # centred on the lookdev navy sweep #051A3C
+                 ink=C['white'], accent=C['sky'], accent_small=C['sky'],
                  fine=C['mist'], rig='dark-field'),
     'end': dict(bg_top=C['paper'], bg_bot='#E6EDF7', bg_split=0.46, ink=C['navy'], accent=C['blue'],
                 accent_small=C['blue600'], fine=C['slate'], rig='bright-field'),
@@ -306,13 +308,17 @@ def vial_track(keys, fill_keys, phase=0.0):
 # liquid level (fraction of the body): steady, except "same price at ANY dose" where both levels move while the price holds
 # client: "I don't see the liquid" -> a big, obvious move (about a quarter of the body each way) while SAME PRICE holds
 FILL_N = 40   # the liquid swing, frames (shared Cycles sequence 'fill_000'..'fill_039')
-def fill_curve(k, vial):   # liquid fraction at local frame k of the swing (0..FILL_N-1): 45 % -> 22/72 % -> 72/22 % -> 45 %
-    seg = [(0, .45), (13, .22 if vial == 'sema' else .72), (26, .72 if vial == 'sema' else .22), (39, .45)]
+# Liquid level in mm above the vial base (vial.py --fill > 1 = mm). The lookdev label covers 4.0-24.5 mm and the
+# shoulder starts at 29.4 mm, so the line can only be seen in that band: rest 27.0 (just above the label), swing
+# 25.2 <-> 29.2 with the camera raised 8 deg so the meniscus reads as an ellipse; a fine level line tracks it in 2D.
+FILL_REST, FILL_LO, FILL_HI = 27.0, 25.2, 29.2
+def fill_curve(k, vial):   # level (mm) at local frame k of the swing (0..FILL_N-1)
+    seg = [(0, FILL_REST), (13, FILL_LO if vial == 'sema' else FILL_HI), (26, FILL_HI if vial == 'sema' else FILL_LO), (39, FILL_REST)]
     for (k0, v0), (k1, v1) in zip(seg, seg[1:]):
         if k0 <= k <= k1: return round(v0 + (v1 - v0) * EASE['inOutSine']((k - k0) / (k1 - k0)), 4)
-    return .45
-FILL_SEMA = [dict(f=0, fill=.45, e='hold')] + [dict(f=EV['b1'] + k, fill=fill_curve(k, 'sema'), e='linear') for k in range(FILL_N)] + [dict(f=EV['b1'] + FILL_N, fill=.45, e='hold')]
-FILL_TIRZ = [dict(f=0, fill=.45, e='hold')] + [dict(f=EV['b1'] + k, fill=fill_curve(k, 'tirz'), e='linear') for k in range(FILL_N)] + [dict(f=EV['b1'] + FILL_N, fill=.45, e='hold')]
+    return FILL_REST
+FILL_SEMA = [dict(f=0, fill=FILL_REST, e='hold')] + [dict(f=EV['b1'] + k, fill=fill_curve(k, 'sema'), e='linear') for k in range(FILL_N)] + [dict(f=EV['b1'] + FILL_N, fill=FILL_REST, e='hold')]
+FILL_TIRZ = [dict(f=0, fill=FILL_REST, e='hold')] + [dict(f=EV['b1'] + k, fill=fill_curve(k, 'tirz'), e='linear') for k in range(FILL_N)] + [dict(f=EV['b1'] + FILL_N, fill=FILL_REST, e='hold')]
 
 
 # ------------------------------------------------------------------------------------------------ Cycles plate jobs
@@ -559,10 +565,10 @@ VIALS_BAKED = dict(sema=vial_track(SEMA, FILL_SEMA), tirz=vial_track(TIRZ, FILL_
 for j in PLATES:   # the Cycles render list: voice-independent (local sequence indices), shared by both timelines
     j['home_world'] = to_world(*j['home'])
     j['renders'] = ['still'] + [f'{q["name"]}_{k:03d}' for q in j['seq'] for k in range(q['n'])]
-    j['params'] = {'still': dict(fill=.45, sweep=None)}
+    j['params'] = {'still': dict(fill=FILL_REST, sweep=None)}
     for q in j['seq']:
         for k in range(q['n']):
-            j['params'][f'{q["name"]}_{k:03d}'] = dict(fill=fill_curve(k, j['vial']) if q['name'] == 'fill' else .45,
+            j['params'][f'{q["name"]}_{k:03d}'] = dict(fill=fill_curve(k, j['vial']) if q['name'] == 'fill' else FILL_REST,
                                                       sweep=dict(p=round(k / (q['n'] - 1), 4)) if q['name'] == 'sweep' else None)
 
 TIMELINE = dict(
@@ -595,6 +601,23 @@ if __name__ == '__main__':
     out = os.path.join(HERE, f'timeline_{VOICE}.json')
     with open(out, 'w') as fh: json.dump(TIMELINE, fh, indent=1)
     print('wrote', out, f'{os.path.getsize(out) / 1e3:.0f} kB', '| voice', VX['name'], '| frames', N)
+    # sync points for the music session, in tools/audio/songs/v2_final.py --sync format (seconds)
+    sec = lambda f: round(f / FPS, 4); S = {'accents': [], 'benefits': []}
+    for m in MUSIC:
+        k, L = m['kind'], m['label'].lower()
+        if k == 'drop': S['impact'] = sec(m['f'])
+        elif k in ('fill', 'riser', 'button'): S[k] = sec(m['f'])
+        elif k == 'silence': S['gap'] = sec(m['f'])
+        elif k == 'accent':
+            if '$58' in L: S['price1'] = sec(m['f'])
+            elif '$79' in L: S['price2'] = sec(m['f'])
+            elif 'myfastrx' in L: S['soft_accent'] = sec(m['f'])
+            elif any(w in L for w in ('same price', 'no stamps', 'delivered')): S['benefits'].append(sec(m['f']))
+            else: S['accents'].append(sec(m['f']))
+    S['end'] = N / FPS; S['vo'] = VO_FILE; S['vo_offset_s'] = VO_OFFSET_S; S['voice'] = VX['name']
+    S['whip_cut'] = sec(EV['whip']); S['tilt_cut'] = sec(EV['tilt']); S['endcard'] = sec(EV['end'])
+    json.dump(S, open(os.path.join(HERE, f'sync_{VOICE}.json'), 'w'), indent=1)
+    print('wrote', f'sync_{VOICE}.json', json.dumps(S))
     if '--vo' not in sys.argv and not any(a.startswith('--vo=') for a in sys.argv):   # default: build both voices
         import subprocess
         subprocess.run([sys.executable, __file__, '--vo', 'talia1'], check=True)

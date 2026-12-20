@@ -1,0 +1,14 @@
+{
+ "note": "Video 1 soft foley cues (seconds on the locked cut). level_db = target level of the cue's active part relative to the VO speech loudness (client: 18-24 dB under the voice, felt not heard). Edit times here when the phone insert is shot.",
+ "cues": [
+  {"id": "card_sema_swish", "role": "fabric_swish", "at": 2.73, "sync": "peak_before_land", "level_db": -24},
+  {"id": "card_sema_tick",  "role": "card_tick",    "at": 2.73, "sync": "transient",        "level_db": -20},
+  {"id": "card_tirz_swish", "role": "fabric_swish", "at": 7.85, "sync": "peak_before_land", "level_db": -24},
+  {"id": "card_tirz_tick",  "role": "card_tick",    "at": 7.85, "sync": "transient",        "level_db": -20},
+  {"id": "check_1", "role": "check_tap", "at": 10.65, "sync": "transient", "level_db": -23},
+  {"id": "check_2", "role": "check_tap", "at": 12.53, "sync": "transient", "level_db": -23},
+  {"id": "check_3", "role": "check_tap", "at": 13.91, "sync": "transient", "level_db": -23}
+ ],
+ "pending": ["phone_tap ~16.3 s (fingertip on glass + tiny screen wake) and push-in air whoosh to 17.40 s: times to follow"],
+ "skipped": ["vial glass tink: skipped by design (a glass tink is the kind of ting the client rejected; V2 removed its glass tinks too)"]
+}

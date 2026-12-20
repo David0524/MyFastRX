@@ -1,0 +1,71 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+/* MyFastRx app screen, iOS / SwiftUI idiom: 393 x 852 pt at @3x (1179 x 2556 px).
+   Layers are rendered one at a time (?layer=base|sema|tirz|checks|button|ring) as transparent PNGs; the Blender scene
+   stacks them as planes so each can lift off the glass on its own spring. */
+@font-face{font-family:G;src:url(../../assets/fonts/geist-1.9/Geist-Regular.woff2);font-weight:400}
+@font-face{font-family:G;src:url(../../assets/fonts/geist-1.9/Geist-Medium.woff2);font-weight:500}
+@font-face{font-family:G;src:url(../../assets/fonts/geist-1.9/Geist-SemiBold.woff2);font-weight:600}
+@font-face{font-family:G;src:url(../../assets/fonts/geist-1.9/Geist-Bold.woff2);font-weight:700}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:393px;height:852px;background:transparent;font-family:G;-webkit-font-smoothing:antialiased;color:#001E46}
+.L{position:absolute;inset:0}
+#base{background:linear-gradient(180deg,#F7F7F7 0%,#F7F7F7 30%,#EEF2F8 70%,#E6EDF7 100%)}
+.sb{position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 34px 0 46px;font-weight:600;font-size:17px;letter-spacing:-.02em}
+.sb .r{display:flex;gap:7px;align-items:center}
+.nav{position:absolute;top:58px;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:center}
+.nav img{height:62px;margin:-12px 0}            /* official logo (its own #F7F7F7 matches the page) */
+.title{position:absolute;top:108px;left:20px;font-weight:700;font-size:34px;letter-spacing:-.035em;line-height:41px}
+.sub{position:absolute;top:152px;left:20px;font-size:15px;color:#5A6B82;letter-spacing:-.01em}
+.hdr{position:absolute;left:36px;font-size:13px;color:#6B7A90;letter-spacing:.01em;text-transform:uppercase;font-weight:500}
+.card{position:absolute;left:16px;right:16px;background:#fff;border-radius:22px;box-shadow:0 .5px 0 rgba(0,30,70,.06),0 6px 22px rgba(0,30,70,.06)}
+.drug{position:absolute;left:18px;top:16px;font-weight:600;font-size:17px;letter-spacing:-.02em}
+.drug small{display:block;font-weight:500;font-size:12px;color:#0058D6;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+.price{position:absolute;right:18px;top:15px;text-align:right}
+.price .sa{font-size:12px;color:#5A6B82;font-weight:500}
+.price .n{font-weight:700;font-size:30px;letter-spacing:-.04em;line-height:32px}
+.price .n sup{font-size:16px;vertical-align:top;position:relative;top:3px;margin-right:1px;letter-spacing:0}
+.price .n span{font-size:15px;color:#0058D6;font-weight:600;letter-spacing:-.01em;margin-left:2px}
+.q{position:absolute;left:18px;bottom:14px;font-size:13px;color:#5A6B82;font-weight:500}
+.chev{position:absolute;right:16px;bottom:15px;width:9px;height:15px}
+.row{position:absolute;left:18px;right:18px;height:44px;display:flex;align-items:center;gap:12px;font-size:16px;font-weight:500;letter-spacing:-.015em}
+.sep{position:absolute;left:54px;right:0;height:.5px;background:rgba(0,30,70,.12)}
+.btn{position:absolute;left:20px;right:20px;top:738px;height:54px;border-radius:27px;background:linear-gradient(180deg,#2E8BFF 0%,#0171FD 55%,#0064E6 100%);
+  color:#fff;font-weight:600;font-size:17px;letter-spacing:-.02em;display:flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(0,40,110,.25),0 10px 26px rgba(1,113,253,.32)}
+.btn:before{content:"";position:absolute;left:10px;right:10px;top:3px;height:22px;border-radius:20px;background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0))}
+.home{position:absolute;bottom:8px;left:50%;width:139px;height:5px;margin-left:-69.5px;border-radius:3px;background:#001E46}
+.fine{position:absolute;top:806px;left:0;right:0;text-align:center;font-size:11px;color:#7A889C}
+.ring{position:absolute;border-radius:50%;}
+</style></head><body><div id="root"></div><script>
+const P=new URLSearchParams(location.search), layer=P.get('layer')||'all';
+const ck=`<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="11" fill="#0171FD"/><path d="M6.3 11.4l3.1 3.1 6.3-6.6" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const chev=`<svg class="chev" viewBox="0 0 9 15"><path d="M1.5 1.5L7.5 7.5L1.5 13.5" fill="none" stroke="#B4BFCE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const sig=`<svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#001E46"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#001E46"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#001E46"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#001E46"/></svg>`;
+const wifi=`<svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 11.5l2.2-2.6a3.2 3.2 0 0 0-4.4 0z" fill="#001E46"/><path d="M3.6 6.8a6.3 6.3 0 0 1 8.8 0l-1.3 1.5a4.3 4.3 0 0 0-6.2 0z" fill="#001E46"/><path d="M1.3 4.2a9.6 9.6 0 0 1 13.4 0l-1.3 1.5a7.6 7.6 0 0 0-10.8 0z" fill="#001E46"/></svg>`;
+const bat=`<svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="#001E46" stroke-opacity=".4"/><rect x="2" y="2" width="20" height="9" rx="2.2" fill="#001E46"/><path d="M25 4.5v4a2 2 0 0 0 0-4z" fill="#001E46" fill-opacity=".4"/></svg>`;
+const card=(top,drug,amt)=>`<div class="card" style="top:${top}px;height:112px">
+  <div class="drug"><small>Compounded</small>${drug}</div>
+  <div class="price"><div class="sa">Starting at</div><div class="n"><sup>$</sup>${amt}<span>/mo</span></div></div>
+  <div class="q">Select multi-month plans</div>${chev}</div>`;
+const L={
+ base:`<div class="L" id="base">
+   <div class="sb"><span>9:41</span><span class="r">${sig}${wifi}${bat}</span></div>
+   <div class="nav"><img src="../../images/logo_myfastrx_official.jpg"></div>
+   <div class="title">GLP-1 Weight Loss</div>
+   <div class="sub">Compounded Semaglutide and Tirzepatide</div>
+   <div class="hdr" style="top:200px">Treatments</div>
+   <div class="hdr" style="top:484px">Included</div>
+   <div class="fine">Prescription required.</div>
+   <div class="home"></div></div>`,
+ sema:card(224,'Semaglutide','58'),
+ tirz:card(348,'Tirzepatide','79'),
+ checks:`<div class="card" style="top:508px;height:134px">
+   <div class="row" style="top:1px">${ck}Same price at any dose</div><div class="sep" style="top:45px"></div>
+   <div class="row" style="top:45px">${ck}No membership fees</div><div class="sep" style="top:89px"></div>
+   <div class="row" style="top:89px">${ck}Delivered to your door</div></div>`,
+ button:`<div class="btn">See if you qualify<svg width="9" height="15" viewBox="0 0 9 15"><path d="M1.5 1.5L7.5 7.5L1.5 13.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>`,
+ ring:`<div class="ring" style="left:146.5px;top:715px;width:100px;height:100px;border:3px solid rgba(255,255,255,.9);background:radial-gradient(circle,rgba(255,255,255,.35) 0%,rgba(255,255,255,.12) 60%,rgba(255,255,255,0) 72%)"></div>`
+};
+document.getElementById('root').innerHTML = layer==='all' ? L.base+L.sema+L.tirz+L.checks+L.button : L[layer];
+document.fonts.ready.then(()=>{window.READY=true});
+</script></body></html>

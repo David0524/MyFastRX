@@ -2,7 +2,7 @@
  "sync_s": {
   "accents": [
    1.0,
-   6.9333
+   7.0
   ],
   "benefits": [
    9.0,
@@ -17,32 +17,115 @@
   "gap": 13.5,
   "button": 14.0,
   "soft_accent": 15.0,
-  "end": 18.5
+  "end": 18.5,
+  "vo": "vo/v2_pricedrop_vo_take4.mp3",
+  "vo_offset_s": 0.0,
+  "voice": "Gia take 4",
+  "whip_cut": 5.2667,
+  "tilt_cut": 8.7667,
+  "endcard": 14.0
  },
  "vo": "v2_pricedrop_vo_take4.mp3",
  "vo_offset_s": 0.0,
- "music_under_vo_gap_lu": 8.76,
+ "music_under_vo_gap_lu": 6.91,
  "music_master": {
-  "lufs_i": -14.01,
+  "lufs_i": -14.0,
   "true_peak_dbtp": -1.15,
-  "tilt_rms_dev_db_63_8k": 3.03,
-  "phone_loss_lu": 2.99,
+  "tilt_rms_dev_db_63_8k": 3.62,
+  "phone_loss_lu": 1.51,
   "flags": [
-   "tonal balance outliers: 8000 Hz -5.6"
+   "tonal balance outliers: 8000 Hz +6.3"
   ]
  },
  "mix": {
-  "lufs_i": -14.04,
+  "lufs_i": -14.01,
   "true_peak_dbtp": -1.15,
-  "phone_loss_lu": 0.09,
+  "phone_loss_lu": 0.06,
   "flags": [
-   "tonal balance outliers: 63 Hz -11.0, 125 Hz -12.2"
+   "tonal balance outliers: 63 Hz -12.3, 125 Hz -12.7"
   ]
  },
  "ffmpeg_mix": {
   "I_lufs": -14.0,
-  "LRA": 2.8,
+  "LRA": 2.6,
   "true_peak_dbtp": -1.2
  },
- "sfx_substitutes": "glass->soft thud+pop, shimmer->faint swish, tick->pen tick, sting->none (music carries the logo)"
+ "sfx": "recorded CC0 foley (engine/foley.py) + real drum-kit impacts; per-cue level vs music and placement below",
+ "cues": [
+  {
+   "cue": "paper_prices",
+   "rel_to_music_db": -2.0,
+   "placement_err_frames": 0.0
+  },
+  {
+   "cue": "paper_just",
+   "rel_to_music_db": -1.5,
+   "placement_err_frames": 0.0
+  },
+  {
+   "cue": "fall_dropped",
+   "rel_to_music_db": 0.0,
+   "placement_err_frames": "placed by its end (end-synced)"
+  },
+  {
+   "cue": "thud_dropped",
+   "rel_to_music_db": -2.0,
+   "placement_err_frames": 0.01
+  },
+  {
+   "cue": "whoosh_out",
+   "rel_to_music_db": -2.0,
+   "placement_err_frames": 0.0
+  },
+  {
+   "cue": "land_sema",
+   "rel_to_music_db": 1.0,
+   "placement_err_frames": 0.0
+  },
+  {
+   "cue": "whip_1",
+   "rel_to_music_db": 1.0,
+   "placement_err_frames": 0.0
+  },
+  {
+   "cue": "land_tirz",
+   "rel_to_music_db": 1.0,
+   "placement_err_frames": -0.35
+  },
+  {
+   "cue": "whoosh_tilt",
+   "rel_to_music_db": 0.0,
+   "placement_err_frames": 0.0
+  },
+  {
+   "cue": "land_b1",
+   "rel_to_music_db": 0.5,
+   "placement_err_frames": 0.0
+  },
+  {
+   "cue": "strike",
+   "rel_to_music_db": -0.5,
+   "placement_err_frames": "placed by its end (end-synced)"
+  },
+  {
+   "cue": "stamp_no",
+   "rel_to_music_db": 2.0,
+   "placement_err_frames": -0.0
+  },
+  {
+   "cue": "whoosh_door",
+   "rel_to_music_db": 0.0,
+   "placement_err_frames": 0.0
+  },
+  {
+   "cue": "land_b3",
+   "rel_to_music_db": 0.0,
+   "placement_err_frames": -0.0
+  },
+  {
+   "cue": "riser",
+   "rel_to_music_db": -2.0,
+   "placement_err_frames": "placed by its end (end-synced)"
+  }
+ ]
 }

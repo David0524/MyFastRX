@@ -40,13 +40,16 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
         for half in (0, 2):
             c = chord_at(o + half); v = T.voicing(c, 57, 74, prev); prev = v
             low = T.bass_note(c, 40, 52)
-            order = [low, v[0], v[1], v[-1], v[1], v[0], v[-2] if len(v) > 2 else v[1], v[-1]]
-            for i, nn in enumerate(order[:4]):
-                fp.append((o + half + i * 0.5, 1.2, nn, (64 if i == 0 else 54) + (4 if i == 3 else 0)))
+            pool = [low, v[0], v[1], v[-1], v[-2] if len(v) > 2 else v[1]]
+            pats = [[0, 1, 2, 3], [0, 2, 1, 3], [0, 1, 3, 2], [0, 4, 2, 1], [0, 2, 3, None]]
+            pat = pats[(bar * 2 + half // 2 + (bar % 3)) % len(pats)]
+            for i, ix in enumerate(pat):
+                if ix is None: continue
+                fp.append((o + half + i * 0.5, 1.2, pool[ix], (64 if i == 0 else 54) + (4 if i == 3 else 0) - (3 if (bar + i) % 3 == 0 else 0)))
     parts.append(Part('gtr_fingers', I.gtr_clean(seed=51), T.humanize(before(fp), seed=51, ms=9, vel=5, bpm=G.bpm), gain_db=-4, pan=-0.25,
-                      chain=[soften, lambda x: fx.hpf(x, 160, 2), lambda x: fx.lpf(x, 6500, 2),
+                      chain=[soften, lambda x: fx.hpf(x, 160, 2), lambda x: fx.lpf(x, 12000, 1),
                              lambda x: fx.eq(x, [('peak', 2600, -3, 0.8)])],
-                      sends={'plate': -14, 'delay': -26}, render_opts={'release': 0.6}))
+                      sends={'plate': -14, 'delay': -26}, render_opts={'release': 0.6, 'choke_same_note': True}))
     # ---- soft upright piano: one chord per half bar, very gentle; adds an inner voice after the lift point
     pn, prev = [], None
     for bar in range(nb):
@@ -56,7 +59,7 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
             vel = 46 if o + half < lift_beat else 52
             pn += [(o + half + 0.02 * i, 1.9, n, vel) for i, n in enumerate(v)]
             if o + half >= lift_beat: pn.append((o + half + 1.0, 0.9, v[-1], 42))     # gentle repeated top voice
-    parts.append(Part('piano', I.piano_upright(seed=52), T.humanize(before(pn), seed=52, ms=8, vel=3, bpm=G.bpm), gain_db=-7, pan=0.25,
+    parts.append(Part('piano', I.piano_upright(seed=52), T.perform(before(pn), G.bpm, seed=52, roll_ms=(8, 22), vel=5, ms=8), gain_db=-7, pan=0.25,
                       chain=[soften, lambda x: fx.hpf(x, 180, 2), lambda x: fx.eq(x, [('peak', 450, -2, 1.0)])],
                       sends={'plate': -16}, render_opts={'release': 0.5}))
     # ---- bass: long round notes (whole/half), low-passed
@@ -83,17 +86,17 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
                       gain_auto=[(0, -2), (lift_beat, -2), (lift_beat + 4, 0)]))
     # ---- only texture: a quiet shaker on soft 8ths
     sh = [(b * 0.5, 0.2, 60 if b % 2 else 62, 52 + (6 if b % 2 else 0)) for b in range(int(button_beat * 2))]
-    parts.append(Part('shaker', I.shaker_small(seed=54), T.humanize(sh, seed=54, ms=6, vel=5, bpm=G.bpm), bus='drums', gain_db=-21, pan=0.35,
-                      chain=[lambda x: fx.hpf(x, 1500, 2), lambda x: fx.lpf(x, 9000, 2)]))
+    parts.append(Part('shaker', I.shaker_small(seed=54), T.humanize(sh, seed=54, ms=6, vel=5, bpm=G.bpm), bus='drums', gain_db=-20, pan=0.35,
+                      chain=[lambda x: fx.hpf(x, 1500, 2), lambda x: fx.lpf(x, 15000, 1)]))
     # ---- gentle hook answers in the gaps: soft upright piano + a quiet guitar double, an octave below the old line
     motifs = motifs or MOTIFS
     hook = []
     for gb, m in zip(gap_beats, motifs): hook += T.shift(m, gb)
     low = [(n[0], n[1], n[2] - 12, n[3]) for n in hook]
     parts += [
-        Part('hook_piano', I.piano_upright(seed=55), [(n[0], n[1] + 0.3, n[2], 58) for n in low], gain_db=-6, pan=0.1,
+        Part('hook_piano', I.piano_upright(seed=55), T.humanize([(n[0], n[1] + 0.3, n[2], 56 + (6 if i % 3 == 2 else 0)) for i, n in enumerate(low)], seed=55, ms=6, vel=4, bpm=G.bpm), bus='hook', gain_db=-6, pan=0.1,
              chain=[lambda x: fx.hpf(x, 200, 2), lambda x: fx.lpf(x, 4500, 2)], sends={'plate': -12}),
-        Part('hook_gtr', I.gtr_clean(seed=56), [(n[0] + 0.02, n[1] + 0.2, n[2], 52, {'release': 0.5}) for n in low], gain_db=-14, pan=-0.15,
+        Part('hook_gtr', I.gtr_clean(seed=56), T.humanize([(n[0] + 0.02, n[1] + 0.2, n[2], 52, {'release': 0.5}) for n in low], seed=56, ms=7, vel=5, bpm=G.bpm), bus='hook', gain_db=-14, pan=-0.15,
              chain=[soften, lambda x: fx.hpf(x, 200, 2), lambda x: fx.lpf(x, 4000, 2)], sends={'plate': -14}),
     ]
     # ---- button: soft resolved A6/9 (slow strum + piano + pad), no drums
@@ -102,7 +105,7 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
         Part('btn_gtr', I.gtr_clean(seed=57), T.strum(button_beat, 8, [45, 52] + vb, 66, down=True, spread_ms=60, bpm=G.bpm,
                                                        opts={'release': 1.6}), gain_db=-6, pan=-0.2,
              chain=[soften, lambda x: fx.hpf(x, 120, 2), lambda x: fx.lpf(x, 6000, 2)], sends={'plate': -12, 'hall': -16}),
-        Part('btn_piano', I.piano_upright(seed=58), [(button_beat + 0.04 * i, 8, n, 54, {'release': 1.6}) for i, n in enumerate([57] + vb)],
+        Part('btn_piano', I.piano_upright(seed=58), [(button_beat + 0.04 * i, 8, n, 54 + (i * 7) % 9 - 4, {'release': 1.6}) for i, n in enumerate([57] + vb)],
              gain_db=-8, pan=0.2, chain=[lambda x: fx.hpf(x, 150, 2)], sends={'hall': -14}),
         Part('btn_pad', I.surge('Pads/MKS-70 Warm Pad'), [(button_beat - 0.5, 7.0, n, 74) for n in [57, 64, 66, 71, 73]], gain_db=-18,
              chain=[lambda x: fx.hpf(x, 200, 2), lambda x: fx.lpf(x, 3000, 2)], sends={'hall': -12}),
@@ -112,9 +115,10 @@ def build(lift_beat=4, gap_beats=(4.75, 11.0, 17.75, 21.0), button_beat=26, name
                 bus_chains={'drums': [], 'bass': [lambda x: fx.mono_below(x, 140)],
                             'music': [lambda x: fx.eq(x, [('peak', 480, -3.5, 0.8), ('peak', 2500, -2.0, 0.7), ('high_shelf', 6000, 2.5, 0.7)]),
                                       lambda x: fx.comp(x, -24, 2, 40, 250, 1)]},
-                duck_key=duck_key, duck={'depth_db': 9, 'mid_extra_db': 4, 'thresh_db': -45, 'knee_db': 10, 'attack_ms': 40, 'release_ms': 350},
+                duck_key=duck_key, duck_exclude=['hook'],
+                duck={'depth_db': 9, 'mid_extra_db': 4, 'thresh_db': -45, 'knee_db': 10, 'attack_ms': 60, 'release_ms': 450, 'hold_ms': 200, 'lookahead_ms': 60},
                 master={'target_lufs': -16.0, 'ceiling_db': -1.5, 'mono_below': 110, 'glue_thresh': -20, 'soft_clip': False,
-                        'tone': [('low_shelf', 110, 2.0, 0.7), ('high_shelf', 9000, 1.5, 0.7)]},
+                        'tone': [('low_shelf', 110, 2.0, 0.7), ('high_shelf', 8000, 3.5, 0.6)]},   # client: a touch of air, still unobtrusive
                 meta={'video': 1, 'arrangement': 'soft bed', 'sync_beats': {'lift': lift_beat, 'gaps': gap_beats, 'button': button_beat},
                       'sync_s': {'lift': G.sec(lift_beat), 'button': G.sec(button_beat)}})
 

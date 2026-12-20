@@ -64,14 +64,15 @@ def reverse_crash(length=1.2, key=49):
     x = fx.hpf(x, 400, 2)
     return x.astype(np.float32), x.shape[1] / SR
 
-def impact(key_midi=38, weight=1.0, with_crash=True, sub=True):
+def impact(key_midi=38, weight=1.0, with_crash=True, sub=True, wz_layer=True):
     """Layered impact on the downbeat: sub drop tuned to the key + real kick/floor-tom body + Wyzowl transient
     + crash tail. Returns (audio, sync=0 relative to hit, after alignment of each layer's own sync)."""
     layers = []
     if sub:
         s, _ = sub_drop(key_midi + 12, key_midi - 2 if key_midi > 30 else key_midi, 0.9); layers.append((s * 0.8 * weight, 0.0))
     body = kit_hit(36, 127, 1.5) * 0.9 + kit_hit(41, 120, 1.5) * 0.5; layers.append((body, 0.0))
-    tr, ts = wz('impact-deep-hard'); layers.append((tr * 0.9, ts))
+    if wz_layer:
+        tr, ts = wz('impact-deep-hard'); layers.append((tr * 0.9, ts))
     if with_crash:
         c = kit_hit(49, 120, 4.0); layers.append((fx.hpf(c, 300, 2) * 0.55, 0.0))
     pre = max(s_ for _, s_ in layers)
