@@ -66,3 +66,10 @@ curious half-smile with raised brows, neutral print replaces the abstract art, n
   land): use it for room/prop fixes, not faces.
 - **Pick: #1 take C (GPT Image 2.6)** as host 3; backup #3 take D. #1's room reads more modern than #3's oak kitchen.
   Still to fix: #3's fridge badge survived. Job ids: 938ddf96 (#1 C), d6cd5bf0 (#3 D).
+
+## Host 3 locked (client via MyFastRx, Dec 20, 2026)
+After "more attractive", a 6-ethnicity alternatives round and the client's "Hispanic woman + 10 lbs", the client picked
+**the new Puerto Rican woman** (GPT Image 2.6, job **131cc365**, from frame #1): about 45, light golden-brown skin,
+hazel-brown eyes, shoulder-length dark brown curls, soft lavender tee, gold huggies, a curvier average build, phone in
+hand, bright white room with the wood column. The image lives in Higgsfield history (job id) and the orchestrator's
+scratchpad (`host3_final.png`), not in git. Credits spent on casting stills: 39 (731.9 left).
