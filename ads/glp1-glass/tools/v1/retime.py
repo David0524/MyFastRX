@@ -34,6 +34,9 @@ while True:
     bad=[i for i,x in enumerate(sl) if (x<0.55 or x>float(os.environ.get('MAXS','1.8'))) and i+1<len(A)-1]
     if not bad: break
     A.pop(bad[0]+1)
+if os.environ.get('ANCHORS_FILE'):
+    # dense alignment (e.g. DTW of our voice vs the source video's own audio) replaces word anchors
+    A=[tuple(p) for p in json.load(open(os.environ['ANCHORS_FILE']))]
 alen=len(rd16(audio))/16000
 fps=24.0
 vd=float(subprocess.run(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0',src],capture_output=True,text=True).stdout)

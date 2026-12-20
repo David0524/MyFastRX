@@ -7,7 +7,7 @@ The compositor (pricedrop/web/plates2d.mjs) moves/scales these sprites in 2D, so
   still per job + light-sweep sequences (a moving strip light) + the liquid-level sequence (fill per frame).
 Render names are voice-independent ('still', 'sweep_000'.., 'fill_000'..), so both VO versions share them.
 
-  BL=<bpy 5.3.1 python>; $BL pricedrop/blender/render_plates.py [--jobs sema_hero,...] [--only still] [--samples 64]
+  BL=<bpy 5.3.1 python>; $BL pricedrop/blender/render_plates.py [--jobs sema_hero,...] [--only still] [--samples 128]
       [--force] [--list]       -> pricedrop/plates/<job>/<name>.png (16-bit RGBA, straight alpha) + meta.json
 Run tools/blender/fetch_assets.sh and python3 tools/blender/label_art.py once first (vial.py's assets).
 """
@@ -57,7 +57,7 @@ def setup_render(j, samples, root):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--jobs', default=None); ap.add_argument('--only', default=None, help='comma list of render names (e.g. still)')
-    ap.add_argument('--samples', type=int, default=64); ap.add_argument('--force', action='store_true'); ap.add_argument('--list', action='store_true')
+    ap.add_argument("--samples", type=int, default=128); ap.add_argument('--force', action='store_true'); ap.add_argument('--list', action='store_true')
     a = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:])
     jobs = [j for j in TL['plates'] if not a.jobs or j['id'] in a.jobs.split(',')]
     if a.list:
@@ -68,7 +68,7 @@ def main():
         names = [n for n in j['renders'] if not a.only or n in a.only.split(',')]
         todo = [n for n in names if a.force or not os.path.exists(os.path.join(out, n + '.png'))]
         built_key, root, rx, ry = None, None, 0, 0
-        spp = a.samples * 2 if j.get('card') else a.samples      # card stills are held for 4 s: 2x samples
+        spp = a.samples      # 128 for everything visible (lookdev: hero quality; 64 can boil on glass in motion)
         for n in todo:
             prm = j['params'][n]; sw = prm['sweep']['p'] if prm.get('sweep') else None
             key = (prm['fill'], sw)
