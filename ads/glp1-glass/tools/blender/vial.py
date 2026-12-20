@@ -667,11 +667,44 @@ def setup_transparent(mode, roots):
     vial_objs = [o for r in roots for o in r.children]
     if mode == 'vial':
         sw.visible_camera = False
-    else:
+    elif mode == 'both':
         sw.is_shadow_catcher = True
-        if mode == 'shadow':
-            for o in vial_objs:
-                o.visible_camera = False
+
+def render_shadow_pass(path, roots):
+    """Shadow-only RGBA, by ratio instead of Cycles' shadow catcher (which also caught light-linking, the cove's
+    self-shadowing and rendered glass as a black blob): render the set with the vial present but camera-invisible,
+    then without the vial; alpha = 1 - with/without (luminance, linear EXR). Glass-transmitted light stays correct.
+    RGB is a cool near-black; multiply-composite or alpha-over onto the card."""
+    import numpy as np
+    sc = bpy.context.scene
+    sc.render.film_transparent = False
+    fmt = sc.render.image_settings
+    fmt.file_format = 'OPEN_EXR'; fmt.color_mode = 'RGB'; fmt.color_depth = '32'
+    vial_objs = [o for r in roots for o in r.children]
+    for o in vial_objs:
+        o.visible_camera = False
+    tmp = [path + '.with.exr', path + '.without.exr']
+    sc.render.filepath = tmp[0]; bpy.ops.render.render(write_still=True)
+    for o in vial_objs:
+        o.hide_render = True
+    sc.render.filepath = tmp[1]; bpy.ops.render.render(write_still=True)
+    lum = []
+    for t in tmp:
+        im = bpy.data.images.load(t)
+        w, h = im.size
+        px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px); px = px.reshape(h, w, 4)
+        lum.append(px[..., 0] * 0.2126 + px[..., 1] * 0.7152 + px[..., 2] * 0.0722)
+    alpha = np.clip(1.0 - lum[0] / np.maximum(lum[1], 1e-6), 0.0, 1.0)
+    out = np.zeros((h, w, 4), np.float32)
+    out[..., 0], out[..., 1], out[..., 2] = 0.010, 0.016, 0.030
+    out[..., 3] = alpha
+    img = bpy.data.images.new('shadow_out', w, h, alpha=True, float_buffer=True)
+    img.pixels.foreach_set(out.ravel())
+    fmt.file_format = 'PNG'; fmt.color_mode = 'RGBA'; fmt.color_depth = '16'
+    sc.view_settings.view_transform = 'Standard'
+    img.save_render(path, scene=sc)
+    for t in tmp:
+        os.remove(t)
 
 def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -715,8 +748,15 @@ def main():
     cy = sc.cycles; cy.seed = a.seed
     if 'res' in S:
         sc.render.resolution_x, sc.render.resolution_y = S['res']
-    if a.transparent:
+    if a.transparent and a.transparent != 'shadow':
         setup_transparent(a.transparent, roots)
+    if a.transparent == 'shadow':
+        p = os.path.join(a.out, f'{a.shot}{a.tag}.png')
+        t0 = time.time(); render_shadow_pass(p, roots); dt = time.time() - t0
+        print(f'RENDER {a.shot} shadow {a.samples}spp scale {a.scale}: {dt:.1f}s', flush=True)
+        with open(os.path.join(a.out, 'timings.jsonl'), 'a') as fh:
+            fh.write(json.dumps(dict(shot=a.shot, mode='shadow', samples=a.samples, scale=a.scale, seconds=round(dt, 2))) + '\n')
+        return
     if a.save_blend:
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(a.out, f'{a.shot}.blend'))
     log = []

@@ -4,7 +4,16 @@ Photoreal 3D vials for the premium ad, built entirely in code and rendered in **
 as planned in `../research/02_3d_vials.md`. This is the lookdev only: no animation has been rendered yet.
 
 Previews (540×960 JPG): `previews/vial_lookdev/`. Contact sheet: `previews/vial_lookdev/contact_sheet.jpg`.
-Turntable (540×960, 48 frames, 360°): `previews/vial_lookdev/turntable.mp4`. Full 16-bit PNGs stay out of git
+Turntable (540×960, 48 frames, 360°, 24 fps): `previews/vial_lookdev/turntable.mp4`. It reads cleanly all the way round: the side
+panels, the label's cut ends and the back window (glued label side with faint mirrored show-through) all hold up in motion.
+Note: it was rendered before the liquid tint was added.
+
+**End-card cut-outs** (orchestrator request): `previews/vial_lookdev/alpha/vial_sema_alpha.png`,
+`vial_tirz_alpha.png` (1125×1800, 16-bit RGBA, straight alpha, vial ≈1270 px tall, front view from 22° left and 9° up,
+light set, 128 spp) and `shadow_sema.png` / `shadow_tirz.png` (same framing, shadow-only RGBA, cool near-black RGB,
+alpha = shadow density). Composite order on the card: card → shadow (alpha-over) → vial. The glass refracts the
+pale light-set sweep, so it sits naturally on #F7F7F7 → #E6EDF7. Regenerate:
+`vial.py --shot sema_alpha --transparent vial --samples 128` and `--transparent shadow --samples 64`. Full 16-bit PNGs stay out of git
 (`tools/blender/out/`, regenerate with the commands below).
 
 ## Self-review fixes made during lookdev
@@ -109,7 +118,7 @@ product. Text is brand navy #001D45 on both.
 | `--scale F` | resolution percentage (1.0 = 1080×1920, or the shot's `res`). |
 | `--fill F` | liquid level: `0..1` = fraction of the cylindrical inner body (0 = empty, 1 ≈ top of the body), `>1` = fill line in mm above the base. Default 26.3 mm (just above the label so the line reads). For the "any dose" beat, 0.30 / 0.48 / 0.62 work directly. |
 | `--rig light\|navy` | override the shot's set: `light` = bright field (pale sweep, black flags, strips behind-side), `navy` = dark field (brand-navy sweep, glossy floor, strips behind). |
-| `--transparent vial\|shadow\|both` | RGBA, straight alpha, 16-bit PNG. `vial`: sweep hidden from the camera but still refracted/reflected by the glass, so the glass is never "empty" (composite on a backdrop of similar tone). `shadow`: shadow-catcher pass only (vial camera-invisible). `both`: vial + caught shadow. |
+| `--transparent vial\|shadow\|both` | RGBA, straight alpha, 16-bit PNG. `vial`: sweep hidden from the camera but still refracted/reflected by the glass, so the glass is never "empty" (composite on a backdrop of similar tone). `shadow`: shadow-only RGBA by ratio (set rendered with the vial camera-invisible ÷ without the vial, alpha = 1 − ratio). This is more robust than Cycles' shadow catcher, which also caught light linking and the cove's self-shadowing and turned glass into a black blob. It renders twice, so it costs about 2× a normal frame. `both`: vial + Cycles-caught shadow in one image (quick look only). |
 | `--seed N` | Cycles seed (default 7, fixed, so frame ranges rendered in different sessions stitch cleanly). |
 | `--frames N --frame-range a:b` | turntable / sequences: frame `f` rotates the vials `360°·f/N`; render a sub-range per session. |
 | `--exposure EV`, `--tag S`, `--out DIR`, `--save-blend` | misc; timings are appended to `OUT/timings.jsonl`. |
@@ -133,7 +142,7 @@ Measured with `vial.py` on `sema_light` (single vial, light set), adaptive thres
 | 128, bounces 12 instead of 24 | 513 s (−5 %) | 0.61 / 255, max 137 | **Rejected**: terminated paths darken the neck and shoulder edges. Keep 24. |
 
 Other shots at 128 spp: pair (two vials) 578–602 s; macro (f/11, glass fills the frame) 939 s.
-Turntable (540×960, 32 spp): ~37 s/frame (in progress, mp4 follows in the next push).
+Turntable (540×960, 32 spp, 48 frames): 34 s/frame uncontended (avg 57 s while other renders shared the CPU). End-card cut-outs (1125×1800, 128 spp): 506–642 s; ratio shadow pass (64 spp × 2 renders): see `timings.jsonl`.
 
 Observations:
 - Cost scales **linearly** with samples: adaptive sampling hardly stops early because glass, liquid and refracted
@@ -152,15 +161,15 @@ Observations:
 
 ## Open questions
 
-1. **Cap colours**: Semaglutide teal #14A3B8, Tirzepatide blue #0071FE (proposal above). OK, or swap?
-2. **Fill level**: the liquid line sits just above the label so it reads (≈9.5 mL in a 10R vial). Real compounded fills
-   are often 1–5 mL (the line would hide behind the label). Keep the readable fill under "appearance may vary"?
-3. **Side-panel copy**: "Keep out of reach of children." / "Use only as directed." / blank Lot and Exp. Fine, or
-   should the sides stay blank?
+1. ~~Cap colours~~ locked (orchestrator, Dec 20): Semaglutide teal #14A3B8, Tirzepatide blue #0071FE.
+2. ~~Fill level~~ answered (orchestrator, Dec 20): keep the readable fill above the label. The client said "I don't
+   see the liquid", so a faint cool tint was added, and raised cameras (6–10°) show the meniscus as an ellipse. Next step:
+   a stronger meniscus highlight, checked at 540×960 on both sets.
+3. ~~Side-panel copy~~ approved.
 4. **Backdrop per beat**: light (bright field) and navy (dark field) both hold up. Which goes where in the animatic is
    for the timeline session; the navy set is the more "premium" read.
-5. **Render budget**: approve fanning out to parallel sessions for the final plates (see estimate), and a 2 s motion
-   test at 64 vs 128 spp first.
+5. **Render budget**: approved in principle. The 2 s motion test at 64 vs 128 spp runs first and is reported before
+   fanning out (pending).
 6. Not done yet, on purpose: MNEE shadow caustics (the bright spot in the vial's shadow; costly, test on the motion
    test), motion blur (only matters once there is motion), the Chromium composite with grain.
 
