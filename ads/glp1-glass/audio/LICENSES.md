@@ -46,7 +46,7 @@ from OpenGameArt instead), packs whose pages don't say they are recordings (swis
 Card land = first ~60 ms of Kenney bookFlip3/bookFlip2 (real page flick), softened; card build = Kenney clothBelt2
 (real cloth swish); check marks = Owlish Media Impacts/tap.wav (recorded tap), low-passed. Each set 20-24 dB under
 the VO's speech loudness (measured about 23 dB under in `audio/v1_final/v1_final_qc.json`). Vial glass tink: not
-used (a glass ting is what the client rejected). Phone fingertip tap + push-in whoosh: pending exact times.
+used (a glass ting is what the client rejected). Phone tap (16.44 s) = Owlish tap.wav high-passed; dive air swell (peak 17.38 s) = StarNinjas book_flip.10, band-limited; rise whoosh skipped.
 
 ## Software (licences cover the tools, not our audio output)
 

@@ -4,7 +4,7 @@
 import * as S3 from './plates2d.mjs';   // Cycles sprites only (the three.js vials are retired)
 import * as T2 from './type2d.mjs';
 
-let CARD = null, CARDM = null, CARDI = {};
+let CARD = null, CARDM = null, CARDI = {}, WIPL = false;
 let TL, R, F, gl3, comp, cg, out, og, acc, overlay = false, logo;
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 
@@ -14,7 +14,7 @@ export async function init(timeline, ratio, opts = {}) {
   comp = document.createElement('canvas'); comp.width = F.w; comp.height = F.h; cg = comp.getContext('2d', {willReadFrequently: true});
   out = document.createElement('canvas'); out.width = F.w; out.height = F.h; og = out.getContext('2d', {willReadFrequently: true});
   logo = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = '/images/logo_myfastrx_official.jpg'; });
-  await S3.init(TL, gl3, R);
+  await S3.init(TL, gl3, R, {wip: !!opts.wip}); WIPL = !!opts.wip;
   // the shared end card (pricedrop/endcard_frames.mjs): one image per build-in frame + 'final', with DOM text meta
   CARD = TL.type.elements.find(e => e.kind === 'sharedCard');
   if (CARD) {
@@ -134,9 +134,13 @@ export function renderFrame(fi, opts = {}) {
   if (opts.meta !== false) {      // exact-time pass (no jitter, no blur) for QA measurements
     const L = layer(fi, 0, 0, true);
     contrast(L.meta, L.bg);
-    lastMeta = {f: fi, spp, cam: L.cam, items: L.meta, missing_plates: S3.missingPlates(), vials: ['sema', 'tirz'].map(id => ({id, ...S3.vialScreen(id, fi)}))};
+    lastMeta = {f: fi, spp, cam: L.cam, items: L.meta, missing_plates: S3.missingPlates(), standin_plates: S3.standinPlates(), wip: WIPL, vials: ['sema', 'tirz'].map(id => ({id, ...S3.vialScreen(id, fi)}))};
   }
   if (overlay) drawOverlay(og, fi);
+  if (WIPL) {   // work-in-progress label: never on a delivery render
+    og.save(); og.font = '600 30px Geist'; const t = 'WIP: motion vials still rendering', w = og.measureText(t).width;
+    og.fillStyle = 'rgba(0,0,0,0.62)'; og.fillRect(F.w - w - 44, F.h - 66, w + 28, 46); og.fillStyle = '#FFD23B'; og.fillText(t, F.w - w - 30, F.h - 32); og.restore();
+  }
   return spp;
 }
 export function meta() { return lastMeta; }

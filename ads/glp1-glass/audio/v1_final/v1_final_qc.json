@@ -74,6 +74,20 @@
    "at": 13.91,
    "target_db_under_vo": 23,
    "measured_db_under_vo": 23.0
+  },
+  {
+   "id": "phone_tap",
+   "role": "phone_tap",
+   "at": 16.44,
+   "target_db_under_vo": 22,
+   "measured_db_under_vo": 22.1
+  },
+  {
+   "id": "dive_air",
+   "role": "air_swell",
+   "at": 17.38,
+   "target_db_under_vo": 26,
+   "measured_db_under_vo": 26.0
   }
  ],
  "sync_s": {

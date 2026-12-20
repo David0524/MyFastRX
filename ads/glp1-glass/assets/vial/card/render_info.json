@@ -1,0 +1,20 @@
+{
+ "sema": {
+  "res": [
+   790,
+   1322
+  ],
+  "vial_px_height": 1120,
+  "rot_deg": -12,
+  "elev_deg": 8.0
+ },
+ "tirz": {
+  "res": [
+   790,
+   1322
+  ],
+  "vial_px_height": 1120,
+  "rot_deg": 12,
+  "elev_deg": 8.0
+ }
+}

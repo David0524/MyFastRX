@@ -16,7 +16,7 @@ for (const [w, f] of [[500, 'Medium'], [600, 'SemiBold'], [700, 'Bold'], [900, '
 }
 await document.fonts.ready;
 const film = await import('./film.mjs');
-await film.init(TL, ratio, {overlay: q.get('overlay') === '1'});
+await film.init(TL, ratio, {overlay: q.get('overlay') === '1', wip: q.get('wip') === '1'});
 const c = film.canvas(); document.body.appendChild(c);
 window.__frame = (i, opts) => film.renderFrame(i, opts || {});
 window.__meta = () => film.meta();

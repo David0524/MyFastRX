@@ -212,5 +212,9 @@
   "f0": 367,
   "f1": 417,
   "note": "phone insert (phone/phone.py) composited over her footage, frames 367-417; end card from frame 418"
+ },
+ "vials": {
+  "Semaglutide": "../assets/vial/card/vial_sema_card.png",
+  "Tirzepatide": "../assets/vial/card/vial_tirz_card.png"
  }
 }

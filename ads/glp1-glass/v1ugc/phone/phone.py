@@ -135,11 +135,17 @@ def m_front(cache, nits):
     em.image.colorspace_settings.name = 'Non-Color'
     b = nt.nodes.new('ShaderNodeBsdfPrincipled')
     b.inputs['Base Color'].default_value = (0.004, 0.004, 0.005, 1); b.inputs['Roughness'].default_value = 0.08
-    b.inputs['Specular IOR Level'].default_value = 0.12   # AR-coated cover glass: ~1% reflectance
-    b.inputs['Coat Weight'].default_value = 0.05; b.inputs['Coat Roughness'].default_value = 0.02; b.inputs['Coat IOR'].default_value = 1.52
+    b.inputs['Specular IOR Level'].default_value = float(os.environ.get('GSPEC', 0.12))   # AR-coated cover glass: ~1% reflectance
+    b.inputs['Coat Weight'].default_value = float(os.environ.get('GCOAT', 0.05)); b.inputs['Coat Roughness'].default_value = 0.02; b.inputs['Coat IOR'].default_value = 1.52
     nt.links.new(tex.outputs['Color'], b.inputs['Emission Color'])
     mul = nt.nodes.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = nits
     nt.links.new(em.outputs['Color'], mul.inputs[0]); nt.links.new(mul.outputs[0], b.inputs['Emission Strength'])
+    # the display itself is emissive only: its diffuse black would catch the key light and lift every colour on screen
+    # (measured: navy text read (105,109,132) and the page clipped to white), so the glass's dark base is masked out there
+    inv = nt.nodes.new('ShaderNodeMath'); inv.operation = 'SUBTRACT'; inv.inputs[0].default_value = 1.0
+    nt.links.new(em.outputs['Color'], inv.inputs[1])
+    bc = nt.nodes.new('ShaderNodeVectorMath'); bc.operation = 'SCALE'; bc.inputs[0].default_value = (0.004, 0.004, 0.005)
+    nt.links.new(inv.outputs[0], bc.inputs['Scale']); nt.links.new(bc.outputs[0], b.inputs['Base Color'])
     nt.links.new(b.outputs[0], out.inputs[0]); return m
 
 def m_layer(cache, name, nits):

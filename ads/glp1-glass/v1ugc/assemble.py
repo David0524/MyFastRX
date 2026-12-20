@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """V1 final assembly, one format: picture (her footage + phone insert, cropped) + overlays + end card + mix.
   python3 assemble.py <fmt> <base_1080x1920.mp4> <overlay_dir> <endcard_dir> <mix.wav> <out.mp4>
-Frames 0-417: base cropped to the format with the overlay PNGs on top. Frames 418-489: the end card (3.0 s). The last
-insert frame (the app page filling the frame, the camera at rest) dissolves into the end card over its first 6 frames
-while the end card's rows build in; both share the page gradient, so only the content changes."""
+Frames 0-417: base cropped to the format with the overlay PNGs on top. Frames 418-489: the end card (3.0 s). The phone's
+screen is this format's end card at the scale the camera lands on, so the last insert frame matches the end card
+(measured: 0.07 px offset, colours within a few levels) and the 6-frame dissolve only takes away the glass.
+The end card sequence starts fully built (endcard/seq.mjs with T0=9)."""
 import os, subprocess, sys
 import numpy as np, cv2
 fmt, base, ovd, ecd, mix, out = sys.argv[1:7]

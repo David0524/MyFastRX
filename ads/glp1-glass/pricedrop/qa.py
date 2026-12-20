@@ -61,10 +61,11 @@ check(f'no static run > {Q["max_static_run_frames"]} frames', worst[1] <= Q['max
 meta = {int(k): m for k, m in json.load(open(os.path.join(D, 'meta.json'))).items()}
 check('metadata for every frame', len(meta) == Q['frames'], f'{len(meta)} records')
 miss = sorted({x for m in meta.values() for x in (m.get('missing_plates') or [])} | {f for f, m in meta.items() if any(i['id'] == 'endcard:missing' for i in m['items'])} if meta else set(), key=str)
-check('every vial pixel is a Cycles render (no missing plates / end-card frames)', not miss, f'missing: {miss[:8]}' if miss else 'all sprites and end-card frames present')
+miss |= {x for m in meta.values() for x in (m.get('standin_plates') or [])}
+check('every vial pixel is a Cycles render (no missing plates / end-card frames / WIP stand-ins)', not miss, f'missing: {miss[:8]}' if miss else 'all sprites and end-card frames present')
 S = F['safe']; PT = Q['phone_width_pt'] / F['w']
 viol, small, lowc = [], {}, []
-role_min = {'fine': Q['min_px']['fine'], 'qualifier': Q['min_px']['qualifier'], 'label': Q['min_px']['label'],
+role_min = {'fine': Q['min_px']['fine'][R] if isinstance(Q['min_px']['fine'], dict) else Q['min_px']['fine'], 'qualifier': Q['min_px']['qualifier'], 'label': Q['min_px']['label'],
             'headline': Q['min_px']['headline'], 'benefit': Q['min_px']['benefit'], 'cta': Q['min_px']['cta']}
 minpx = {}
 for f, m in meta.items():
