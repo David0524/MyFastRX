@@ -23,7 +23,7 @@ RIG = dict(light='light', dark='navy', end='light')
 VIAL_MM = V.VIAL_H              # 51 mm incl. the flip-off button: the sprite's "on-screen height" maps to this
 FRAME_MARGIN = 1.18             # frame height = vial height x this (room for highlights, refraction, blur)
 WIDTH_MM = 36.0                 # sprite width in mm (vial 24 mm + crown/rim highlights + margin)
-ELEV = dict(hero=5.0, pair=8.0, card=8.0)   # camera elevation: a little above so the meniscus line reads (lookdev)
+ELEV = dict(hero=7.0, pair=7.0, card=9.0)   # lookdev iteration 2: heroes/pairs 7 deg, cut-outs 9 deg (the liquid surface reads)
 
 def job_kind(j): return 'card' if j.get('card') else ('pair' if j['id'].endswith('_pair') else 'hero')
 
@@ -32,7 +32,8 @@ def build(j, fill, sweep_p=None):
     root, _ = V.build_vial(DRUG[j['vial']], loc=(0, 0, 0), rot_deg=j['rot'][0], name=j['id'], fill=fill)
     (V.rig_light if RIG[j['world']] == 'light' else V.rig_navy)()
     fh = VIAL_MM * FRAME_MARGIN
-    V.frame_cam(target_z_mm=VIAL_MM / 2, frame_h_mm=fh, elev_deg=ELEV[job_kind(j)], lens=100.0, fstop=16.0)
+    cam = V.frame_cam(target_z_mm=VIAL_MM / 2, frame_h_mm=fh, elev_deg=ELEV[job_kind(j)], lens=100.0, fstop=16.0)   # on the rig axis
+    V.liquid_lights(cam, fill, RIG[j['world']], [(DRUG[j['vial']], (0, 0), j['rot'][0])])   # lookdev meniscus kicker + cap light
     if sweep_p is not None:   # the travelling light: a tall thin emissive strip crossing in front, left -> right (smoothstep).
         # Glossy/transmission-only (diffuse visibility off), so it draws one moving highlight down the glass, cap and
         # crimp without washing the paper label.

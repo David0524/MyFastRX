@@ -10,11 +10,13 @@ OUT = os.path.join(RP.ROOT, 'assets', 'vial', 'card'); os.makedirs(OUT, exist_ok
 info = {}
 for jid in ('sema_card', 'tirz_card'):
     j = dict(next(x for x in RP.TL['plates'] if x['id'] == jid)); j['home'] = [j['home'][0], j['home'][1], j['home'][2] * 2]
-    for mode in ('vial', 'shadow'):
-        root = RP.build(j, RP.TL['plates'][0]['params']['still']['fill'])
-        rx, ry = RP.setup_render(j, 128, root)
-        RP.V.setup_transparent(mode, [root])
-        p = os.path.join(OUT, f'vial_{j["vial"]}_{"alpha" if mode == "vial" else "shadow"}.png')
-        bpy.context.scene.render.filepath = p; bpy.ops.render.render(write_still=True); print('CARD', p, rx, ry, flush=True)
+    root = RP.build(j, RP.TL['plates'][0]['params']['still']['fill'])
+    rx, ry = RP.setup_render(j, 128, root)                      # transparent vial pass
+    p = os.path.join(OUT, f'vial_{j["vial"]}_alpha.png')
+    bpy.context.scene.render.filepath = p; bpy.ops.render.render(write_still=True); print('CARD', p, rx, ry, flush=True)
+    root = RP.build(j, RP.TL['plates'][0]['params']['still']['fill'])
+    rx, ry = RP.setup_render(j, 128, root)
+    p = os.path.join(OUT, f'vial_{j["vial"]}_shadow.png')       # lookdev ratio shadow pass (with / without the vial)
+    RP.V.render_shadow_pass(p, [root]); print('CARD', p, flush=True)
     info[j['vial']] = dict(res=[rx, ry], vial_px_height=j['home'][2], rot_deg=j['rot'][0], elev_deg=RP.ELEV['card'])
 json.dump(info, open(os.path.join(OUT, 'render_info.json'), 'w'), indent=1)
