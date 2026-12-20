@@ -64,3 +64,10 @@ ads/glp1-glass/out/v8/patch_*
 ads/glp1-glass/out/v8/video_new.mp4
 ads/glp1-glass/out/v8s/
 ads/glp1-glass/pricedrop/out/
+
+# audio toolchain + CC0 libraries + renders (big, reproducible via tools/audio/*.sh)
+ads/glp1-glass/audio/_tools/
+ads/glp1-glass/audio/_libs/
+ads/glp1-glass/audio/_renders/
+ads/glp1-glass/audio/_fetch.log
+ads/glp1-glass/tools/audio/**/__pycache__/
