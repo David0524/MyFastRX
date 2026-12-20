@@ -17,32 +17,48 @@ from engine.qc import report, summary
 TL = os.path.join(ROOT, 'pricedrop', 'timeline.json')
 
 def sync_from_timeline(t):
+    """Map music.events to Glass House sync points by label (final timelines label each accent by what lands)."""
     fps = t['fps']; ev = t['music']['events']; s = lambda f: round(f / fps, 4)
-    acc = [e for e in ev if e['kind'] == 'accent']
-    price = [s(e['f']) for e in acc if 'price' in e['label'].lower()]
-    bens = [s(e['f']) for e in acc if 'benefit' in e['label'].lower()]
-    other = [s(e['f']) for e in acc if s(e['f']) not in price + bens]
-    one = lambda k: s(next(e['f'] for e in ev if e['kind'] == k))
-    return {'impact': one('drop'), 'price1': price[0], 'price2': price[1], 'benefits': bens, 'accents': other,
-            'gap': one('silence'), 'button': one('button'), 'end': t['duration_s']}
+    S = {'accents': [], 'benefits': []}
+    for e in ev:
+        k, L, x = e['kind'], e['label'].lower(), s(e['f'])
+        if k == 'drop': S['impact'] = x
+        elif k == 'fill': S['fill'] = x
+        elif k == 'silence': S['gap'] = x
+        elif k == 'button': S['button'] = x
+        elif k == 'riser': S['riser'] = x
+        elif k == 'accent':
+            if '$58' in L or ('price' in L and 'price1' not in S and 'same' not in L): S['price1'] = x
+            elif '$79' in L: S['price2'] = x
+            elif 'myfastrx' in L: S['soft_accent'] = x
+            elif any(w in L for w in ('same price', 'no stamps', 'delivered', 'benefit')): S['benefits'].append(x)
+            else: S['accents'].append(x)
+    S['end'] = t['duration_s']
+    assert len(S['benefits']) == 3 and 'price1' in S and 'price2' in S, S
+    return S
 
-# timeline sfx kind -> (Wyzowl id or builder, gain offset dB). Client-safe: nothing tonal/chime-like.
+# timeline sfx kind -> Wyzowl id (CC0) or a designed stack. Client-safe: nothing tonal, no chimes/tinks/stings.
 def sfx_for(c):
     k, m = c['kind'], c['meaning'].lower()
     if k == 'impact':
         if c['f'] == 0 or 'end card' in m: return 'IMPACT', 0
-        return ('impact-heavy-soft' if 'felt' in m else 'impact-medium-firm'), 0
+        if 'felt more' in m or 'thud' in m: return 'impact-heavy-soft', 0
+        return 'impact-medium-soft', 0                       # price / benefit lands: soft, felted
+    if k == 'paper':
+        if 'scrape' in m or 'strike' in m: return 'foley-paper-slide', 0
+        if 'parcel' in m or 'thump' in m: return 'PARCEL', 0
+        return ('foley-paper-touch' if 'variation' in m else 'foley-card-touch'), 0
+    if k == 'stamp': return 'STAMP', 0
     if k == 'pop': return 'pop-medium-in', -2
-    if k == 'whoosh': return 'whoosh-fast-medium', 0
+    if k == 'whoosh': return ('whoosh-fast-medium' if c['sync'] != 'end' else 'whoosh-fast-soft'), 0
     if k == 'fall': return 'whoosh-fast-soft', 0
-    if k == 'glass': return 'GLASSLESS', 0                  # price lands: soft padded thud + round pop, no tink
-    if k == 'shimmer': return 'swish-soft', -6              # light sweep: faint air, no sparkle
+    if k == 'glass': return 'GLASSLESS', 0
+    if k == 'shimmer': return 'swish-soft', -6
     if k == 'liquid': return 'foley-fabric-slide', -4
-    if k == 'swipe': return 'writing-marker-tick', 0         # pen strike
+    if k == 'swipe': return 'writing-marker-tick', 0
     if k == 'riser': return 'RISER', 0
-    if k == 'tick': return 'writing-pen-tick', 2 if 'check' in m else 0
-    if k == 'sting': return None, 0                          # logo: carried by the music (no chime sting)
-    return None, 0
+    if k == 'tick': return 'writing-pen-tick', 0
+    return None, 0                                           # sting etc.: the music carries it
 
 def timeline_sfx(t, offset_db=-2.0):
     fps = t['fps']; out = []
@@ -55,17 +71,35 @@ def timeline_sfx(t, offset_db=-2.0):
         if sid == 'RISER':
             dur = (c['f_end'] - c['f']) / fps + 0.3
             a, sy = sfxlib.noise_riser(dur); out.append(Sfx(c['id'], a, c['f_end'] / fps, sy, gain_db=gain))
-            rc, rcs = sfxlib.reverse_crash(0.9); out.append(Sfx(c['id'] + '_revcrash', rc, (c['f_end'] + 15) / fps - 0.005, rcs, gain_db=gain - 2))
             continue
-        if sid == 'GLASSLESS':
-            a, sy = sfxlib.wz('impact-medium-soft'); out.append(Sfx(c['id'] + '_thud', a, at, sy, gain_db=gain - 2))
-            a, sy = sfxlib.wz('pop-large-in'); out.append(Sfx(c['id'] + '_pop', a, at, sy, gain_db=gain - 3)); continue
-        a, sy = sfxlib.wz(sid)
-        info = sfxlib.wz_info(sid)
-        if c['sync'] == 'end' and 'f_end' in c: at = c['f_end'] / fps
-        elif c['sync'] == 'transient': sy = info['timing'].get('onset', sy) if info['sync']['meets'] != 'instant' else sy
+        if sid in ('STAMP', 'PARCEL', 'GLASSLESS'):
+            parts = {'STAMP': [('props-book-close', 0), ('foley-card-touch', -2)],
+                     'PARCEL': [('props-book-close', -3), ('impact-light-soft', -4)],
+                     'GLASSLESS': [('impact-medium-soft', -2), ('pop-large-in', -3)]}[sid]
+            for wid, gg in parts:
+                a, sy = sfxlib.wz(wid); inf = sfxlib.wz_info(wid)
+                out.append(Sfx(f"{c['id']}_{wid}", a, at, inf['timing'].get('onset', sy), gain_db=gain + gg))
+            continue
+        a, sy = sfxlib.wz(sid); info = sfxlib.wz_info(sid)
+        if c['sync'] == 'end' and 'f_end' in c: at, sy = c['f_end'] / fps, info['timing'].get('body_end', info['timing']['audible_end'])
+        elif c['sync'] == 'transient': sy = info['timing'].get('onset', sy)
         out.append(Sfx(c['id'], a, at, sy, gain_db=gain))
     return out
+
+def extras(S, G, end):
+    """Timeline extras Glass House doesn't have natively: the drum fill into the whip, a soft low accent on the logo."""
+    from engine.mix import Part
+    from engine import instruments as I, theory as T
+    B = G.beats_at; ps = []
+    if 'fill' in S:
+        f0 = B(S['fill']); f1 = B(S['price2']) - 0.5
+        notes = [(f0 + i * 0.25, 0.1, [I.SNARE, I.SNARE, I.TOM_MID, I.TOM_LO][i % 4], 80 + i * 4) for i in range(max(0, int((f1 - f0) * 4)))]
+        ps.append(Part('fill', I.kit(I.RUSTY, seed=131), notes, bus='drums', gain_db=-6, chain=[lambda x: fx.hpf(x, 120, 2)], sends={'plate': -10}))
+    if 'soft_accent' in S:
+        a = B(S['soft_accent'])
+        ps.append(Part('logo_accent', I.piano_steinway(seed=132), [(a, 3.0, n, 64, {'release': 1.5}) for n in (33, 45, 52)], gain_db=-8,
+                       chain=[lambda x: fx.lpf(x, 2500, 2)], sends={'hall': -12}))
+    return ps
 
 def load_vo(path, offset):
     x = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
@@ -85,11 +119,11 @@ def main():
     outd = os.path.join(ROOT, 'audio', 'v2_final', a.tag); os.makedirs(outd, exist_ok=True)
     name = f'v2_final_{a.tag}'
     sfx = timeline_sfx(t)
-    bed = V2A.build(sync=S, name=name + '_bed'); bed.sfx = sfx
+    bed = V2A.build(sync=S, name=name + '_bed'); bed.sfx = sfx; bed.parts += extras(S, V2A.G, S['end'])
     master, _, _, _ = render_song(bed, OUT)
     g_bed = json.load(open(os.path.join(OUT, name + '_bed_meta.json')))['master_gain_db']
     vo = load_vo(a.vo, a.vo_offset)
-    s2 = V2A.build(sync=S, name=name + '_ducked'); s2.sfx = sfx; s2.duck_key = vo
+    s2 = V2A.build(sync=S, name=name + '_ducked'); s2.sfx = sfx; s2.parts += extras(S, V2A.G, S['end']); s2.duck_key = vo
     s2.duck = {'depth_db': 4, 'mid_extra_db': 3, 'thresh_db': -42, 'knee_db': 10, 'attack_ms': 25, 'release_ms': 250}
     s2.master['fixed_gain_db'] = g_bed + a.music_under_db
     ducked, _, _, _ = render_song(s2, OUT)
