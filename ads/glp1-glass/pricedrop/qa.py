@@ -159,6 +159,44 @@ endset = [f for f, m in meta.items() if f >= Q['endcard_complete_frame'] and any
 hold = len(endset)
 check('end card complete hold >= 3 s', hold >= Q['endcard_hold_min_frames'], f'{hold} frames = {hold / Q["fps"]:.2f} s from f{min(endset) if endset else "-"}')
 
+# clear glass (client 2026-12-21: "Vial isn't transparent"): on the decoded film, in every static vial shot, the clear
+# glass above the label (between label top and shoulder) and below it (between label bottom and base) must show the
+# background: median colour within 20 levels (max channel) of the ground beside the vial. Highlights/edge lines are
+# allowed (median). Band positions are fractions of the on-screen vial height from its centre, measured on the render.
+_GB = dict(above=(-0.151, -0.087), below=(0.421, 0.471)); _HW = 0.10; _R = 0.264
+_card_f = next((e['f_in'] for e in TL['type']['elements'] if e['kind'] == 'sharedCard'), Q['frames'])
+_cand = []
+for f in range(1, _card_f - 1):
+    vs = [v for v in meta[f]['vials'] if v['visible']]
+    if not vs: continue
+    ok = True
+    for v in vs:
+        pv = next(x for x in meta[f - 1]['vials'] if x['id'] == v['id']); nv = next(x for x in meta[f + 1]['vials'] if x['id'] == v['id'])
+        if not (pv['visible'] and nv['visible']) or abs(pv['x'] - nv['x']) + abs(pv['y'] - nv['y']) > 2.0 or abs(pv['h'] - nv['h']) > 2.0: ok = False
+        if abs(meta[f + 1]['cam']['sx'] - meta[f - 1]['cam']['sx']) + abs(meta[f + 1]['cam']['sy'] - meta[f - 1]['cam']['sy']) > 1: ok = False
+    if ok: _cand.append(f)
+_pick = _cand[::8]
+_worst, _fails = (0, None), []
+if _pick:
+    _sel = '+'.join(f'eq(n\\,{f})' for f in _pick)
+    _raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', mp4, '-vf', f"select='{_sel}'", '-vsync', '0', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True).stdout
+    _fr = np.frombuffer(_raw, np.uint8).reshape(-1, F['h'], F['w'], 3).astype(np.float32)
+    for f, im in zip(_pick, _fr):
+        vs = [v for v in meta[f]['vials'] if v['visible']]; cam = meta[f]['cam']
+        for v in vs:
+            cx = v['x'] - cam['sx']; cy = v['y'] - cam['y0'] - cam['sy']; h = v['h']
+            side = 1 if (len(vs) > 1 and v['x'] == max(x['x'] for x in vs)) else -1      # pair: outer sides; hero: left (type is right)
+            for nm, (a, b) in _GB.items():
+                y0, y1 = int(cy + a * h), int(cy + b * h); x0, x1 = int(cx - _HW * h), int(cx + _HW * h)
+                bx0 = int(cx + side * (_R * h + 0.03 * h)); bx1 = int(bx0 + side * 0.06 * h); bx0, bx1 = min(bx0, bx1), max(bx0, bx1)
+                if y0 < 0 or y1 > F['h'] or bx0 < 0 or bx1 > F['w'] or y1 - y0 < 3: continue
+                g = np.median(im[y0:y1, x0:x1].reshape(-1, 3), 0); bg = np.median(im[y0:y1, bx0:bx1].reshape(-1, 3), 0)
+                d = float(np.abs(g - bg).max())
+                if d > _worst[0]: _worst = (d, f'f{f} {v["id"]} {nm}: glass {g.round().astype(int).tolist()} vs ground {bg.round().astype(int).tolist()}')
+                if d > 20: _fails.append(f'f{f} {v["id"]} {nm}')
+check('clear glass shows the background (static vials)', bool(_pick) and not _fails,
+      f'{len(_pick)} static frames sampled; worst {_worst[0]:.0f} levels ({_worst[1]})' + (f'; FAIL at {_fails[:6]}' if _fails else ''))
+
 # ---------------------------------------------------------------- 4. timeline rules
 shots_with = {vid: [s['id'] for s in TL['shots'] if any(TL['vials'][vid][f]['visible'] for f in range(s['f0'], s['f1'] + 1))] for vid in TL['vials']}
 check('both vials shown more than once', all(len(v) >= 2 for v in shots_with.values()), json.dumps(shots_with))
