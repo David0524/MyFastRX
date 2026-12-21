@@ -1,0 +1,30 @@
+{
+ "variant": "guitar",
+ "bpm": 96.55172413793105,
+ "gates": {
+  "a_shortterm_range_lu": 1.95,
+  "b_top_note_midi": 71,
+  "b_max_env_above_median_db": 2.21,
+  "c_music_under_vo_speech_lu": 20.0,
+  "c_music_under_vo_in_gaps_lu": 19.93,
+  "d_mix_lufs": -16.05,
+  "d_mix_true_peak_dbtp": -1.65,
+  "pass": {
+   "a": true,
+   "b": true,
+   "c": 1.0,
+   "d": true
+  }
+ },
+ "music_master_bands": {
+  "63": 7.9,
+  "125": 1.0,
+  "250": 3.6,
+  "500": 7.4,
+  "1000": 0.0,
+  "2000": -5.3,
+  "4000": -8.6,
+  "8000": -15.7,
+  "16000": -22.0
+ }
+}

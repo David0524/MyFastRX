@@ -42,9 +42,9 @@ def build(variant='piano', name=None):
             v = sorted(T.voicing(chord(bar), 52, TOP, prev)); prev = v
             low = T.bass_note(chord(bar), 40, 52)
             seq = [low, v[0], v[1], v[2], v[-1], v[2], v[1], v[0]]          # even up-down pattern, 8ths, no accents
-            harm += [(bar * 4 + i * 0.5, 0.9, n, int(54 + rng.integers(-2, 3))) for i, n in enumerate(seq)]
-        parts.append(Part('gtr', I.gtr_clean(seed=502), harm, gain_db=-3, pan=-0.15,
-                          chain=[soft, lambda x: fx.hpf(x, 120, 2), lambda x: fx.eq(x, [('peak', 2500, -2, 0.9), ('high_shelf', 6000, 2, 0.7)])],
+            harm += [(bar * 4 + i * 0.5, 0.9, n, int((46 if i == 0 else 54) + rng.integers(-2, 3))) for i, n in enumerate(seq)]
+        parts.append(Part('gtr', I.gtr_clean(seed=502), harm, gain_db=-5, pan=-0.15,
+                          chain=[soft, lambda x: fx.hpf(x, 120, 2), lambda x: fx.eq(x, [('peak', 2500, -2, 0.9), ('high_shelf', 6000, 2, 0.7)]), lambda x: fx.comp(x, -30, 3, 5, 200, 2)],
                           sends={'plate': -12}, render_opts={'release': 0.4, 'choke_same_note': True}))
         pad = [(bar * 4, 4.05, n, 66) for bar in range(end_bar) for n in T.voicing(chord(bar), 50, TOP)]
         parts.append(Part('pad', I.surge('Pads/MKS-70 Warm Pad'), pad, gain_db=-9, pan=0.2,
