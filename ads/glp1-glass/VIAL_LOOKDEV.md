@@ -176,8 +176,9 @@ body below the label, base). Changes:
 - **Neck:** grey plug 5 mm deep, visible through the neck as in the reference.
 - **Cap:** white #DEDEE1.
 
-Result at 16 spp (0.4 scale): all 11 regions within 10 levels of the reference, 8 within 8 (label centre 2, edges 2–3,
-crimp 2/8, neck 7, body below 7, base 10). Silhouette unchanged (0.93%). Values live in `LIGHT_CFG` and can be overridden
+Result at 64 spp, full res (both drugs; `previews/vial_client_match/region_check_64spp.txt`): all 11 regions within 11
+levels of the reference, 8 within 8 (label centre 2, edges 1–3, neck 3, crimp 2/9, body below 8, base 11, body edge 11),
+silhouette unchanged (0.93%). Values live in `LIGHT_CFG` and can be overridden
 for tests with `VIAL_LIGHT='{"key": 24}'`.
 
 ## Iteration 2 (orchestrator review, Dec 20): liquid, contact, caps, label
