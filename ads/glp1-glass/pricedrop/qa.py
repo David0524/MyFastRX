@@ -29,8 +29,26 @@ check('frame count', nf == Q['frames'], f'{nf} frames (want {Q["frames"]})')
 check('duration', abs(nf / Q['fps'] - Q['duration_s']) < 1e-6 and abs(dur - Q['duration_s']) < 0.05, f'{dur:.3f} s container, {nf / Q["fps"]:.3f} s video')
 check('frame rate', v['r_frame_rate'] == f'{Q["fps"]}/1', v['r_frame_rate'])
 check('resolution', (v['width'], v['height']) == (F['w'], F['h']), f'{v["width"]}x{v["height"]}')
-check('pixel format / colour', v['pix_fmt'] == 'yuv420p' and v.get('color_space') == 'bt709', f'{v["pix_fmt"]} {v.get("color_space")}')
-check('audio track', len(a) == 1, 'temp click track' if a else 'missing')
+check('pixel format / colour', v['pix_fmt'] == 'yuv420p' and all(v.get(k) == 'bt709' for k in ('color_space', 'color_primaries', 'color_transfer')),
+      f'{v["pix_fmt"]} space {v.get("color_space")} primaries {v.get("color_primaries")} trc {v.get("color_transfer")}')
+with open(mp4, 'rb') as fh: head = fh.read(1 << 16)
+check('faststart (moov before mdat)', 0 <= head.find(b'moov') < (head.find(b'mdat') if b'mdat' in head else 1 << 30), 'moov atom first' if head.find(b'moov') >= 0 else 'moov not in the first 64 kB')
+# audio: the music session's mix must be the muxed track (not the temp click track), mastered to the delivery spec
+import re, hashlib
+src = json.load(open(os.path.join(os.path.dirname(mp4), 'audio_src.json'))) if os.path.exists(os.path.join(os.path.dirname(mp4), 'audio_src.json')) else {}
+mixf = os.path.join(HERE, src['source']) if src.get('source', '').endswith('.wav') else None
+real = bool(mixf and os.path.exists(mixf) and hashlib.sha256(open(mixf, 'rb').read()).hexdigest() == src.get('sha256'))
+corr = 0.0
+if real:
+    dec = lambda f: np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-t', str(Q['duration_s']), '-ac', '1', '-ar', '8000', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32)
+    x, y = dec(mp4), dec(mixf); n = min(len(x), len(y)); x, y = x[:n] - x[:n].mean(), y[:n] - y[:n].mean()
+    corr = float((x * y).sum() / (np.sqrt((x * x).sum() * (y * y).sum()) + 1e-12))
+check('audio is the real mix', len(a) == 1 and real and corr > 0.98, f'{src.get("source", "no audio_src.json")}; waveform correlation {corr:.4f}' if a else 'missing')
+eb = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', mp4, '-map', '0:a', '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr
+summ = eb[eb.rfind('Summary:'):]
+I = float(re.search(r'I:\s+(-?[\d.]+) LUFS', summ).group(1)); TP = float(re.search(r'Peak:\s+(-?[\d.]+) dBFS', summ).group(1))
+check('loudness -16 LUFS +-0.3 (ebur128)', abs(I + 16) <= 0.3, f'{I:.1f} LUFS integrated')
+check('true peak <= -1.5 dBTP (ebur128)', TP <= -1.5, f'{TP:.1f} dBTP')
 
 # ---------------------------------------------------------------- 2. pixels: black, flashes, static runs
 w, h = 540, round(540 * F['h'] / F['w'])
