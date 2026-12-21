@@ -126,7 +126,12 @@ function headlineExit(el, f, idx) {   // lines keep falling, bottom line first, 
   const st = [3, 2, 1, 0][idx] * 0.5, p = Math.max(0, (f - el.f_out - (1.5 - st)) / (el.f_gone - el.f_out));
   return {dx: 0, dy: 2000 * p * p};
 }
+function hlPush(g, f) {   // the whole headline stack pushes in slowly (~1.4 % by f34): the hook is never a still frame
+  const ys = TL.type.elements.filter(e => e.id && e.id.startsWith('hl_')).map(e => e.layout[R].baseline);
+  scaled(g, TL.formats[R].w / 2, (Math.min(...ys) + Math.max(...ys)) / 2, 1 + 0.0004 * Math.min(f, 34));
+}
 function drawGlp(g, el, f, W, cam, camStill, vialScreen) {
+  hlPush(g, f);
   const L = el.layout[R], fa = Math.min(f, 34), v = vialScreen('sema', fa), y0 = TL.formats[R].window_y0[Math.round(fa)];
   const vx = v.x, vy = v.y - y0, vw = v.h * TL.vial_model.body_od_cm / TL.vial_model.height_cm;
   const an = oversize(f, el.f_in, el.f_land, 1.2, 0, 0); if (!an) return;   // hard open: full strength on frame 0
@@ -140,6 +145,7 @@ function drawGlp(g, el, f, W, cam, camStill, vialScreen) {
   g.restore();
 }
 function drawWord(g, el, f, W, cam, camStill) {
+  hlPush(g, f);
   const L = el.layout[R], idx = ['hl_glp', 'hl_prices', 'hl_just', 'hl_dropped'].indexOf(el.id);
   const ex = headlineExit(el, f, idx);
   g.translate(ex.dx, ex.dy);
