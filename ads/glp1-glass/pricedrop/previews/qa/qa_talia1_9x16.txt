@@ -10,6 +10,7 @@ PASS  true peak <= -1.5 dBTP (ebur128): -2.7 dBTP
 PASS  no black frames: min mean luma 22.0
 PASS  no one-frame flashes: []
 PASS  no static run > 3 frames: longest identical-looking run: 3 frames from f23
+PASS  disclaimer never crossed by type (pixel band): max ground spread 7.4 (limit 10) at f38
 PASS  metadata for every frame: 555 records
 PASS  every vial pixel is a Cycles render (no missing plates / end-card frames / WIP stand-ins): all sprites and end-card frames present
 PASS  settled text inside the safe zone: safe box x 65-1015, y 269-1248; documented end-card exception: {'disclaimer_bottom_max': 1336, 'applies_to': 'shared end card disclaimer (sharedCard)', 'reason': 'client direction 
@@ -24,4 +25,4 @@ PASS  banned copy absent (on-screen + VO + labels): 36 strings scanned
 PASS  hits on the 120 BPM grid (beat or 8th): 7 hits checked
 PASS  no chimes / bells / tonal SFX (client): kinds used: ['impact', 'paper', 'riser', 'stamp', 'whoosh']
 PASS  every vial sprite is a full-quality Cycles render (lookdev vial.py, >= 128 spp): 6 jobs, 190 renders at >= 128 spp
-PASS  determinism (same frame twice -> identical hash): {"0": ["fa59050a016c804d", "fa59050a016c804d"], "200": ["913286aad74f37f2", "913286aad74f37f2"], "450": ["36964d27771f849a", "36964d27771f849a"]}
+PASS  determinism (same frame twice -> identical hash): {"0": ["fa59050a016c804d", "fa59050a016c804d"], "200": ["99874419c424bf7a", "99874419c424bf7a"], "450": ["d072f7074b0a5c99", "d072f7074b0a5c99"]}
