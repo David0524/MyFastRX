@@ -1,0 +1,40 @@
+{
+ "variant": "piano",
+ "bpm": 96.55172413793105,
+ "gates": {
+  "a_shortterm_range_lu": 1.85,
+  "b_top_note_midi": 71,
+  "b_max_env_above_median_db": 3.0,
+  "c_music_under_vo_speech_lu": 20.0,
+  "c_music_under_vo_in_gaps_lu": 20.22,
+  "d_mix_lufs": -16.06,
+  "d_mix_true_peak_dbtp": -1.65,
+  "pass": {
+   "a": true,
+   "b": true,
+   "c": 1.0,
+   "d": true
+  }
+ },
+ "sfx": "only the phone tap at 16.44 s, ~3 dB under the bed (-23 dB vs her speech loudness); card ticks, check taps and dive swell dropped",
+ "sfx_cues": [
+  {
+   "id": "phone_tap",
+   "role": "phone_tap",
+   "at": 16.44,
+   "sync": "transient",
+   "level_db": -23
+  }
+ ],
+ "music_master_bands": {
+  "63": 12.8,
+  "125": 4.9,
+  "250": 5.4,
+  "500": 5.3,
+  "1000": 0.0,
+  "2000": -13.7,
+  "4000": -26.0,
+  "8000": -13.7,
+  "16000": -17.1
+ }
+}

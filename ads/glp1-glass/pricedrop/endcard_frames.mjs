@@ -1,6 +1,6 @@
 // Pre-renders the shared V1/V2 end card (endcard/endcard.html, owned by the orchestrator) for the V2 animatic:
 // one PNG per build-in frame (t = k / 30 s, k = 0..CARD_BUILD_F-1) plus the complete card ('final'), per format,
-// with the Cycles card vials (pricedrop/plates/{sema,tirz}_card/still.png). It also records every text run's box,
+// with the card's default vials (client PNGs). It also records every text run's box,
 // size, colour and opacity from the DOM, so pricedrop/qa.py checks the card exactly like the rest of the spot.
 //   node pricedrop/endcard_frames.mjs [--ratio all|9x16,...]   -> pricedrop/endcard_frames/<ratio>/{k000..,final}.png + meta.json
 import {createRequire} from 'node:module';
@@ -13,9 +13,9 @@ const argv = process.argv.slice(2), flag = k => { const i = argv.indexOf(k); ret
 const TL = JSON.parse(readFileSync(path.join(HERE, 'timeline_gia4.json'), 'utf8'));   // the card is voice-independent
 const card = TL.type.elements.find(e => e.kind === 'sharedCard'), NB = card.f_land - card.f_in;
 const ratios = (flag('--ratio') || 'all') === 'all' ? Object.keys(TL.formats) : flag('--ratio').split(',');
-// the card's own default vials (assets/vial/card/vial_*_card.png: tight lookdev iteration-2 cut-outs, shared with V1)
+// the card's own default vials (assets/vial/client/vial_*.png: client-supplied references, approved look, shared with V1)
 const sema = '', tirz = '';
-for (const d of ['sema', 'tirz']) if (!existsSync(path.join(ROOT, 'assets', 'vial', 'card', `vial_${d}_card.png`))) console.warn('WARNING: missing card vial', d);
+for (const d of ['sema', 'tirz']) if (!existsSync(path.join(ROOT, 'assets', 'vial', 'client', `vial_${d}.png`))) console.warn('WARNING: missing card vial', d);
 const LB = [167, 172, 1384, 372], LW = 1600, LH = 532;   // logo content box inside the official JPG (px)
 
 const browser = await chromium.launch({args: ['--no-sandbox', '--font-render-hinting=none', '--force-color-profile=srgb']});
@@ -63,7 +63,7 @@ for (const r of ratios) {
   await page.addStyleTag({content: '#card, #card * {color: transparent !important; text-shadow: none !important}'});
   await page.screenshot({path: path.join(dir, 'final_bg.png'), clip: {x: 0, y: 0, width: F.w, height: F.h}});
   writeFileSync(path.join(dir, 'meta.json'), JSON.stringify({vials: {sema, tirz}, build_frames: NB, sub: SUB, frames: meta}));
-  console.log(r, 'end card frames:', NB * SUB + 1, '(card default vials: assets/vial/card/vial_*_card.png)');
+  console.log(r, 'end card frames:', NB * SUB + 1, '(card default vials: assets/vial/client/vial_*.png)');
   await page.close();
 }
 await browser.close();

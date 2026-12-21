@@ -31,11 +31,11 @@ In Ads Manager, use **placement asset customization**: put the 9:16 file on Stor
 
 ## Copy and claims on screen
 
-- **Prices:** "Semaglutide, Starting at $58/mo" and "Tirzepatide, Starting at $79/mo". Each one is always shown with "Select multi-month plans" in the same card.
+- **Prices:** "Semaglutide, Starting at $58/mo" and "Tirzepatide, Starting at $79/mo". On the end card and in the ad copy, each price carries "Select multi-month plans". By client direction (Dec 21), the in-video price cards in Video 1 show the price without it.
 - **Benefits:** Same Price at Any Dose · No Membership Fees · Delivered to Your Door.
 - **Call to action:** SEE IF YOU QUALIFY · MyFastRx.com.
 - **Disclaimer** (on screen for the whole video, exact wording): "MyFastRx does not manufacture medications. Product appearance and labeling may vary. Compounded medications are not FDA-approved. Prescription required. Results may vary."
-- **Vials:** generic product renders. They carry "Compounded", the drug name and "Rx only", and no MyFastRx branding.
+- **Vials:** the client-supplied vial artwork (drug name, "GLP-1", ℞; Semaglutide with blue bands, Tirzepatide with teal). No MyFastRx branding on the vials.
 - **Logo:** the official MyFastRx logo, unmodified.
 - **Deliberately left out:** 12-month plans, upfront totals, "monthly equivalent", coupon codes, before/after, weight-loss amounts, guarantees, "No automatic billing", brand-name drugs.
 - **Video 1 host:** an AI-generated presenter. She is never presented as a patient and makes no claims about her own results.
@@ -51,4 +51,6 @@ In Ads Manager, use **placement asset customization**: put the 9:16 file on Stor
 1. **"GLP-1 prices just dropped"** (Video 1 headline and cover, Video 2 cover, ad copy Version A) is a price-reduction claim. Confirm that the earlier, higher prices were genuinely charged recently (FTC 16 CFR 233.1). If you can't confirm that, use ad copy Version B or C, and we'll swap the headline line.
 2. **"Starting at $58/mo"** is the 12-month plan's price divided by 12 ($696 ÷ 12), shown without the 12-month plan or the upfront amount. Have counsel confirm the landing page shows the plan term and the upfront amount before checkout.
 3. **AI presenter (Video 1):** check the state synthetic-performer disclosure rules that apply to your targeting (for example New York), and apply Meta's "AI info" label if required.
-4. **Meta prescription-drug approval:** the advertiser account must have LegitScript certification and Meta approval for prescription drugs, with targeting set to US only, 18+.
+4. **Qualifier on the Video 1 price cards:** by client direction, "Starting at $58/mo" and "Starting at $79/mo" appear for a few seconds without "Select multi-month plans" next to them. The end card and the ad copy still carry the qualifier, but the FTC judges an ad on its overall impression, so counsel should confirm this is acceptable.
+5. **Tirzepatide vial label reads "GLP-1":** tirzepatide is a dual GIP/GLP-1 agonist. Counsel may prefer "GIP/GLP-1", or no class line at all.
+6. **Meta prescription-drug approval:** the advertiser account must have LegitScript certification and Meta approval for prescription drugs, with targeting set to US only, 18+.

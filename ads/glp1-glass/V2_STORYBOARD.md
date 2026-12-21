@@ -1,5 +1,31 @@
 # Video 2 "GLP-1 Prices Just Dropped": storyboard, type system, timeline, animatic
 
+> **Revision 3 (Dec 20-21, client and orchestrator review). This supersedes Revision 2 where they differ.**
+> - **Hook is type only**: "GLP-1" reads whole from frame 0 (the vial no longer stands in for the "1"). The Semaglutide
+>   vial rises into its hero spot on the f38 cut, as the $58 column drops in.
+> - **Strike**: "membership fees" lands and holds, a strike is drawn across it left to right (5 frames), then NO stamps on
+>   the beat; the strike stays until the line exits.
+> - **Vials**: lookdev iteration 2 (label lowered to 2.6-23.1 mm, meniscus kicker, contact AO), 128 spp, all 190 sprites
+>   rendered on GitHub Actions (run r1, `pricedrop/gh_render/`). They're installed into `pricedrop/plates/`, and the
+>   compositor reads each sprite's own meta. The liquid rests at 26.3 mm and swings 24.0 ↔ 29.0 mm. In S4 the pair floats
+>   (4 px vertical, 3 px sway on different periods) so no frame is frozen.
+> - **Price columns** follow the V1 price card (`v1ugc/overlay.html .sb`): #0058D6 700 eyebrow, small raised "$", Bold
+>   navy numerals at -4.5 %, SemiBold "/mo", a thin rule, slate qualifier. The running disclaimer is 26 px (client
+>   direction: smaller).
+> - **End card**: the shared component `endcard/endcard.html` (direction A, default iteration-2 card vials, identical to
+>   V1), cut on the 14.0 s downbeat, build-in rendered at quarter-frame steps through the CTA press (2.0-2.42 s), then a
+>   slow 2 % push anchored at the disclaimer's bottom edge. Complete from +1.0 s; hold 3.5 s.
+> - **QA floors (client direction 2026-12-20)**: disclaimer ≥ 22 / 21 / 21 px, qualifiers ≥ 30 px, tracked all-caps
+>   labels ≥ 24 px. **Documented end-card exceptions**: 9:16 disclaimer bottom ≤ 1336 (client); 4:5 box x 72-1008,
+>   y 70-1290 and 1:1 box x 72-1008, y 44-1040 (orchestrator: 4:5 and 1:1 serve Feed placements, which have no UI overlay;
+>   V1 ships with the same bounds). QA fails any vial sprite under 128 spp or not from `vial.py`, and any WIP stand-in.
+> - **Covers**: `pricedrop/delivery/covers/v2_cover_{9x16,4x5,1x1}.png` (`pricedrop/cover/cover.html`, `cover.mjs`). They
+>   carry the official logo (unmodified), the hook, both vials, both prices with their qualifiers, and the 26 px
+>   disclaimer. Safe-box checked, and the 9:16 cover is also inside the 3:4 grid crop.
+> - **Audio**: the music session's locked mixes (`audio/v2_final/{gia,talia}/v2_mix_preview.wav`) are muxed in.
+> - **Final films**: `pricedrop/out/<vo>/<ratio>/animatic_<vo>_<ratio>.mp4` (not committed; regenerate with
+>   `render.mjs` + `mux.sh`). Previews and QA reports are in `pricedrop/previews/`.
+
 > **Revision 2 (Dec 20, client feedback). Where this and the sections below disagree, this wins.**
 > - **Vials are Blender Cycles only** (the lookdev `tools/blender/vial.py`); the three.js vials are deleted. Each shot locks
 >   the vial angle. Every vial is a transparent-film Cycles sprite (the lookdev rig's sweep is hidden from the camera but
