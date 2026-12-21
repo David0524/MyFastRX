@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset="utf-8">
 <!-- V2 cover frame (the still Meta shows before autoplay / in grids). ?fmt=9x16|4x5|1x1. Same type system as the film:
-     Geist, navy #001E46, small-text blue #0058D6, slate #334760, light-world ground; vials = Cycles 128 spp (lookdev
-     iteration 2, pricedrop/plates/*_card/still.png); disclaimer = the film's 26 px slate. -->
+     Geist, navy #001E46, small-text blue #0058D6, slate #334760, light-world ground; vials = client-supplied references, assets/vial/client/vial_*.png (was: Cycles 128 spp (lookdev
+     iteration 2), rejected by the client 2026-12-21); disclaimer = the film's 26 px slate. -->
 <style>
 @font-face{font-family:G;src:url(../../assets/fonts/geist-1.9/Geist-Medium.woff2);font-weight:500}
 @font-face{font-family:G;src:url(../../assets/fonts/geist-1.9/Geist-SemiBold.woff2);font-weight:600}
@@ -44,7 +44,7 @@ const offer=(name,amt,src)=>`<div class="offer" data-k="${name}">
 const lh=F.logo, ls=lh/201, logoHtml=`<div class="logo" style="width:${1217*ls}px;height:${lh}px;margin-bottom:${30*s}px"><img src="../../images/logo_myfastrx_official.jpg" style="width:${1600*ls}px;height:${532*ls}px;left:${-167*ls}px;top:${-171*ls}px"></div>`;
 c.innerHTML=`<div id="stack" style="left:${x0}px;width:${x1-x0}px">${logoHtml}
   <div class="hl" style="font-size:${112*s}px">GLP-1 PRICES<br>JUST DROPPED</div>
-  <div class="offers" style="gap:${64*s}px;margin-top:${46*s}px">${offer('Semaglutide','58','../plates/sema_card/still_trim.png')}${offer('Tirzepatide','79','../plates/tirz_card/still_trim.png')}</div></div>
+  <div class="offers" style="gap:${64*s}px;margin-top:${46*s}px">${offer('Semaglutide','58','../../assets/vial/client/vial_sema.png')}${offer('Tirzepatide','79','../../assets/vial/client/vial_tirz.png')}</div></div>
   <div id="disc" style="left:${x0}px;width:${x1-x0}px;font-size:26px">${DISC}</div>`;
 Promise.all([document.fonts.ready,...[...document.images].map(i=>i.complete?1:new Promise(r=>{i.onload=i.onerror=r}))]).then(()=>{
   const d=document.getElementById('disc'), st=document.getElementById('stack');
