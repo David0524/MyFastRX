@@ -26,7 +26,7 @@ _S = _REF['mm_per_px']                 # mm per reference pixel (ref_profile.py)
 W_MM, H_MM = 75.0, _REF['label_top'] - _REF['label_bottom']
 R_LABEL = 12.145             # mm, printed-face radius on the vial (vial.py make_label)
 NAVY = (20, 38, 67)          # sampled from the reference text
-PAPER = (232, 232, 230)          # reference paper renders light grey (~220) in its centre
+PAPER = (230, 230, 235)          # reference paper: light, slightly cool grey
 # Band albedo = reference band colour (sampled mid-band) lifted by the reference paper ratio (paper renders ~220 there):
 DRUGS = {
     'semaglutide': dict(name='Semaglutide', band=(2, 96, 168)),    # ref mid-band ~ (2, 87, 151)

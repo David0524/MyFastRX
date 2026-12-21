@@ -155,6 +155,31 @@ The client rejected our earlier look and supplied the approved references: `asse
   - paper #E8E8E6.
 - **Cap:** subsurface removed (its red-weighted radius drew a rim line under the lip).
 
+### Iteration 3c (orchestrator review): tone match, shape locked
+
+Light set retuned against the reference with a numeric check: `match_compare.py` now also prints the mean RGB of 11
+matched regions (cap, crimp upper/lower, neck glass, shoulder edge, body edge, label centre and both label edges, clear
+body below the label, base). Changes:
+- **Sweep as a refraction source:**
+  - In sprite/transparent use the camera never sees it; a sweep-only light (`bg_wall`) sets what the glass refracts.
+  - Diffuse rays see it at 20 % (`bounce`), so the label gets little bounce and falls off cylindrically
+    (edge/centre ≈ the reference's 0.64).
+  - Black flags at ±45 mm keep the dark refracted edges.
+- **Label:** a narrow frontal key linked to the label and cap only; cool paper #E6E6EB.
+- **Crimp:** an overhead grey reflector card (reflection-only, 22 cm up) gives the reference's lighter upper and darker
+  lower crimp. Its albedo is darker, and it no longer catches a hot stripe from the key.
+- **Glass:** rim strips and streak lights are linked to glass/liquid only and hidden from transmission rays. The streaks
+  are 3.5 cm wide: 1 cm strips were mirrored by the concave back wall as thin "ticks" inside the liquid and neck,
+  confirmed by hiding objects one at a time.
+- **Base:** 1.8 mm thick bottom with a 0.6 mm push-up (the reference's refraction rings). Glass and liquid cast no shadow
+  rays (`GLASS_SHADOW`): Cycles' opaque glass shadow was refracting through the thick base as a dark disc.
+- **Neck:** grey plug 5 mm deep, visible through the neck as in the reference.
+- **Cap:** white #DEDEE1.
+
+Result at 16 spp (0.4 scale): all 11 regions within 10 levels of the reference, 8 within 8 (label centre 2, edges 2–3,
+crimp 2/8, neck 7, body below 7, base 10). Silhouette unchanged (0.93%). Values live in `LIGHT_CFG` and can be overridden
+for tests with `VIAL_LIGHT='{"key": 24}'`.
+
 ## Iteration 2 (orchestrator review, Dec 20): liquid, contact, caps, label
 
 | Note | Change |

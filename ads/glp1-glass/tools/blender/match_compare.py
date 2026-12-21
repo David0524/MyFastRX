@@ -41,3 +41,28 @@ bands = [(0, .10, 'cap'), (.10, .21, 'crimp'), (.21, .40, 'neck+shoulder'), (.40
 per = ', '.join('%s %.2f%%' % (n, xor[int(a * H):int(b * H)].sum() / A.sum() * 100) for a, b, n in bands)
 print('silhouette mismatch %.2f%% of the reference area (%s); aspect ref %.3f render %.3f'
       % (mis, per, ref.width / ref.height, r.width / r.height))
+
+# ---- region tone check: mean RGB in matched regions (fractions of the reference bbox), render vs reference
+REGIONS = {                       # (x0, x1, y0, y1) as fractions of the aligned bbox
+    'cap':          (0.30, 0.70, 0.035, 0.07),
+    'crimp_upper':  (0.30, 0.70, 0.10, 0.13),
+    'crimp_lower':  (0.30, 0.70, 0.15, 0.18),
+    'neck_glass':   (0.35, 0.65, 0.21, 0.25),
+    'shoulder_edge':(0.06, 0.16, 0.31, 0.35),
+    'body_edge_L':  (0.005, 0.04, 0.47, 0.52),
+    'label_centre': (0.42, 0.58, 0.47, 0.52),
+    'label_edge_L': (0.015, 0.06, 0.70, 0.76),
+    'label_edge_R': (0.94, 0.985, 0.70, 0.76),
+    'body_below':   (0.35, 0.65, 0.875, 0.92),
+    'base':         (0.30, 0.70, 0.955, 0.985),
+}
+def means(im):
+    rgb = np.asarray(on_white(im)).astype(float); h, w = rgb.shape[:2]
+    return {k: rgb[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)].reshape(-1, 3).mean(0) for k, (x0, x1, y0, y1) in REGIONS.items()}
+ma, mb = means(ref), means(r)
+worst = 0
+print('%-14s %-16s %-16s %s' % ('region', 'reference', 'render', 'max|d|'))
+for k in REGIONS:
+    d = np.abs(ma[k] - mb[k]).max(); worst = max(worst, d)
+    print('%-14s %-16s %-16s %4.0f%s' % (k, tuple(int(v) for v in ma[k]), tuple(int(v) for v in mb[k]), d, '' if d <= 8 else '  <-'))
+print('worst region diff: %.0f levels' % worst)

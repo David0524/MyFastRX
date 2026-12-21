@@ -27,7 +27,7 @@ def srgb(c):
     return (f(c[0]), f(c[1]), f(c[2]), 1.0)
 
 BRAND = {'navy': (0, 29, 69), 'blue': (0, 113, 254), 'teal': (20, 163, 184)}
-CAP_WHITE = (236, 236, 238)        # client reference: white matte flip-off on both vials
+CAP_WHITE = (222, 222, 225)        # client reference: white matte flip-off on both vials
 DRUGS = {                          # bands sampled from the client references (label_art.py holds the label colours)
     'semaglutide': dict(cap=CAP_WHITE),
     'tirzepatide': dict(cap=CAP_WHITE),
@@ -66,6 +66,10 @@ Z_CU = round(_REF['z_crimp_bottom'] + 0.15, 3)    # crown underside, just above 
 R_CROWN = 9.85         # crown (flange) outer radius, inside the crimp
 Z_LIP = round(Z_CU + 2.5, 3)                      # glass lip top (hidden under the crimp)
 R_BORE = 6.3
+PLUG_DEPTH = float(os.environ.get('VIAL_PLUG', 5.0))  # mm below the lip: the reference neck shows a mid-grey plug
+BOTTOM_T = 1.8         # heavy glass base (reference: thick bottom with dark refraction rings)
+PUSHUP = 0.6           # push-up dome height
+GLASS_SHADOW = os.environ.get('VIAL_GLASS_SHADOW', '0') == '1'
 VIAL_XY_SCALE = 1.0    # the profile is measured in true mm (body 24.0); kept for API compatibility
 
 def _wall(r):
@@ -77,7 +81,7 @@ def glass_profile():
     P = []
     for i in range(13):                                   # outer bottom: slight push-up dome, then heel R2
         r = 9.6 * i / 12
-        P.append((r, 0.45 * (1 - (r / 9.6) ** 2)))
+        P.append((r, PUSHUP * (1 - (r / 9.6) ** 2)))
     P += arc(10.0, 2.0, 2.0, -math.pi / 2, 0, 16)
     ref = [(min(r, 12.0), z) for r, z in _REF['glass_outer'] if z > 2.05]   # clamp: the label sits proud of the glass
     P += ref
@@ -91,9 +95,9 @@ def glass_profile():
     inner_up = []                                         # inner: push-up, heel, then the outer offset by the wall
     for i in range(13):
         r = 9.8 * i / 12
-        inner_up.append((r, 1.0 + 0.45 * (1 - (r / 9.8) ** 2)))
-    inner_up += arc(9.8, 2.2, 1.2, -math.pi / 2, 0, 12)
-    inner_up += [(r - _wall(r), z) for r, z in ref if z > 2.3]
+        inner_up.append((r, BOTTOM_T + PUSHUP * 1.4 * (1 - (r / 9.8) ** 2)))
+    inner_up += arc(9.8, BOTTOM_T + 1.2, 1.2, -math.pi / 2, 0, 12)
+    inner_up += [(r - _wall(r), z) for r, z in ref if z > BOTTOM_T + 1.3]
     zi = inner_up[-1][1]
     inner_up += [(R_BORE, zi + (Z_LIP - 0.8 - zi) * i / 6) for i in range(1, 7)]
     P += list(reversed(inner_up))[1:]
@@ -302,7 +306,7 @@ LABEL_W = 75.0                                       # full wrap (6 deg seam at 
 LABEL_Z0 = round(_REF['label_bottom'], 3)            # client reference
 LABEL_H = round(_REF['label_top'] - _REF['label_bottom'], 3)
 FILL_Z = round(_REF['fill_z'], 2)  # default fill line (client reference: just above the label, under the shoulder)
-FILL_Z_MIN, FILL_Z_MAX = 1.45, 31.0   # inner bottom centre .. start of the inner shoulder
+FILL_Z_MIN, FILL_Z_MAX = 3.7, 31.0   # inner bottom centre .. start of the inner shoulder
 
 def fill_to_z(fill):
     """fill: None -> FILL_Z; 0..1 -> fraction of the cylindrical inner body height; >1 -> millimetres."""
@@ -384,7 +388,7 @@ def liquid_profile(inner, fill_z=FILL_Z, ov=0.03, rise=0.9, decay=0.75):
     return dedupe(P)
 
 def stopper_profile():
-    zb = Z_LIP - 3.0                                     # short plug, hidden under the crimp: the reference neck reads clear
+    zb = Z_LIP - PLUG_DEPTH                              # the reference neck shows a mid-grey plug through the glass
     P = [(0.0, zb + 0.35)]
     P += [(1.6 * i / 4, zb + 0.35 - 0.35 * math.sin(math.pi / 2 * i / 4)) for i in range(1, 5)]   # centre dimple
     P += [(5.6, zb)]
@@ -479,16 +483,20 @@ def build_vial(drug, loc=(0, 0, 0), rot_deg=0.0, name=None, fill=None):
     for o in (lb, bt, se):
         rc.objects.link(o)
     receivers('liquid_receivers').objects.link(lq)
-    receivers('cap_receivers').objects.link(bt)
+    receivers('label_receivers').objects.link(lb)
+    receivers('label_receivers').objects.link(bt)
     for o in (g, lq):
-        o.visible_shadow = True
+        receivers('glass_receivers').objects.link(o)
+    receivers('cap_receivers').objects.link(bt)
+    for o in (g, lq):     # clear glass/liquid: no Cycles shadow rays (they render as an opaque grey shadow that
+        o.visible_shadow = GLASS_SHADOW   # the thick base would refract); label and cap still shadow
     root.location = Vector(loc)
     root.scale = (VIAL_XY_SCALE, VIAL_XY_SCALE, 1.0)
     root.rotation_euler = (0, 0, math.radians(rot_deg))
     return root, parts
 
 # ------------------------------------------------------------------------------------------------ studio
-def sweep(color, rough=0.85, floor_rough=0.32, name='sweep'):
+def sweep(color, rough=0.85, floor_rough=0.32, name='sweep', floor_color=None, bounce=1.0, ao_dist=0.004):
     """Cyclorama: floor -> R80 mm cove -> wall, wide enough for any framing."""
     verts, faces = [], []
     xs = [-0.6 + 1.2 * i / 8 for i in range(9)]
@@ -517,8 +525,14 @@ def sweep(color, rough=0.85, floor_rough=0.32, name='sweep'):
     mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.blend_type = 'MULTIPLY'
     mix.inputs['Factor'].default_value = 0.05; mix.inputs['A'].default_value = color
     link(nt, nzt.outputs['Color'], mix.inputs['B'])
+    if floor_color is not None:      # floor -> wall tone ramp over the first 60 mm of height
+        sep0 = nt.nodes.new('ShaderNodeSeparateXYZ'); link(nt, tc.outputs['Object'], sep0.inputs[0])
+        fm = nt.nodes.new('ShaderNodeMix'); fm.data_type = 'RGBA'
+        link(nt, math_node(nt, 'DIVIDE', sep0.outputs['Z'], 0.06, clamp=True), fm.inputs['Factor'])
+        fm.inputs['A'].default_value = floor_color; fm.inputs['B'].default_value = color
+        link(nt, fm.outputs['Result'], mix.inputs['A'])
     # contact darkening: short-range AO (4 mm) so the vial sits on the sweep instead of floating
-    ao = nt.nodes.new('ShaderNodeAmbientOcclusion'); ao.samples = 16; ao.inputs['Distance'].default_value = 0.004
+    ao = nt.nodes.new('ShaderNodeAmbientOcclusion'); ao.samples = 16; ao.inputs['Distance'].default_value = ao_dist
     aom = nt.nodes.new('ShaderNodeMix'); aom.data_type = 'RGBA'; aom.blend_type = 'MULTIPLY'
     link(nt, math_node(nt, 'SUBTRACT', 1.0, ao.outputs['AO']), aom.inputs['Factor'])
     link(nt, mix.outputs['Result'], aom.inputs['A']); aom.inputs['B'].default_value = (0.25, 0.26, 0.28, 1)
@@ -528,6 +542,13 @@ def sweep(color, rough=0.85, floor_rough=0.32, name='sweep'):
     t = math_node(nt, 'DIVIDE', sep.outputs['Z'], 0.03, clamp=True)
     link(nt, math_node(nt, 'ADD', floor_rough, math_node(nt, 'MULTIPLY', t, rough - floor_rough)), p.inputs['Roughness'])
     link(nt, math_node(nt, 'ADD', 0.5, math_node(nt, 'MULTIPLY', t, -0.25)), p.inputs['Specular IOR Level'])
+    if bounce < 1.0:
+        # what the glass refracts and what the label receives as bounce are decoupled: diffuse rays see a darker sweep
+        lp = nt.nodes.new('ShaderNodeLightPath')
+        dk = nt.nodes.new('ShaderNodeMix'); dk.data_type = 'RGBA'; dk.blend_type = 'MULTIPLY'
+        link(nt, lp.outputs['Is Diffuse Ray'], dk.inputs['Factor'])
+        link(nt, aom.outputs['Result'], dk.inputs['A']); dk.inputs['B'].default_value = (bounce, bounce, bounce, 1)
+        link(nt, dk.outputs['Result'], p.inputs['Base Color'])
     link(nt, p.outputs['BSDF'], out.inputs['Surface'])
     ob.data.materials.append(m)
     return ob
@@ -551,7 +572,7 @@ def area(name, size, loc, target, power, color=(1, 1, 1), shape='RECTANGLE', spr
         ob.light_linking.receiver_collection = fill_receivers() if linked is True else receivers(linked)
     return ob
 
-def card(name, size, loc, target, color=(0, 0, 0, 1), emission=0.0, cam=False):
+def card(name, size, loc, target, color=(0, 0, 0, 1), emission=0.0, cam=False, soft=0.0):
     if os.environ.get('VIAL_NOFLAGS') and emission == 0: return None
     """Flag (black) or bounce card (white). Invisible to the camera, visible to reflections/refraction."""
     me = bpy.data.meshes.new(name)
@@ -567,7 +588,18 @@ def card(name, size, loc, target, color=(0, 0, 0, 1), emission=0.0, cam=False):
         link(nt, e.outputs[0], out.inputs['Surface'])
     else:
         p = principled(nt, **{'Base Color': color, 'Roughness': 1.0, 'Specular IOR Level': 0.0})
-        link(nt, p.outputs['BSDF'], out.inputs['Surface'])
+        if soft > 0:      # soft-edged flag: opaque core fading to transparent toward the long edges, so its
+            tc = nt.nodes.new('ShaderNodeTexCoord')          # refraction through the vial has no hard lines (ticks)
+            sx = nt.nodes.new('ShaderNodeSeparateXYZ'); link(nt, tc.outputs['Generated'], sx.inputs[0])
+            dist = math_node(nt, 'ABSOLUTE', math_node(nt, 'SUBTRACT', sx.outputs['X'], 0.5))
+            fac = math_node(nt, 'DIVIDE', math_node(nt, 'SUBTRACT', 0.5, dist), soft, clamp=True)
+            fac = math_node(nt, 'MULTIPLY', fac, math_node(nt, 'SUBTRACT', 3.0, math_node(nt, 'MULTIPLY', fac, 2.0)))
+            fac = math_node(nt, 'MULTIPLY', fac, fac) if False else math_node(nt, 'MULTIPLY', fac, math_node(nt, 'MULTIPLY', fac, 1.0))
+            tr = nt.nodes.new('ShaderNodeBsdfTransparent'); mx = nt.nodes.new('ShaderNodeMixShader')
+            link(nt, fac, mx.inputs['Fac']); link(nt, tr.outputs[0], mx.inputs[1]); link(nt, p.outputs['BSDF'], mx.inputs[2])
+            link(nt, mx.outputs[0], out.inputs['Surface'])
+        else:
+            link(nt, p.outputs['BSDF'], out.inputs['Surface'])
     me.materials.append(m)
     ob.visible_camera = cam
     ob.visible_shadow = False
@@ -608,22 +640,46 @@ def camera(loc, target, lens=100.0, fstop=22.0, focus=None):
         cd.dof.focus_distance = (Vector(focus or target) - Vector(loc)).length
     return ob
 
+LIGHT_CFG = dict(            # light set, tuned against the client reference (match_compare.py region table, Dec 21)
+    wall=222, floor=215, world=0.05, bg=90, bounce=0.2, ao=0.004,
+    strip=5.0, streak=2.5, streak_w=0.035, top=3.0, key=24.5, fill=0.0, glow=1.0,
+    refl=0.9, refl_z=0.22, floor_flag=0.0,
+    flag_x=0.045, flag_y=0.05, flag_w=0.05, flag_soft=0.0,
+)
+if os.environ.get('VIAL_LIGHT'):
+    LIGHT_CFG.update(json.loads(os.environ['VIAL_LIGHT']))
+
 def rig_light():
-    """Bright field, matched to the client reference: pale sweep; a narrow frontal key so the label falls off
-    cylindrically (brighter centre, greyer edges) instead of being wrapped flat; two narrow strips front-left/right
-    for crisp vertical streaks on the glass; strips behind-side for the rims; top softbox; black flags for dark edges."""
-    sweep(srgb((232, 235, 240)), rough=0.7, floor_rough=0.7)    # uniform: no visible floor/cove seam
-    world(0.10, rot_deg=40)
-    area('strip_L', (0.02, 0.24), (-0.15, 0.10, 0.07), (0, 0, 0.026), 5.0)
-    area('strip_R', (0.02, 0.24), (0.15, 0.10, 0.07), (0, 0, 0.026), 5.0)
-    area('streak_L', (0.010, 0.22), (-0.13, -0.24, 0.04), (0, 0, 0.026), 5.0)      # narrow: punchy glass streaks
-    area('streak_R', (0.010, 0.22), (0.15, -0.22, 0.04), (0, 0, 0.026), 4.0)
-    area('top', (0.22, 0.22), (0.02, -0.06, 0.30), (0, 0, 0.03), 8.0)
-    area('key_front', (0.10, 0.20), (0.0, -0.42, 0.06), (0, 0, 0.022), 9.0)         # frontal: Lambert falloff across the label
-    area('fill', (0.45, 0.35), (-0.20, -0.40, 0.10), (0, 0, 0.025), 3.0)
-    area('wall_glow', (0.14, 0.10), (0.0, 0.035, 0.012), (0, 0.13, 0.10), 2.0, spread=120)
-    card('flag_L', (0.04, 0.22), (-0.048, 0.055, 0.06), (0, 0, 0.06))
-    card('flag_R', (0.04, 0.22), (0.048, 0.055, 0.06), (0, 0, 0.06))
+    """Bright field, matched to the client reference. In sprite/transparent use the camera never sees the sweep, so
+    its tones only shape what the glass refracts: a mid-grey wall and a darker floor give the reference's grey glass and
+    heavy dark base, and close black flags trace dark refracted edges around the shoulder, neck and body. A narrow
+    frontal key with little ambient gives the label its cylindrical falloff. Two narrow front strips draw vertical
+    streaks on the glass (hidden from transmission rays, so they don't refract through the liquid as ticks)."""
+    c = LIGHT_CFG
+    sweep(srgb((c['wall'], c['wall'] + 2, c['wall'] + 5)), rough=0.7, floor_rough=0.7,
+          floor_color=srgb((c['floor'], c['floor'] + 1, c['floor'] + 3)), bounce=c['bounce'], ao_dist=c['ao'])
+    world(c['world'], rot_deg=40)
+    sw = bpy.data.objects['sweep']; receivers('sweep_receivers').objects.link(sw)
+    area('bg_wall', (0.6, 0.4), (0.0, -0.30, 0.30), (0, 0.15, 0.03), c['bg'], linked='sweep_receivers')   # sets the refracted backdrop tone
+    rc = card('front_reflector', (0.6, 0.30), (0.0, -0.50, c['refl_z']), (0, 0, 0.03), color=(1, 1, 1, 1), emission=c['refl'])
+    if rc is not None:                 # seen only in reflections (crimp, glass sheen); lights nothing
+        rc.visible_diffuse = False; rc.visible_transmission = False
+    for nm, x in (('strip_L', -0.15), ('strip_R', 0.15)):   # rims on glass only; not seen through the glass (no ticks in the liquid)
+        ob = area(nm, (0.02, 0.24), (x, 0.10, 0.07), (0, 0, 0.026), c['strip'], linked='glass_receivers')
+        ob.visible_transmission = False
+    for nm, loc, pw in (('streak_L', (-0.13, -0.24, 0.04), c['streak']), ('streak_R', (0.15, -0.22, 0.04), c['streak'] * 0.8)):
+        ob = area(nm, (c['streak_w'], 0.22), loc, (0, 0, 0.026), pw, linked='glass_receivers')   # wide enough that the
+        # concave back wall's mirror image of it stays soft (a 1 cm strip drew thin 'ticks' inside the liquid and neck)
+        ob.visible_transmission = False
+    area('top', (0.22, 0.22), (0.02, -0.06, 0.30), (0, 0, 0.03), c['top'])
+    area('key_front', (0.10, 0.20), (0.0, -0.42, 0.06), (0, 0, 0.022), c['key'], linked='label_receivers')   # frontal key on the label only: Lambert falloff, and no hot stripe down the crimp
+    if c['fill'] > 0:
+        area('fill', (0.45, 0.35), (-0.20, -0.40, 0.10), (0, 0, 0.025), c['fill'])
+    area('wall_glow', (0.14, 0.10), (0.0, 0.035, 0.012), (0, 0.13, 0.10), c['glow'], spread=120)
+    card('flag_L', (c['flag_w'], 0.22), (-c['flag_x'], c['flag_y'], 0.06), (0, 0, 0.06), soft=c['flag_soft'])
+    card('flag_R', (c['flag_w'], 0.22), (c['flag_x'], c['flag_y'], 0.06), (0, 0, 0.06), soft=c['flag_soft'])
+    if c['floor_flag'] > 0:   # black card flat on the floor in front: darkens the crimp's lower half and the base edge
+        ff = card('floor_flag', (0.10, c['floor_flag']), (0.0, -0.016 - c['floor_flag'] / 2, 0.0003), (0.0, -0.016 - c['floor_flag'] / 2, 1.0))
 
 def rig_navy():
     """Dark field on brand navy: strips behind the vial draw bright edge lines, a cool glow on the wall gives depth,
