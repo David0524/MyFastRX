@@ -1,19 +1,43 @@
 #!/usr/bin/env python3
-"""Side-by-side check of a render against the client reference vial (same height, white ground, plus a difference strip).
-  python3 tools/blender/match_compare.py RENDER.png REFERENCE.png OUT.jpg"""
+"""Compare a render with the client reference vial.
+  python3 tools/blender/match_compare.py RENDER.png REFERENCE.png OUT_PREFIX
+-> OUT_PREFIX_side.jpg  (reference left, render right, same height, on white)
+-> OUT_PREFIX_diff.png  (silhouette overlay: grey = both, red = reference only, blue = render only)
+and prints the silhouette mismatch: XOR pixels / reference silhouette pixels, after scaling the render's alpha bounding box
+to the reference's height and centring it horizontally (no other fitting)."""
 import sys
-from PIL import Image, ImageChops
+import numpy as np
+from PIL import Image
 
-def on_white(p):
-    im = Image.open(p).convert('RGBA'); bg = Image.new('RGBA', im.size, (255, 255, 255, 255)); bg.alpha_composite(im)
+def load(p):
+    im = Image.open(p).convert('RGBA')
     bb = im.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox()
-    return bg.convert('RGB').crop(bb)
+    return im.crop(bb)
 
-r, ref = on_white(sys.argv[1]), on_white(sys.argv[2])
+ref, r = load(sys.argv[2]), load(sys.argv[1])
 H = ref.height
 r = r.resize((round(r.width * H / r.height), H), Image.LANCZOS)
+# silhouette overlay on a common canvas, horizontally centred
+Wc = max(ref.width, r.width) + 20
+def place(im):
+    c = Image.new('RGBA', (Wc, H), (0, 0, 0, 0)); c.paste(im, ((Wc - im.width) // 2, 0)); return c
+A = np.asarray(place(ref).getchannel('A')) > 127
+B = np.asarray(place(r).getchannel('A')) > 127
+xor = A ^ B
+mis = xor.sum() / A.sum() * 100
+diff = np.full((H, Wc, 3), 255, np.uint8)
+diff[A & B] = (200, 200, 200)
+diff[A & ~B] = (220, 40, 40)
+diff[B & ~A] = (40, 80, 220)
+Image.fromarray(diff).save(sys.argv[3] + '_diff.png')
+def on_white(im):
+    bg = Image.new('RGBA', im.size, (255, 255, 255, 255)); bg.alpha_composite(im); return bg.convert('RGB')
 gap = 40
 out = Image.new('RGB', (ref.width + r.width + gap * 3, H + gap * 2), 'white')
-out.paste(ref, (gap, gap)); out.paste(r, (ref.width + gap * 2, gap))
-out.save(sys.argv[3], quality=90)
-print('ref', ref.size, 'render (scaled)', r.size, 'aspect ref %.3f render %.3f' % (ref.width / ref.height, r.width / r.height))
+out.paste(on_white(ref), (gap, gap)); out.paste(on_white(r), (ref.width + gap * 2, gap))
+out.save(sys.argv[3] + '_side.jpg', quality=90)
+# where is the mismatch? by vertical band (top cap ... bottom)
+bands = [(0, .10, 'cap'), (.10, .21, 'crimp'), (.21, .40, 'neck+shoulder'), (.40, .90, 'body/label'), (.90, 1.0, 'heel')]
+per = ', '.join('%s %.2f%%' % (n, xor[int(a * H):int(b * H)].sum() / A.sum() * 100) for a, b, n in bands)
+print('silhouette mismatch %.2f%% of the reference area (%s); aspect ref %.3f render %.3f'
+      % (mis, per, ref.width / ref.height, r.width / r.height))

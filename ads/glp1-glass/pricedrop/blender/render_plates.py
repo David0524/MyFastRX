@@ -23,7 +23,7 @@ RIG = dict(light='light', dark='navy', end='light')
 VIAL_MM = V.VIAL_H              # 51 mm incl. the flip-off button: the sprite's "on-screen height" maps to this
 FRAME_MARGIN = 1.18             # frame height = vial height x this (room for highlights, refraction, blur)
 WIDTH_MM = 36.0                 # sprite width in mm (vial 24 mm + crown/rim highlights + margin)
-ELEV = dict(hero=7.0, pair=7.0, card=9.0)   # lookdev iteration 2: heroes/pairs 7 deg, cut-outs 9 deg (the liquid surface reads)
+ELEV = dict(hero=2.0, pair=2.0, card=9.0)   # client-reference vial: near-frontal like the client PNGs; at 2 deg the liquid surface reads as a thin meniscus line, not a dark band (7 deg showed a ~1.5 mm ellipse)
 
 def job_kind(j): return 'card' if j.get('card') else ('pair' if j['id'].endswith('_pair') else 'hero')
 

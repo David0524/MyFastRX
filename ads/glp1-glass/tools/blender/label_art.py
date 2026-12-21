@@ -20,20 +20,24 @@ FONTS = os.path.join(HERE, '..', '..', 'assets', 'fonts')
 OUT = os.path.join(HERE, 'cache')
 PX = 100                     # px per mm in the final texture
 SS = 3                       # supersampling for drawing
-W_MM, H_MM = 75.0, 21.8
-R_LABEL = 12.12              # mm, printed-face radius on the vial (vial.py make_label)
+import json as _json
+_REF = _json.load(open(os.path.join(HERE, 'ref_profile.json')))
+_S = _REF['mm_per_px']                 # mm per reference pixel (ref_profile.py)
+W_MM, H_MM = 75.0, _REF['label_top'] - _REF['label_bottom']
+R_LABEL = 12.145             # mm, printed-face radius on the vial (vial.py make_label)
 NAVY = (20, 38, 67)          # sampled from the reference text
-PAPER = (240, 240, 238)          # reference paper renders light grey-white
+PAPER = (232, 232, 230)          # reference paper renders light grey (~220) in its centre
 # Band albedo = reference band colour (sampled mid-band) lifted by the reference paper ratio (paper renders ~220 there):
 DRUGS = {
     'semaglutide': dict(name='Semaglutide', band=(2, 96, 168)),    # ref mid-band ~ (2, 87, 151)
     'tirzepatide': dict(name='Tirzepatide', band=(1, 124, 120)),   # ref mid-band ~ (1, 111, 108)
 }
-TOP_BAND, BOT_BAND = 1.9, 0.85         # mm (reference: thick top band, thin bottom band)
-NAME_TOP, NAME_INK_H = 6.03, 4.37      # mm from label top (ink box incl. ascenders/descender), reference
-NAME_PROJ_W = 20.1                     # mm, reference projected width of the name
-GLP_TOP, GLP_CAP, GLP_W = 11.74, 1.79, 8.44
-RX_TOP, RX_H = 15.12, 2.10
+# measured in reference pixels (label top = row 608), converted with the reference scale
+TOP_BAND, BOT_BAND = 57 * _S, 23 * _S          # reference: 57 px top band, 23 px bottom band (not equal)
+NAME_TOP, NAME_INK_H = (785 - 608) * _S, 127 * _S   # ink box incl. ascenders/descender
+NAME_PROJ_W = 585 * _S                         # projected width of the name
+GLP_TOP, GLP_CAP, GLP_W = (951 - 608) * _S, 52 * _S, 245 * _S
+RX_TOP, RX_H = (1049 - 608) * _S, 61 * _S
 
 def font(name, size_px):
     return ImageFont.truetype(os.path.join(FONTS, name), max(1, round(size_px)))
