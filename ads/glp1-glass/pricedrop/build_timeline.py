@@ -264,7 +264,8 @@ BEN_Y = BL['9x16']['vial_cy']; END_Y = EL['9x16']['vial_cy']
 # roll), exactly like moving a locked-off product plate in comp. Only light sweeps and the liquid-level beat are
 # rendered as sequences (see PLATES). Angles per shot: hero -8 deg (label face reads), pair +-10 deg (turned toward
 # each other), end card +-12 deg.
-LOCK = dict(hero=(-8, 4), pair_s=(10, 3), pair_t=(-10, 3), end_s=(-12, 3), end_t=(12, 3))
+LOCK = dict(hero=(-3, 4), pair_s=(3, 3), pair_t=(-3, 3),   # near-frontal like the client reference (yaw +-3 deg; was +-8/10)
+            end_s=(-12, 3), end_t=(12, 3))
 SEMA = [   # client: "GLP-1" must read whole -> the hook is type only; the vial rises into the hero spot on the f38 cut
     dict(f=0, sx=S2['sx'], sy=S2['sy'] + 420, h=HERO['h'] * 0.92, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=0),
     dict(f=38, sx=S2['sx'], sy=S2['sy'] + 420, h=HERO['h'] * 0.92, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='outCubic', vis=1, cut=True),
@@ -313,10 +314,10 @@ def vial_track(keys, fill_keys, phase=0.0):
 # liquid level (fraction of the body): steady, except "same price at ANY dose" where both levels move while the price holds
 # client: "I don't see the liquid" -> a big, obvious move (about a quarter of the body each way) while SAME PRICE holds
 FILL_N = 40   # the liquid swing, frames (shared Cycles sequence 'fill_000'..'fill_039')
-# Liquid level in mm above the vial base (vial.py --fill > 1 = mm). Client-reference vial (lookdev 67b76c0): the label
-# covers 7.2-29.0 mm and the inner shoulder starts at 31.9 mm, so the level only reads in that window: rest 30.2
-# (lookdev default, matches the client reference), swing 29.4 <-> 31.6; a fine level line tracks it in 2D.
-FILL_REST, FILL_LO, FILL_HI = 30.2, 29.4, 31.6
+# Liquid level in mm above the vial base (vial.py --fill > 1 = mm). Client-reference vial (lookdev 7b328c9, profile
+# revolved from the client PNG): the label covers 6.26-28.23 mm and the inner shoulder starts at 31.0 mm, so the level only
+# reads in that window: rest 30.17 (lookdev default), swing 28.7 <-> 30.8; a fine level line tracks it in 2D.
+FILL_REST, FILL_LO, FILL_HI = 30.17, 28.7, 30.8
 def fill_curve(k, vial):   # level (mm) at local frame k of the swing (0..FILL_N-1)
     seg = [(0, FILL_REST), (13, FILL_LO if vial == 'sema' else FILL_HI), (26, FILL_HI if vial == 'sema' else FILL_LO), (39, FILL_REST)]
     for (k0, v0), (k1, v1) in zip(seg, seg[1:]):
