@@ -27,9 +27,10 @@ def srgb(c):
     return (f(c[0]), f(c[1]), f(c[2]), 1.0)
 
 BRAND = {'navy': (0, 29, 69), 'blue': (0, 113, 254), 'teal': (20, 163, 184)}
-DRUGS = {
-    'semaglutide': dict(cap=BRAND['teal']),
-    'tirzepatide': dict(cap=BRAND['blue']),
+CAP_WHITE = (236, 236, 238)        # client reference: white matte flip-off on both vials
+DRUGS = {                          # bands sampled from the client references (label_art.py holds the label colours)
+    'semaglutide': dict(cap=CAP_WHITE),
+    'tirzepatide': dict(cap=CAP_WHITE),
 }
 
 # ------------------------------------------------------------------------------------------------ profile helpers
@@ -55,6 +56,16 @@ def dedupe(pts, eps=1e-6):
             out.append(p)
     return out
 
+# Proportions matched to the client's approved references (assets/vial/client/vial_{sema,tirz}.png, Dec 21):
+# body Ø24 to the shoulder at 32 mm, a short neck Ø16.0, crown under a Ø20.5 crimp, Ø22.2 white button; 49 mm overall.
+Z_SH = 32.0            # shoulder starts (outer)
+R_NECK = 8.0           # neck outer radius
+Z_CU = 40.6            # crown underside (crimp skirt ~4.7 mm visible, reference)
+R_CROWN = 9.85         # crown (flange) outer radius, inside the crimp
+Z_LIP = 42.6           # glass lip top
+R_BORE = 6.3
+VIAL_XY_SCALE = 1.035  # the reference vial is 3.5 % stouter than ISO 10R (W/H 0.482): applied to the whole vial
+
 def glass_profile():
     """Closed half-section (r, z) in mm: outer surface bottom->lip, then inner surface lip->bottom."""
     P = []
@@ -63,25 +74,26 @@ def glass_profile():
         r = 9.6 * i / 12
         P.append((r, 0.45 * (1 - (r / 9.6) ** 2)))
     P += arc(10.0, 2.0, 2.0, -math.pi / 2, 0, 16)
-    sh, zneck = two_arc_shoulder(12.0, 29.5, 4.0, 8.25, 2.0)
-    P += [(12.0, 2.0 + (29.5 - 2.0) * i / 10) for i in range(1, 11)]
+    sh, zneck = two_arc_shoulder(12.0, Z_SH, 4.0, R_NECK, 1.5)
+    P += [(12.0, 2.0 + (Z_SH - 2.0) * i / 12) for i in range(1, 13)]
     P += sh
     # neck up to the crown; crown underside fillet, R0.8 corners, flat lip top, R0.8 into the bore
-    P += [(8.25, zneck + (39.4 - zneck) * i / 4) for i in range(1, 5)]
-    P += arc(8.85, 39.4, 0.6, math.pi, math.pi / 2, 6)          # neck -> crown underside (concave fillet)
-    P += arc(9.2, 40.8, 0.8, -math.pi / 2, 0, 8)
-    P += arc(9.2, 44.2, 0.8, 0, math.pi / 2, 8)
-    P += arc(7.1, 44.2, 0.8, math.pi / 2, math.pi, 8)
+    zf = Z_CU - 0.6
+    P += [(R_NECK, zneck + (zf - zneck) * i / 4) for i in range(1, 5)]
+    P += arc(R_NECK + 0.6, zf, 0.6, math.pi, math.pi / 2, 6)          # neck -> crown underside (concave fillet)
+    P += arc(R_CROWN - 0.8, Z_CU + 0.8, 0.8, -math.pi / 2, 0, 8)
+    P += arc(R_CROWN - 0.8, Z_LIP - 0.8, 0.8, 0, math.pi / 2, 8)
+    P += arc(R_BORE + 0.8, Z_LIP - 0.8, 0.8, math.pi / 2, math.pi, 8)
     # inner: bore down, inner shoulder (offset ~1-2 mm), inner wall, inner heel, inner push-up
     inner_up = []
     for i in range(13):
         r = 9.8 * i / 12
         inner_up.append((r, 1.0 + 0.45 * (1 - (r / 9.8) ** 2)))
     inner_up += arc(9.8, 2.2, 1.2, -math.pi / 2, 0, 12)
-    ish, izneck = two_arc_shoulder(11.0, 29.4, 2.8, 6.3, 1.4)
-    inner_up += [(11.0, 2.2 + (29.4 - 2.2) * i / 10) for i in range(1, 11)]
+    ish, izneck = two_arc_shoulder(11.0, Z_SH - 0.1, 2.8, R_BORE, 1.4)
+    inner_up += [(11.0, 2.2 + (Z_SH - 0.1 - 2.2) * i / 12) for i in range(1, 13)]
     inner_up += ish
-    inner_up += [(6.3, izneck + (44.2 - izneck) * i / 8) for i in range(1, 9)]
+    inner_up += [(R_BORE, izneck + (Z_LIP - 0.8 - izneck) * i / 8) for i in range(1, 9)]
     P += list(reversed(inner_up))[1:]
     return dedupe(P), dict(zneck=zneck, inner=inner_up)
 
@@ -194,7 +206,7 @@ def mat_liquid():
     p = principled(nt, **{'Base Color': (1, 1, 1, 1), 'Roughness': 0.0, 'IOR': 1.336, 'Transmission Weight': 1.0})
     link(nt, p.outputs['BSDF'], out.inputs['Surface'])
     va = nt.nodes.new('ShaderNodeVolumeAbsorption')
-    va.inputs['Color'].default_value = (0.84, 0.94, 1.0, 1); va.inputs['Density'].default_value = 40.0   # faint cool tint: liquid vs empty glass
+    va.inputs['Color'].default_value = (0.97, 0.99, 1.0, 1); va.inputs['Density'].default_value = 3.0    # clear, colourless (client reference)
     link(nt, va.outputs[0], out.inputs['Volume'])
     return m
 
@@ -213,7 +225,7 @@ def mat_rubber():
 def mat_alu():
     """Clear-lacquered aluminium: anisotropic around the axis, faint embossed texture (as the client's vial image)."""
     m, nt, out = new_mat('aluminium_seal')
-    p = principled(nt, **{'Base Color': srgb((222, 224, 227)), 'Metallic': 1.0, 'Roughness': 0.34,
+    p = principled(nt, **{'Base Color': srgb((196, 198, 201)), 'Metallic': 1.0, 'Roughness': 0.34,
                           'Anisotropic': 0.55, 'Coat Weight': 0.35, 'Coat Roughness': 0.12})
     tg = nt.nodes.new('ShaderNodeTangent'); tg.direction_type = 'RADIAL'; tg.axis = 'Z'
     link(nt, tg.outputs['Tangent'], p.inputs['Tangent'])
@@ -285,9 +297,9 @@ def mat_label(drug, back=False):
     return m
 
 # ------------------------------------------------------------------------------------------------ vial parts
-LABEL_W, LABEL_H, LABEL_Z0 = 62.0, 20.5, 2.6     # label 2.6-23.1 mm: ~3 mm of liquid + meniscus show above it
-FILL_Z = 26.3                     # default fill line (mm above the base): just above the label top (24.5)
-FILL_Z_MIN, FILL_Z_MAX = 1.45, 29.4   # inner bottom centre .. start of the inner shoulder
+LABEL_W, LABEL_H, LABEL_Z0 = 75.0, 21.8, 7.2     # client reference: full wrap (6 deg seam at the back), 7.2-29.0 mm
+FILL_Z = 30.2                     # default fill line: just above the label, under the shoulder (client reference)
+FILL_Z_MIN, FILL_Z_MAX = 1.45, 31.9   # inner bottom centre .. start of the inner shoulder
 
 def fill_to_z(fill):
     """fill: None -> FILL_Z; 0..1 -> fraction of the cylindrical inner body height; >1 -> millimetres."""
@@ -369,53 +381,61 @@ def liquid_profile(inner, fill_z=FILL_Z, ov=0.03, rise=0.9, decay=0.75):
     return dedupe(P)
 
 def stopper_profile():
-    zb = 36.6                                            # plug ~8.4 mm deep: visible through the neck below the seal
+    zb = Z_LIP - 3.0                                     # short plug, hidden under the crimp: the reference neck reads clear
     P = [(0.0, zb + 0.35)]
     P += [(1.6 * i / 4, zb + 0.35 - 0.35 * math.sin(math.pi / 2 * i / 4)) for i in range(1, 5)]   # centre dimple
     P += [(5.6, zb)]
     P += arc(5.6, zb + 0.7, 0.7, -math.pi / 2, 0, 6)[1:]
     # plug sits 0.03 mm inside the 12.6 bore: an interference fit would make two faceted surfaces intersect (sawtooth)
     P = [(min(r, 6.27), z) for r, z in P]
-    P += [(6.27, 44.6), (6.27, 45.0), (9.6, 45.0)]
-    P += arc(9.6, 45.3, 0.3, -math.pi / 2, 0, 4)[1:]
-    P += [(9.9, 47.5)] + arc(9.6, 47.5, 0.3, 0, math.pi / 2, 4)[1:] + [(0.0, 47.8)]
+    zt = Z_SEAL_TOP - 0.22                               # stopper top, under the seal's 0.2 mm top
+    P += [(6.27, Z_LIP - 0.4), (6.27, Z_LIP), (9.5, Z_LIP)]
+    P += arc(9.5, Z_LIP + 0.3, 0.3, -math.pi / 2, 0, 4)[1:]
+    P += [(9.8, zt - 0.3)] + arc(9.5, zt - 0.3, 0.3, 0, math.pi / 2, 4)[1:] + [(0.0, zt)]
     return dedupe(P)
 
+R_SEAL = 10.25         # crimp skirt outer radius (reference Ø20.5)
+Z_SEAL_TOP = 45.3      # top of the crimp
+
 def seal_profile():
-    """20 mm crimp seal, 0.2 mm alu, crimp rolled under the glass crown. Closed (outer then inner)."""
-    outer = [(8.88, 39.96), (9.3, 39.86)]
-    outer += arc(9.85, 40.4, 0.55, -math.pi / 2, 0, 8)[1:]
-    outer += [(10.4, 41.2), (10.4, 47.2)]
-    outer += arc(9.8, 47.2, 0.6, 0, math.pi / 2, 8)[1:]
-    outer += [(6.0, 47.8)]
-    inner = [(6.0, 47.62), (9.8, 47.62)]
-    inner += arc(9.8, 47.22, 0.4, math.pi / 2, 0, 6)[1:]
-    inner += [(10.2, 41.2)]
-    inner += arc(9.85, 40.4, 0.35, 0, -math.pi / 2, 6)[1:]
-    inner += [(9.3, 40.06), (8.88, 40.12)]
+    """Crimp seal, 0.2 mm alu, rolled under the glass crown. Closed (outer then inner)."""
+    zc = Z_CU                                        # the curl hugs the crown underside
+    outer = [(R_NECK + 0.68, zc - 0.04), (R_NECK + 1.15, zc - 0.14)]
+    outer += arc(R_SEAL - 0.55, zc + 0.4, 0.55, -math.pi / 2, 0, 8)[1:]
+    outer += [(R_SEAL, zc + 1.2), (R_SEAL, Z_SEAL_TOP - 0.6)]
+    outer += arc(R_SEAL - 0.6, Z_SEAL_TOP - 0.6, 0.6, 0, math.pi / 2, 8)[1:]
+    outer += [(6.0, Z_SEAL_TOP)]
+    inner = [(6.0, Z_SEAL_TOP - 0.18), (R_SEAL - 0.6, Z_SEAL_TOP - 0.18)]
+    inner += arc(R_SEAL - 0.6, Z_SEAL_TOP - 0.58, 0.4, math.pi / 2, 0, 6)[1:]
+    inner += [(R_SEAL - 0.2, zc + 1.2)]
+    inner += arc(R_SEAL - 0.55, zc + 0.4, 0.35, 0, -math.pi / 2, 6)[1:]
+    inner += [(R_NECK + 1.15, zc + 0.06), (R_NECK + 0.68, zc + 0.12)]
     return outer + inner + [outer[0]]
 
 def seal_rfun(r, z, th):
-    # crimp wrinkles: 20 soft folds plus irregularity, only in the rolled zone
-    if z < 41.3:
-        w = min(1.0, (41.3 - z) / 0.9)
+    # crimp wrinkles: 20 soft folds, only in the rolled zone
+    zw = Z_CU + 1.3
+    if z < zw:
+        w = min(1.0, (zw - z) / 0.9)
         return r + w * w * 0.028 * math.sin(20 * th + 0.7 * math.sin(3 * th))   # smooth folds; >~12 verts per fold at SEG=256
     return r
 
+R_BTN = 11.1           # flip-off button radius (reference Ø22.2, overhangs the crimp)
+Z_BTN_TOP = 49.0       # overall vial height
+
 def button_profile():
-    P = [(0.0, 50.60), (6.9, 50.60), (7.05, 50.64), (7.2, 50.74), (7.35, 50.79)]   # recessed centre disc (0.2 mm)
-    P += [(8.0, 50.8), (8.15, 50.72), (8.35, 50.72), (8.5, 50.8)]                  # concentric moulding ring
-    P += [(9.95, 50.8)]
-    P += arc(9.95, 50.3, 0.5, math.pi / 2, 0, 8)[1:]
-    P += [(10.45, 48.35)]
-    P += arc(10.15, 48.35, 0.3, 0, -math.pi / 2, 5)[1:]
-    P += [(8.0, 48.05), (5.8, 48.05), (5.8, 47.85), (0.0, 47.85)]
+    zb = Z_SEAL_TOP + 0.05
+    P = [(0.0, Z_BTN_TOP - 0.05), (7.5, Z_BTN_TOP - 0.03), (9.6, Z_BTN_TOP)]   # faint crown to the top face
+    P += arc(R_BTN - 0.75, Z_BTN_TOP - 0.75, 0.75, math.pi / 2, 0, 12)[1:]     # rounded top edge (reference)
+    P += [(R_BTN, zb + 0.45)]
+    P += arc(R_BTN - 0.35, zb + 0.35, 0.35, 0, -math.pi / 2, 5)[1:]
+    P += [(R_SEAL - 0.3, zb), (5.8, zb), (5.8, zb - 0.2), (0.0, zb - 0.2)]
     return dedupe(P)
 
 def button_rfun(r, z, th):
     # moulded tear-off notch on the rim (as on real flip-off buttons, and the client's reference vial)
     d = math.atan2(math.sin(th - 0.0), math.cos(th - 0.0))
-    if r > 9.5 and z > 48.9 and abs(d) < 0.07:
+    if False and r > 9.5 and abs(d) < 0.07:      # no notch: the reference button is a plain cap
         return r - 0.45 * (1 - (abs(d) / 0.07) ** 2)
     return r
 
@@ -460,6 +480,7 @@ def build_vial(drug, loc=(0, 0, 0), rot_deg=0.0, name=None, fill=None):
     for o in (g, lq):
         o.visible_shadow = True
     root.location = Vector(loc)
+    root.scale = (VIAL_XY_SCALE, VIAL_XY_SCALE, 1.0)
     root.rotation_euler = (0, 0, math.radians(rot_deg))
     return root, parts
 
@@ -594,7 +615,7 @@ def rig_light():
     area('strip_R', (0.035, 0.24), (0.15, 0.10, 0.07), (0, 0, 0.026), 6.0)
     area('top', (0.22, 0.22), (0.02, -0.06, 0.30), (0, 0, 0.03), 8.0)
     area('fill', (0.45, 0.35), (-0.20, -0.40, 0.10), (0, 0, 0.025), 12.0)
-    area('fill_R', (0.30, 0.30), (0.25, -0.35, 0.05), (0, 0, 0.025), 10.0, linked=True)
+    area('fill_R', (0.30, 0.30), (0.25, -0.35, 0.05), (0, 0, 0.025), 4.0, linked=True)    # low: let the label shade off at its edges
     area('wall_glow', (0.14, 0.10), (0.0, 0.035, 0.012), (0, 0.13, 0.10), 2.0, spread=120)
     card('flag_L', (0.04, 0.22), (-0.048, 0.055, 0.06), (0, 0, 0.06))
     card('flag_R', (0.04, 0.22), (0.048, 0.055, 0.06), (0, 0, 0.06))
@@ -615,8 +636,9 @@ def rig_navy():
 
 # ------------------------------------------------------------------------------------------------ shots
 LIGHT_SCALE = 0.05
-VIAL_H = 51.0     # mm incl. button
-def frame_cam(target_z_mm, frame_h_mm, elev_deg=3.0, azim_deg=0.0, lens=100.0, fstop=22.0, target_xy=(0, 0), focus_y_mm=0.0):
+VIAL_H = 49.0     # mm incl. button (Z_BTN_TOP)
+def frame_cam(target_z_mm, frame_h_mm, elev_deg=3.0, azim_deg=0.0, lens=100.0, fstop=22.0, target_xy=(0, 0), focus_y_mm=-11.0):
+    # focus defaults to the label face (12 mm in front of the axis), so the print is sharp at any f-stop
     vfov = 2 * math.atan(18.0 / lens)
     dist = (frame_h_mm / 2) / math.tan(vfov / 2) * MM
     t = Vector((target_xy[0] * MM, target_xy[1] * MM, target_z_mm * MM))
@@ -644,6 +666,11 @@ SHOTS = {
                         cam=dict(target_z_mm=25.5, frame_h_mm=76, elev_deg=9)),   # camera on the rig axis (flags stay at the edges); vial turned 8 deg
     'tirz_alpha':  dict(vials=[('tirzepatide', (0, 0), 8)], rig='light', res=(1125, 1800),
                         cam=dict(target_z_mm=25.5, frame_h_mm=76, elev_deg=9)),   # camera on the rig axis (flags stay at the edges); vial turned 8 deg
+    # client-reference match (assets/vial/client/vial_*.png): front-on, camera ~3 deg up; use with --transparent vial
+    'sema_match':  dict(vials=[('semaglutide', (0, 0), 0)], rig='light', res=(900, 1800),
+                        cam=dict(target_z_mm=24.5, frame_h_mm=54, elev_deg=3)),
+    'tirz_match':  dict(vials=[('tirzepatide', (0, 0), 0)], rig='light', res=(900, 1800),
+                        cam=dict(target_z_mm=24.5, frame_h_mm=54, elev_deg=3)),
     'turntable':   dict(vials=[('semaglutide', (0, 0), 0)], rig='light', cam=dict(target_z_mm=25, frame_h_mm=100, elev_deg=7), spin=True),
 }
 
@@ -755,8 +782,8 @@ def liquid_lights(cam, fill, rig, vials):
     p.z = zf + 0.6 * MM + d * math.tan(elev)
     # an emissive strip, not a lamp: the path is liquid reflection -> glass -> strip, and light linking would credit
     # it to the glass. Seen only by glossy/transmission rays; the cap hides it on the direct line of sight.
-    k = float(os.environ.get('VIAL_KICK', 2.5 if rig == 'light' else 5.0))
-    kc = card('meniscus_kicker', (0.30, 0.016), tuple(p), (cx, 0, zf), color=(1, 1, 1, 1), emission=k)
+    k = float(os.environ.get('VIAL_KICK', 0.0 if rig == 'light' else 5.0))   # light set: off (client reference shows a quiet line)
+    kc = card('meniscus_kicker', (0.30, 0.016), tuple(p), (cx, 0, zf), color=(1, 1, 1, 1), emission=k) if k > 0 else None
     if kc is not None:
         kc.visible_diffuse = False; kc.visible_volume_scatter = False
         # emit only for rays that came through glass (transmission depth >= 2): the floor/sweep never see it
