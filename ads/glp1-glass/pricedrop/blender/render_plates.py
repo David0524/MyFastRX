@@ -44,6 +44,74 @@ def build(j, fill, sweep_p=None):
             ob.visible_diffuse = False; ob.visible_shadow = False; ob.visible_volume_scatter = False
     return root
 
+# ---------------------------------------------------------------- clear glass: the comp's own background behind the vial
+# The client rejected milky glass ("Vial isn't transparent"): on transparent film the glass refracted the lookdev sweep
+# and its lights, never the ad's background, so it read as a white bottle on navy. Now the studio sweep is hidden from
+# transmission rays (it still lights the label and shows in reflections) and an emissive backdrop carrying EXACTLY the
+# comp's background gradient sits behind the vial, seen only by transmission rays: camera rays miss it (the film stays
+# transparent around the vial), rays through the glass/liquid see the real background. Side flags and edge strips stay.
+def hex_rgb(h): return [int(h[i:i + 2], 16) for i in (1, 3, 5)]
+def comp_bg(world, y_plate):   # the comp's ground at plate y (plates2d.mjs ground(): gradient over the 1920 px plate)
+    W = TL['worlds'][world]; t = max(0.0, min(1.0, y_plate / TL['plate']['h'] if 'plate' in TL else y_plate / 1920))
+    a, b = hex_rgb(W['bg_top']), hex_rgb(W['bg_bot'])
+    if W.get('bg_split'): t = 0.0 if t <= W['bg_split'] else (t - W['bg_split']) / (1 - W['bg_split'])
+    return [a[k] + (b[k] - a[k]) * t for k in range(3)]
+def s2l(c): c /= 255.0; return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+_CAL = {}
+def backdrop(j, rx, ry):
+    """Camera-facing emissive plane 0.25 m behind the axis, gradient driven by screen y (Window coords) so through-glass
+    rays see the comp colour of the plate row they land on. Stops calibrated through the view transform + exposure."""
+    sc = bpy.context.scene; cam = sc.camera; bpy.context.view_layer.update()   # camera matrix_world is stale until updated
+    y_top, y_bot = j['home'][1] - ry / 2, j['home'][1] + ry / 2
+    want = [comp_bg(j['world'], y_top), comp_bg(j['world'], y_bot)]
+    # a 1.5 m sphere around the vial (inside the studio): rays bent sideways/upward by the shoulder or the liquid surface
+    # land on background colour too, never on the sweep, a light or the world
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=32, radius=1.5, location=(0, 0, VIAL_MM / 2 * V.MM))
+    ob = bpy.context.active_object; ob.name = 'comp_backdrop'
+    for pl in ob.data.polygons: pl.use_smooth = True
+    m = bpy.data.materials.new('comp_backdrop_mat'); m.use_nodes = True; nt = m.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    out = nt.nodes.new('ShaderNodeOutputMaterial'); em = nt.nodes.new('ShaderNodeEmission')
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ'); mix = nt.nodes.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'; mix.clamp_factor = True
+    nt.links.new(tc.outputs['Window'], sep.inputs[0]); nt.links.new(sep.outputs['Y'], mix.inputs['Factor'])   # 0 = bottom row
+    nt.links.new(mix.outputs['Result'], em.inputs['Color']); nt.links.new(em.outputs[0], out.inputs['Surface'])
+    em.inputs['Strength'].default_value = 1.0
+    ob.data.materials.append(m)
+    key = (j['id'], RIG[j['world']])
+    if key not in _CAL: _CAL[key] = [calibrate(ob, mix, c) for c in want]
+    mix.inputs['A'].default_value = (*_CAL[key][1], 1)    # bottom (Window y = 0)
+    mix.inputs['B'].default_value = (*_CAL[key][0], 1)    # top
+    ob.visible_camera = False; ob.visible_diffuse = False; ob.visible_glossy = False; ob.visible_shadow = False
+    ob.visible_volume_scatter = False; ob.visible_transmission = True
+    print(f'BACKDROP sphere r=1.5 m, transmission-only, comp gradient {[round(c) for c in want[0]]} -> {[round(c) for c in want[1]]}', flush=True)
+    return ob, want
+
+def calibrate(ob, mix, want8):
+    """Emission (linear) that renders as sRGB `want8` through this scene's view transform/exposure: tiny flat renders,
+    damped multiplicative updates (handles Khronos PBR Neutral's toe and shoulder)."""
+    import numpy as np
+    sc = bpy.context.scene; r = sc.render; keep = (r.resolution_x, r.resolution_y, sc.cycles.samples, sc.cycles.use_denoising, r.film_transparent, r.filepath)
+    hide = [o for o in sc.objects if o is not ob and o.type == 'MESH' and not o.hide_render]
+    for o in hide: o.hide_render = True
+    ob.visible_camera = True; r.resolution_x = r.resolution_y = 8; sc.cycles.samples = 4; sc.cycles.use_denoising = False; r.film_transparent = False
+    tgt = np.array([s2l(c) for c in want8]); e = np.maximum(tgt, 1e-4).copy()
+    path = os.path.join(bpy.app.tempdir or '/tmp', 'cal.png')
+    for it in range(10):
+        mix.inputs['A'].default_value = mix.inputs['B'].default_value = (*e, 1)
+        r.filepath = path; bpy.ops.render.render(write_still=True)
+        im = bpy.data.images.load(path, check_existing=False); px = np.empty(8 * 8 * 4, np.float32); im.pixels.foreach_get(px)
+        got = px.reshape(-1, 4)[:, :3].mean(0); bpy.data.images.remove(im)
+        got8 = [round((12.92 * g if g <= 0.0031308 else 1.055 * g ** (1 / 2.4) - 0.055) * 255, 1) for g in got]
+        if max(abs(a - b) for a, b in zip(got8, want8)) < 0.6: break
+        e = e * np.clip((tgt + 1e-4) / (got + 1e-4), 0.25, 4.0) ** 0.6
+    print(f'BACKDROP cal want {[round(c, 1) for c in want8]} got {got8} after {it + 1} it', flush=True)
+    for o in hide: o.hide_render = False
+    ob.visible_camera = False
+    r.resolution_x, r.resolution_y, sc.cycles.samples, sc.cycles.use_denoising, r.film_transparent, r.filepath = keep
+    return [float(x) for x in e]
+
 def setup_render(j, samples, root):
     expo = 0.25 if RIG[j['world']] == 'light' else 0.0
     V.render_settings(samples, 1.0, expo)
@@ -53,6 +121,15 @@ def setup_render(j, samples, root):
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = rx, ry, 100
     sc.camera.data.sensor_fit = 'VERTICAL'
     V.setup_transparent('vial', [root])
+    sw = bpy.data.objects.get('sweep')
+    if sw is not None: sw.visible_transmission = False      # the studio is never seen THROUGH the glass
+    for o in sc.objects:                                     # nor any light: they light the label and draw reflections only
+        if o.type == 'LIGHT': o.visible_transmission = False
+    kk = bpy.data.objects.get('meniscus_kicker')             # lookdev's emissive meniscus card (navy rig): it was seen THROUGH
+    if kk is not None: kk.visible_transmission = False       # the glass as a solid white band above the label (the client's
+    #                                                          'not transparent'); it keeps its job as a reflection on the meniscus
+    if sc.world is not None: sc.world.cycles_visibility.transmission = False
+    backdrop(j, rx, ry)
     return rx, ry
 
 def main():
@@ -90,7 +167,8 @@ def main():
         # the vial's centre is the image centre (camera aims at half the vial height); crop in home-plate px
         meta = dict(job=j['id'], vial=j['vial'], world=j['world'], rig=RIG[j['world']], rot_deg=j['rot'][0], elev_deg=ELEV[job_kind(j)],
                     home=j['home'], crop=dict(x0=j['home'][0] - rx / 2, y0=j['home'][1] - ry / 2, w=rx, h=ry),
-                    vial_mm=VIAL_MM, frame_h_mm=VIAL_MM * FRAME_MARGIN, samples=a.samples, source='tools/blender/vial.py (lookdev)')
+                    vial_mm=VIAL_MM, frame_h_mm=VIAL_MM * FRAME_MARGIN, samples=a.samples, source='tools/blender/vial.py (lookdev)',
+                    glass='clear: comp-background backdrop (transmission-only), sweep hidden from transmission')
         json.dump(meta, open(os.path.join(out, 'meta.json'), 'w'), indent=1)
 
 if __name__ == '__main__':

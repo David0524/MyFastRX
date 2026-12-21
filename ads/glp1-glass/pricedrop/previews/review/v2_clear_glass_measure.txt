@@ -1,0 +1,6 @@
+f240 old tirz: above-label [252, 253, 253] below-label [145, 149, 162] bg [7, 30, 67]  max|diff| 245
+f240 new tirz: above-label [26, 40, 73] below-label [16, 43, 69] bg [7, 30, 67]  max|diff| 19
+f340 old sema: above-label [234, 236, 238] below-label [166, 168, 175] bg [236, 239, 243]  max|diff| 71
+f340 old tirz: above-label [235, 236, 239] below-label [163, 167, 168] bg [236, 239, 243]  max|diff| 75
+f340 new sema: above-label [233, 237, 240] below-label [231, 235, 239] bg [236, 239, 243]  max|diff| 5
+f340 new tirz: above-label [235, 236, 239] below-label [163, 167, 168] bg [236, 239, 243]  max|diff| 75
