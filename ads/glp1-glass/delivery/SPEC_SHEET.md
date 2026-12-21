@@ -11,7 +11,7 @@ Prepared December 2026. Two ads, each in three aspect ratios. Video 2 comes in t
 | video1_ugc | V1_MyFastRx_GLP1_1x1.mp4 | Video 1 | 1:1 | Square placements (backup) |
 | video2_motion | V2_MyFastRx_GLP1_Gia_{9x16,4x5,1x1}.mp4 | Video 2 (3D motion), Gia voice | as named | as above |
 | video2_motion | V2_MyFastRx_GLP1_Talia_{9x16,4x5,1x1}.mp4 | Video 2, Talia voice | as named | as above |
-| covers | v1_cover_*.png, v2_cover_*.png | Cover (thumbnail) frames | as named | Custom thumbnail in Ads Manager |
+| covers | v1_cover_{9x16,4x5,1x1}.png, v2_cover_{9x16,4x5,1x1}.png | Cover (thumbnail) frames | as named | Custom thumbnail in Ads Manager |
 | ad_copy | MyFastRx_Meta_Ad_Copy.docx / .pdf | Primary text, headline, description | n/a | Paste into Ads Manager |
 
 In Ads Manager, use **placement asset customization**: put the 9:16 file on Stories and Reels and the 4:5 file on Feed. Use the 1:1 only where a placement needs square.
@@ -48,7 +48,7 @@ In Ads Manager, use **placement asset customization**: put the 9:16 file on Stor
 
 ## Open items to confirm before launch
 
-1. **"GLP-1 prices just dropped"** (Video 1 headline and cover, Video 2 cover, ad copy Version A) is a price-reduction claim. Confirm that the earlier, higher prices were genuinely charged recently (FTC 16 CFR 233.1). If you can't confirm that, use ad copy Version B or C, and we'll swap the headline line.
+1. **"GLP-1 prices just dropped"** (Video 1 opening caption and cover, Video 2 opening headline and cover, ad copy Version A) is a price-reduction claim. Confirm that the earlier, higher prices were genuinely charged recently (FTC 16 CFR 233.1). If you can't confirm that, use ad copy Version B or C, and we'll swap the headline line.
 2. **"Starting at $58/mo"** is the 12-month plan's price divided by 12 ($696 ÷ 12), shown without the 12-month plan or the upfront amount. Have counsel confirm the landing page shows the plan term and the upfront amount before checkout.
 3. **AI presenter (Video 1):** check the state synthetic-performer disclosure rules that apply to your targeting (for example New York), and apply Meta's "AI info" label if required.
 4. **Qualifier on the Video 1 price cards:** by client direction, "Starting at $58/mo" and "Starting at $79/mo" appear for a few seconds without "Select multi-month plans" next to them. The end card and the ad copy still carry the qualifier, but the FTC judges an ad on its overall impression, so counsel should confirm this is acceptable.
