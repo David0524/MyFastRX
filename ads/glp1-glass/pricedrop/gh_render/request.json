@@ -1,1 +1,1 @@
-{"id": "r5", "shards": 20, "samples": 128, "jobs": "", "only": "", "note": "Video 2 vial plates, lookdev look pass 462d5a1 (refracted edges, quieter liquid line, greyer paper, darker crimp), yaw +-3 deg, 2 deg, fill 28.7-30.8 mm, all 190 renders"}
+{"id": "r6", "shards": 20, "samples": 128, "jobs": "", "only": "", "note": "Video 2 FINAL vial plates: lookdev 24f0dc9 (matte label, brighter crimp, cap under-light), yaw +-3 deg, 2 deg, rest fill 28.53 (label top + 0.3), any-dose staggered rises to 30.8 mm, all 190 renders"}
