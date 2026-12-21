@@ -1,0 +1,7 @@
+9x16 still f0 spp 7 0.3s fa59050a016c804d
+9x16 still f200 spp 3 0.3s aadbf2903ff3c028
+9x16 still f450 spp 7 0.4s d072f7074b0a5c99
+9x16 still f0 spp 7 0.4s fa59050a016c804d
+9x16 still f200 spp 3 0.3s aadbf2903ff3c028
+9x16 still f450 spp 7 0.4s d072f7074b0a5c99
+determinism PASS {"0":["fa59050a016c804d","fa59050a016c804d"],"200":["aadbf2903ff3c028","aadbf2903ff3c028"],"450":["d072f7074b0a5c99","d072f7074b0a5c99"]}
