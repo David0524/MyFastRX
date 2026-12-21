@@ -34,7 +34,7 @@
 .disc{position:absolute;left:0;width:100%;display:flex;justify-content:center}
 .disc div{color:rgba(255,255,255,.86);font-weight:500;text-align:center;text-wrap:balance;text-shadow:0 1px 2px rgba(0,0,0,.55)}
 </style></head><body><div id="ov"></div><script>
-const P=new URLSearchParams(location.search); const CARD=P.get('card')||'B';
+const P=new URLSearchParams(location.search); const CARD=P.get('card')||'B'; const VV=P.get('vv')||'side';   // vial treatment on the price cards: side (beside the card) | incard (inside the card, on its white) | none
 const DRUGC={Semaglutide:'#14A3B8',Tirzepatide:'#0071FE'};
 // Per-format layout, in OUTPUT pixels. crop = source y offset of the 1080-wide video.
 const L={
@@ -81,7 +81,7 @@ function draw(t){
       <div class="p"><span class="sa" style="font-size:${40*S}px">Starting at</span><span style="font-size:${92*S}px">$${s.amt}</span><span class="mo" style="font-size:${42*S}px">/mo</span></div>
       <div class="q" style="font-size:${28*S}px">Select multi-month plans</div></div>`; continue;}
     const S=L.cS, st=i=>ease((t-s.t0-0.04-Math.min(i,1)*0.05)/0.20), row=i=>`opacity:${st(i)};transform:translateY(${(1-st(i))*8*S}px)`;
-    const VI=TL.vials&&TL.vials[s.drug], SH=0;   // placement is solved after layout (place()): card + vial centred as a pair
+    const VI0=TL.vials&&TL.vials[s.drug], VI=VV==='none'?null:(VV==='incard'&&VI0?VI0.replace('_st.png','.png'):VI0), SH=0;   // placement is solved after layout (place()): card + vial centred as a pair
     h+=`<div class="sb" style="bottom:${L.h-L.stB}px;min-width:${470*S}px;padding:${28*S}px ${42*S}px ${28*S}px;transform-origin:50% 100%;transform:translateX(calc(-50% - ${SH}px)) translateY(${(1-kin)*16+out*12}px) scale(${(0.9+0.1*kin)*(1-out*0.04)});opacity:${op}">
       <div class="tag" style="font-size:${23*S}px;margin-bottom:${20*S}px;${row(0)}">${s.drug.toUpperCase()}</div>
       <div class="p" style="${row(1)}"><span class="sa" style="font-size:${Math.max(32,36*S)}px;align-self:flex-end;margin:0 ${14*S}px ${7*S}px 0">Starting at</span><span class="cur" style="font-size:${52*S}px;margin:${8*S}px ${3*S}px 0 0">$</span><span style="font-size:${124*S}px">${s.amt}</span><span class="mo" style="font-size:${42*S}px;margin:0 0 ${5*S}px ${5*S}px">/mo</span></div>
@@ -105,6 +105,10 @@ function draw(t){
 }
 // card + vial as one centred pair: measure the card's layout width (transforms excluded), then shift both
 function place(){ document.querySelectorAll('.vial').forEach(v=>{ const c=v.previousElementSibling; if(!c||!c.classList.contains('sb')) return;
+  if(VV==='incard'){ // the vial stands inside the card's right column, on the card's own white, its top rising above the card edge
+    const S=L.cS, ch0=c.offsetHeight, vh=ch0*1.12, vw=vh*(VR[v.getAttribute('src')]||VR[v.getAttribute('src').replace('.png','_st.png')]||0.46), pr=parseFloat(getComputedStyle(c).paddingRight);
+    c.style.paddingRight=(pr+vw+6*S)+'px'; const cw=c.offsetWidth; c.style.marginLeft='0px';
+    v.style.height=vh+'px'; v.style.left=(L.w/2+cw/2-pr-vw+4*S)+'px'; v.style.bottom=(L.h-L.stB+18*S)+'px'; return; }
   const cw=c.offsetWidth, vw=+v.dataset.h*(VR[v.getAttribute('src')]||0.45), ov=+v.dataset.ov, shift=(vw-ov)/2;
   c.style.marginLeft=(-shift)+'px';
   v.style.left=(L.w/2-shift+cw/2-ov)+'px'; }); }
