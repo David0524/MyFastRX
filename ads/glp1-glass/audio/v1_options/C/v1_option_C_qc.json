@@ -1,0 +1,31 @@
+{
+ "style": "C",
+ "title": "Feel-good upbeat",
+ "bpm": 117.24,
+ "music_master": {
+  "lufs_i": -16.0,
+  "true_peak_dbtp": -2.32,
+  "octave_bands_db_rel_1k": {
+   "63": 12.4,
+   "125": 8.9,
+   "250": 7.1,
+   "500": 2.9,
+   "1000": 0.0,
+   "2000": -0.3,
+   "4000": -2.2,
+   "8000": -7.8,
+   "16000": -14.9
+  },
+  "flags": []
+ },
+ "mix": {
+  "lufs_i": -16.07,
+  "true_peak_dbtp": -1.65,
+  "flags": [
+   "tonal balance outliers: 63 Hz -9.8, 125 Hz -12.7"
+  ]
+ },
+ "vo_speech_lufs": -15.02,
+ "music_in_speech_lufs": -28.32,
+ "music_in_gaps_lufs": -24.57
+}

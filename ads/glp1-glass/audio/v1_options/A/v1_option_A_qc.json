@@ -1,0 +1,33 @@
+{
+ "style": "A",
+ "title": "Acoustic sunshine",
+ "bpm": 110.34,
+ "music_master": {
+  "lufs_i": -16.0,
+  "true_peak_dbtp": -2.47,
+  "octave_bands_db_rel_1k": {
+   "63": 6.5,
+   "125": 1.0,
+   "250": -1.0,
+   "500": -1.5,
+   "1000": 0.0,
+   "2000": -6.3,
+   "4000": -11.5,
+   "8000": -10.5,
+   "16000": -20.7
+  },
+  "flags": [
+   "tonal balance outliers: 125 Hz -6.5, 250 Hz -6.0"
+  ]
+ },
+ "mix": {
+  "lufs_i": -16.07,
+  "true_peak_dbtp": -1.65,
+  "flags": [
+   "tonal balance outliers: 63 Hz -9.7, 125 Hz -14.0"
+  ]
+ },
+ "vo_speech_lufs": -15.12,
+ "music_in_speech_lufs": -27.33,
+ "music_in_gaps_lufs": -25.53
+}

@@ -1,0 +1,45 @@
+{
+ "lufs_i": -16.0,
+ "true_peak_dbtp": -1.65,
+ "plr_db": 14.35,
+ "short_term_max": -15.03,
+ "short_term_min": -17.63,
+ "mono_drop_lu": 0.66,
+ "correlation": 0.783,
+ "correlation_below_150hz": 0.994,
+ "octave_bands_db_rel_1k": {
+  "63": 13.0,
+  "125": 8.9,
+  "250": 7.8,
+  "500": 6.3,
+  "1000": 0.0,
+  "2000": 0.2,
+  "4000": -2.9,
+  "8000": -11.0,
+  "16000": -18.4
+ },
+ "deviation_vs_pop_tilt_db": {
+  "63": 5.0,
+  "125": 1.4,
+  "250": 2.8,
+  "500": 3.8,
+  "1000": 0.0,
+  "2000": 3.7,
+  "4000": 4.1,
+  "8000": -0.5,
+  "16000": -1.4
+ },
+ "tilt_rms_dev_db_63_8k": 3.18,
+ "phone_sim_lufs": -20.41,
+ "phone_loss_lu": 4.41,
+ "phone_200_600_share_pct": 55.9,
+ "phone_1k_4k_share_pct": 27.9,
+ "flags": [
+  "tonal balance outliers: 63 Hz +5.0"
+ ],
+ "ffmpeg_r128": {
+  "I_lufs": -16.0,
+  "LRA": 1.7,
+  "true_peak_dbtp": -1.6
+ }
+}
