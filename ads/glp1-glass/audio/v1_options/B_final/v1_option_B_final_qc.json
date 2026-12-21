@@ -1,0 +1,33 @@
+{
+ "style": "B_final",
+ "title": "B-final",
+ "bpm": 117.24,
+ "music_master": {
+  "lufs_i": -16.0,
+  "true_peak_dbtp": -1.76,
+  "octave_bands_db_rel_1k": {
+   "63": 10.2,
+   "125": 5.6,
+   "250": 9.5,
+   "500": 8.5,
+   "1000": 0.0,
+   "2000": -4.7,
+   "4000": -7.9,
+   "8000": -16.1,
+   "16000": -21.0
+  },
+  "flags": [
+   "tonal balance outliers: 500 Hz +6.0, 8000 Hz -5.6"
+  ]
+ },
+ "mix": {
+  "lufs_i": -16.1,
+  "true_peak_dbtp": -1.65,
+  "flags": [
+   "tonal balance outliers: 63 Hz -16.2, 125 Hz -16.1"
+  ]
+ },
+ "vo_speech_lufs": -14.85,
+ "music_in_speech_lufs": -33.1,
+ "music_in_gaps_lufs": -24.31
+}

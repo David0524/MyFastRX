@@ -5,7 +5,7 @@ import os, sys, json
 sys.path.insert(0, os.path.dirname(__file__))
 from common import *
 import soundfile as sf
-import v1_pop, v1_sfx
+import v1_pop, v1_sfx, v1_pop_bfinal
 from v1_final import load_vo, TIMING
 from engine import fx as FX
 from engine.qc import report, summary
@@ -13,12 +13,16 @@ import pyloudnorm as pyln
 
 END_S = 20.42
 
-def render(style):
+def build_for(style, **kw):
+    if style == 'B_final': return v1_pop_bfinal.build(**kw)
+    return v1_pop.build(style, **kw)
+
+def render(style, bed_under_db=-4.5):
     outd = os.path.join(ROOT, 'audio', 'v1_options', style); os.makedirs(outd, exist_ok=True)
     lines = json.load(open(TIMING))['lines']; vo = load_vo()
-    bed = v1_pop.build(style, name=f'v1opt_{style}_bed'); master, _, _, _ = render_song(bed, OUT, stems=False, verbose=False)
+    bed = build_for(style, name=f'v1opt_{style}_bed'); master, _, _, _ = render_song(bed, OUT, stems=False, verbose=False)
     g_bed = json.load(open(os.path.join(OUT, f'v1opt_{style}_bed_meta.json')))['master_gain_db']
-    s2 = v1_pop.build(style, name=f'v1opt_{style}_ducked', duck_key=vo); s2.master['fixed_gain_db'] = g_bed - 4.5
+    s2 = build_for(style, name=f'v1opt_{style}_ducked', duck_key=vo); s2.master['fixed_gain_db'] = g_bed + bed_under_db
     ducked, _, _, _ = render_song(s2, OUT, stems=False, verbose=False)
     n = int(END_S * SR)
     def cut(x):
@@ -44,7 +48,7 @@ def render(style):
     r2 = report(mix, os.path.join(outd, f'v1_mix_preview_{style}.wav'), target_lufs=-16)
     seg = lambda x, sp: meter.integrated_loudness(x[:, np.concatenate([np.arange(int(a * SR), int(b * SR)) for a, b in sp])].T.astype(np.float64))
     gaps = [(lines[i][2] + 0.1, lines[i + 1][1] - 0.05) for i in range(len(lines) - 1)]
-    q = {'style': style, 'title': v1_pop.STYLES[style]['title'], 'bpm': v1_pop.STYLES[style]['bpm'],
+    q = {'style': style, 'title': 'B-final' if style == 'B_final' else v1_pop.STYLES[style]['title'], 'bpm': v1_pop.STYLES[style[0]]['bpm'],
          'music_master': {k: r1[k] for k in ('lufs_i', 'true_peak_dbtp', 'octave_bands_db_rel_1k', 'flags')},
          'mix': {k: r2[k] for k in ('lufs_i', 'true_peak_dbtp', 'flags')},
          'vo_speech_lufs': round(seg(vo * FX.db(g), [(l[1], l[2]) for l in lines]), 2),
@@ -55,4 +59,4 @@ def render(style):
     print(style, {k: q[k] for k in ('vo_speech_lufs', 'music_in_speech_lufs', 'music_in_gaps_lufs')})
 
 if __name__ == '__main__':
-    for s in sys.argv[1:] or ['A', 'B', 'C']: render(s)
+    for s in sys.argv[1:] or ['A', 'B', 'C']: render(s, -6.0 if s == 'B_final' else -4.5)
