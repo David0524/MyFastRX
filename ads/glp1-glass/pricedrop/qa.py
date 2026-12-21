@@ -73,10 +73,12 @@ for f, m in meta.items():
     for it in m['items']:
         if it['alpha'] < 0.5 or not it['settled']: continue
         x0, y0, x1, y1 = it['bbox']
-        ybot = S['y1']
-        exc = (Q.get('safe_exceptions') or {}).get(R)
-        if exc and it['id'].startswith('disclaimer') and CARDF is not None and f >= CARDF: ybot = exc['disclaimer_bottom_max']   # documented client exception
-        if it['role'] != 'logo' and (x0 < S['x0'] - 1 or x1 > S['x1'] + 1 or y0 < S['y0'] - 1 or y1 > ybot + 1):
+        bx = dict(S)
+        exc = (Q.get('safe_exceptions') or {}).get(R) or {}
+        if CARDF is not None and f >= CARDF:      # documented end-card exceptions (recorded in timeline qa.safe_exceptions)
+            if 'card_box' in exc: bx = dict(zip(('x0', 'y0', 'x1', 'y1'), exc['card_box']))
+            if it['id'].startswith('disclaimer') and 'disclaimer_bottom_max' in exc: bx['y1'] = exc['disclaimer_bottom_max']
+        if it['role'] != 'logo' and (x0 < bx['x0'] - 1 or x1 > bx['x1'] + 1 or y0 < bx['y0'] - 1 or y1 > bx['y1'] + 1):
             viol.append((f, it['id'], [round(v) for v in it['bbox']]))
         key = it['role'] if not it['id'].endswith(':amount') else 'price'
         if it['id'].endswith(':$') or it['id'].endswith(':unit'): key = 'price-part'
@@ -87,7 +89,7 @@ for f, m in meta.items():
         need = Q['min_contrast_fine'] if it['role'] in ('fine', 'qualifier', 'label') else Q['min_contrast_large']
         if c is not None and c < need: lowc.append((f, it['id'], c, need))
 check('settled text inside the safe zone', not viol, f'{len(viol)} violations; first: {viol[:4]}' if viol else
-      f'safe box x {S["x0"]}-{S["x1"]}, y {S["y0"]}-{S["y1"]}' + (f'; documented exception: end-card disclaimer bottom <= {Q["safe_exceptions"][R]["disclaimer_bottom_max"]} ({Q["safe_exceptions"][R]["reason"]})' if (Q.get('safe_exceptions') or {}).get(R) else ''))
+      f'safe box x {S["x0"]}-{S["x1"]}, y {S["y0"]}-{S["y1"]}' + (f'; documented end-card exception: {Q["safe_exceptions"][R]}' if (Q.get('safe_exceptions') or {}).get(R) else ''))
 check('minimum type sizes (phone scale)', not small,
       ('; '.join(f'{k}: {v:.0f}px' for k, v in list(small.items())[:6])) if small else
       ', '.join(f'{k} {v:.0f}px = {v * PT * 1.0:.1f}pt' for k, v in sorted(minpx.items())))
