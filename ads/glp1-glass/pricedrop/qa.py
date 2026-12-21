@@ -163,7 +163,7 @@ check('end card complete hold >= 3 s', hold >= Q['endcard_hold_min_frames'], f'{
 # glass above the label (between label top and shoulder) and below it (between label bottom and base) must show the
 # background: median colour within 20 levels (max channel) of the ground beside the vial. Highlights/edge lines are
 # allowed (median). Band positions are fractions of the on-screen vial height from its centre, measured on the render.
-_GB = dict(above=(-0.151, -0.087), below=(0.421, 0.471)); _HW = 0.10; _R = 0.264
+_GB = dict(above=(-0.19, -0.115), below=(0.41, 0.465)); _HW = 0.10; _R = 0.264   # r7 geometry: label rim -0.10 .. bottom band +0.40; base edge lines from +0.47
 _card_f = next((e['f_in'] for e in TL['type']['elements'] if e['kind'] == 'sharedCard'), Q['frames'])
 _cand = []
 for f in range(1, _card_f - 1):

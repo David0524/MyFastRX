@@ -42,6 +42,7 @@ def build(j, fill, sweep_p=None):
                     emission=40.0 * math.sin(math.pi * sweep_p) + 1e-3)
         if ob is not None:
             ob.visible_diffuse = False; ob.visible_shadow = False; ob.visible_volume_scatter = False
+            ob.visible_transmission = False   # clear glass: a reflected highlight only; seen through the thick base it hazed the glass
     return root
 
 # ---------------------------------------------------------------- clear glass: the comp's own background behind the vial
