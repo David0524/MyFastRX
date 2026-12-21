@@ -107,6 +107,35 @@ product. Text is brand navy #001D45 on both.
   (transmission 24, glossy 8, diffuse 3), refractive caustics on, filter glossy 0.4, indirect clamp 6, path guiding on,
   fixed seed 7, 16-bit PNG.
 
+## Iteration 3: matched to the client's approved references (Dec 21)
+
+The client rejected our earlier look and supplied the approved references: `assets/vial/client/vial_{sema,tirz}.png`
+(707×1456, transparent). The shared model now matches them. Comparisons: `previews/vial_client_match/*_ref_vs_render.jpg`
+(reference left, render right; shots `sema_match` / `tirz_match`, `--transparent vial`, 64 spp, camera 3° up).
+
+- **Measured, not eyeballed** (`tools/blender/measure_rows.py`, 697 px body = 24 mm):
+  - Cap Ø22.2 mm, rounded top edge, overhanging a Ø20.5 crimp with ~4.7 mm of visible skirt.
+  - Neck Ø16.0, shoulder from 32 mm, 49 mm overall.
+  - The reference is 3.5 % stouter than ISO 10R, so the whole vial gets `VIAL_XY_SCALE = 1.035`.
+  - The renders' width profile and band rows land within ~1 % of the reference height; W/H is 0.485 vs 0.483.
+- **Materials:**
+  - Cap: white matte (#ECECEE).
+  - Crimp: darker satin aluminium.
+  - Liquid: clear and colourless, fill line at 30.2 mm (just above the label).
+  - Stopper plug: shortened so the neck reads clear, as in the reference.
+- **Label** (`label_art.py`): full wrap, 7.2–29.0 mm.
+  - Bands: 1.9 mm top band, 0.85 mm bottom band. Semaglutide blue ≈ #0260A8, Tirzepatide teal ≈ #017C78 (reference
+    mid-band colours, lifted by the reference's paper brightness). Paper #F0F0EE.
+  - Text, centred and nothing else:
+    - the name in DM Sans Bold, condensed 0.84 and slightly emboldened, sized so it wraps to the reference's projected 20.1 mm width;
+    - "GLP-1" in tracked DM Sans SemiBold;
+    - the Rx symbol, built as an R with a subscript x (reads as "Rx").
+- **Camera fix that affects every caller:** `frame_cam()` now focuses on the label face (`focus_y_mm=-11`) instead of the
+  vial axis, so print is sharp at any f-stop.
+- **Meniscus kicker:** off on the light set (the reference's liquid line is quiet), kept on navy.
+- **Earlier label rules superseded by the client's reference:** "Compounded", "For subcutaneous injection" and the
+  teal/blue caps are gone. Still true: no dose, no maker, no MyFastRx mark.
+
 ## Iteration 2 (orchestrator review, Dec 20): liquid, contact, caps, label
 
 | Note | Change |
