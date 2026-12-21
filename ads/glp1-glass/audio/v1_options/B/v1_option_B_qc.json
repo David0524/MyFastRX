@@ -1,0 +1,33 @@
+{
+ "style": "B",
+ "title": "Light indie pop",
+ "bpm": 117.24,
+ "music_master": {
+  "lufs_i": -16.0,
+  "true_peak_dbtp": -1.65,
+  "octave_bands_db_rel_1k": {
+   "63": 13.0,
+   "125": 8.9,
+   "250": 7.8,
+   "500": 6.3,
+   "1000": 0.0,
+   "2000": 0.2,
+   "4000": -2.9,
+   "8000": -11.0,
+   "16000": -18.4
+  },
+  "flags": [
+   "tonal balance outliers: 63 Hz +5.0"
+  ]
+ },
+ "mix": {
+  "lufs_i": -16.07,
+  "true_peak_dbtp": -1.65,
+  "flags": [
+   "tonal balance outliers: 63 Hz -11.0, 125 Hz -13.1"
+  ]
+ },
+ "vo_speech_lufs": -15.14,
+ "music_in_speech_lufs": -28.68,
+ "music_in_gaps_lufs": -20.45
+}
