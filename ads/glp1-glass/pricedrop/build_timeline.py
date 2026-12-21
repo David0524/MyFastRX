@@ -313,10 +313,10 @@ def vial_track(keys, fill_keys, phase=0.0):
 # liquid level (fraction of the body): steady, except "same price at ANY dose" where both levels move while the price holds
 # client: "I don't see the liquid" -> a big, obvious move (about a quarter of the body each way) while SAME PRICE holds
 FILL_N = 40   # the liquid swing, frames (shared Cycles sequence 'fill_000'..'fill_039')
-# Liquid level in mm above the vial base (vial.py --fill > 1 = mm). Lookdev iteration 2: the label covers 2.6-23.1 mm
-# and the shoulder starts at 29.4 mm, so the line reads in that band: rest 26.3 (lookdev default), swing 24.0 <-> 29.0,
-# camera 7 deg above with the lookdev meniscus kicker; a fine level line tracks it in 2D.
-FILL_REST, FILL_LO, FILL_HI = 26.3, 24.0, 29.0
+# Liquid level in mm above the vial base (vial.py --fill > 1 = mm). Client-reference vial (lookdev 67b76c0): the label
+# covers 7.2-29.0 mm and the inner shoulder starts at 31.9 mm, so the level only reads in that window: rest 30.2
+# (lookdev default, matches the client reference), swing 29.4 <-> 31.6; a fine level line tracks it in 2D.
+FILL_REST, FILL_LO, FILL_HI = 30.2, 29.4, 31.6
 def fill_curve(k, vial):   # level (mm) at local frame k of the swing (0..FILL_N-1)
     seg = [(0, FILL_REST), (13, FILL_LO if vial == 'sema' else FILL_HI), (26, FILL_HI if vial == 'sema' else FILL_LO), (39, FILL_REST)]
     for (k0, v0), (k1, v1) in zip(seg, seg[1:]):
@@ -416,7 +416,7 @@ SHOTS = [
          refs=['Whip-pan cut hiding', 'research/02 §3.1 dark-field glass (strip lights draw white edges)', 'motionmaxxing: cut on motion']),
     dict(id='S4', name='Same price at any dose / No membership fees / Delivered to your door', f0=EV['tilt'], f1=EV['end'] - 1, world='light',
          picture=f'Tilt into a bright world with both vials together. Three benefit beats, each on the grid with its VO: SAME '
-                 f'PRICE locks (f{EV["b1"]}) while both liquid levels swing 22 % <-> 72 % (f{EV["b1"]}-{EV["b1"] + FILL_N - 1}); '
+                 f'PRICE locks (f{EV["b1"]}) while both liquid levels swing (above the label) (f{EV["b1"]}-{EV["b1"] + FILL_N - 1}); '
                  f'"membership fees" is struck and NO stamps (f{EV["b2"]}), the strike stays; DELIVERED slides in like a parcel '
                  f'(f{EV["b3"]}). Text clears for one silent beat (f{EV["end"] - 15}-{EV["end"] - 1}) while a light passes the pair.',
          refs=['research/01 #4: "same price at any dose" is the rare differentiator', 'Type that acts out meaning (Don\'t Blink)',
@@ -457,7 +457,7 @@ for p, (vid, name, amount, f_in, f_land, f_out, f_gone, anim_out) in enumerate([
                               'screen without the price or the price without them'))
 BEN_ITEMS = [
     dict(id='ben_dose', big='Same price', small='at any dose', f_in=EV['b1'] - 6, f_land=EV['b1'], f_out=EV['b2'] - 20, f_gone=EV['b2'] - 14, act='lock',
-         note='both liquid levels swing (f270-309), a quarter of the body each way, while SAME PRICE stays perfectly still'),
+         note='both liquid levels swing (f270-309), in the window above the label, while SAME PRICE stays perfectly still'),
     dict(id='ben_fees', big='No', small='membership fees', f_in=EV['b2'] - 14, f_land=EV['b2'], f_out=EV['b3'] - 12, f_gone=EV['b3'] - 6, act='strike',
          note='"membership fees" lands and holds (b2-14..b2-10), then a strike is drawn across it left to right (b2-8..b2-3), then NO stamps on the beat (b2); the strike stays until the line exits'),
     dict(id='ben_door', big='Delivered', small='to your door', f_in=EV['b3'] - 6, f_land=EV['b3'], f_out=EV['b3_out'], f_gone=EV['b3_out'] + 6, act='slide',
