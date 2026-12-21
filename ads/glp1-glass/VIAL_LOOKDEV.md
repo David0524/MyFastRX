@@ -181,6 +181,21 @@ levels of the reference, 8 within 8 (label centre 2, edges 1–3, neck 3, crimp 
 silhouette unchanged (0.93%). Values live in `LIGHT_CFG` and can be overridden
 for tests with `VIAL_LIGHT='{"key": 24}'`.
 
+### Iteration 3d (orchestrator review): matte label, silver crimp, quiet shoulder
+
+- **Label:** fully matte (specular 0, roughness 1, no coat). The earlier ink/paper roughness split put a soft vertical
+  sheen down the label centre that greyed out the middle of the name. Ink is now uniform across the word: left/centre/right
+  spread 4 levels (reference 5).
+  - Our top band varies 10 levels from centre to ¼ width (Lambert falloff on the cylinder).
+  - Note: the reference's top band is not uniform either; it varies 68 levels from centre to ¼, with a glossy sheen at ¼.
+- **Crimp:** brighter aluminium (#D4D6D9) and the overhead reflector at 1.05. It reads silver like the reference; its
+  mean is ~20 levels brighter at the centre in exchange for the visual match.
+  - Remaining: a darker band just under the cap's overhang (the cap blocks the reflector there).
+- **Above the label:** the fill line moves to 0.3 mm above the label top. The liquid surface no longer forms a hard
+  shelf, the glass up to the shoulder reads clear, and the meniscus is a thin line at the label edge.
+- **Cap:** a soft light from below-front, linked to the cap only, lifts its lower rim.
+- Checks (`match_compare.py`) now also print the name's ink uniformity and the top band centre vs ¼.
+
 ## Iteration 2 (orchestrator review, Dec 20): liquid, contact, caps, label
 
 | Note | Change |

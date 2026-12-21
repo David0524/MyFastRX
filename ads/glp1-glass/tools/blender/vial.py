@@ -27,6 +27,7 @@ def srgb(c):
     return (f(c[0]), f(c[1]), f(c[2]), 1.0)
 
 BRAND = {'navy': (0, 29, 69), 'blue': (0, 113, 254), 'teal': (20, 163, 184)}
+ALU_TONE = (212, 214, 217)          # bright clear-lacquered aluminium (client reference: silver, not gunmetal)
 CAP_WHITE = (222, 222, 225)        # client reference: white matte flip-off on both vials
 DRUGS = {                          # bands sampled from the client references (label_art.py holds the label colours)
     'semaglutide': dict(cap=CAP_WHITE),
@@ -231,7 +232,7 @@ def mat_rubber():
 def mat_alu():
     """Clear-lacquered aluminium: anisotropic around the axis, faint embossed texture (as the client's vial image)."""
     m, nt, out = new_mat('aluminium_seal')
-    p = principled(nt, **{'Base Color': srgb((196, 198, 201)), 'Metallic': 1.0, 'Roughness': 0.34,
+    p = principled(nt, **{'Base Color': srgb((c_alu := ALU_TONE)), 'Metallic': 1.0, 'Roughness': 0.34,
                           'Anisotropic': 0.55, 'Coat Weight': 0.35, 'Coat Roughness': 0.12})
     tg = nt.nodes.new('ShaderNodeTangent'); tg.direction_type = 'RADIAL'; tg.axis = 'Z'
     link(nt, tg.outputs['Tangent'], p.inputs['Tangent'])
@@ -284,7 +285,7 @@ def mat_label(drug, back=False):
         link(nt, mix.outputs['Result'], p.inputs['Base Color'])
         link(nt, p.outputs['BSDF'], out.inputs['Surface'])
         return m
-    p = principled(nt, **{'Roughness': 0.5, 'Specular IOR Level': 0.5, 'Coat Weight': 0.0})
+    p = principled(nt, **{'Roughness': 1.0, 'Specular IOR Level': 0.0, 'Coat Weight': 0.0})   # fully matte (client reference: no sheen on print or bands)
     link(nt, alb.outputs['Color'], p.inputs['Base Color'])
     # paper 0.52, ink/varnish 0.36
     r = math_node(nt, 'ADD', 0.52, math_node(nt, 'MULTIPLY', ink.outputs['Color'], -0.16))
@@ -295,7 +296,7 @@ def mat_label(drug, back=False):
     f2 = nt.nodes.new('ShaderNodeTexNoise'); f2.inputs['Scale'].default_value = 2400.0
     link(nt, tc.outputs['UV'], f2.inputs['Vector'])
     h = math_node(nt, 'ADD', f1.outputs['Fac'], math_node(nt, 'MULTIPLY', f2.outputs['Fac'], 0.5))
-    link(nt, math_node(nt, 'ADD', r, math_node(nt, 'MULTIPLY', math_node(nt, 'SUBTRACT', f1.outputs['Fac'], 0.5), 0.14)), p.inputs['Roughness'])
+    # (roughness fixed at 1.0: the earlier ink/paper roughness split put a soft vertical sheen down the label centre)
     b = nt.nodes.new('ShaderNodeBump'); b.inputs['Strength'].default_value = 0.3; b.inputs['Distance'].default_value = 0.000008
     link(nt, h, b.inputs['Height']); link(nt, b.outputs['Normal'], p.inputs['Normal'])
     link(nt, p.outputs['BSDF'], out.inputs['Surface'])
@@ -305,7 +306,7 @@ def mat_label(drug, back=False):
 LABEL_W = 75.0                                       # full wrap (6 deg seam at the back)
 LABEL_Z0 = round(_REF['label_bottom'], 3)            # client reference
 LABEL_H = round(_REF['label_top'] - _REF['label_bottom'], 3)
-FILL_Z = round(_REF['fill_z'], 2)  # default fill line (client reference: just above the label, under the shoulder)
+FILL_Z = round(_REF['label_top'] + 0.3, 2)  # default fill line: 0.3 mm above the label top, so the meniscus is a thin quiet line
 FILL_Z_MIN, FILL_Z_MAX = 3.7, 31.0   # inner bottom centre .. start of the inner shoulder
 
 def fill_to_z(fill):
@@ -642,8 +643,8 @@ def camera(loc, target, lens=100.0, fstop=22.0, focus=None):
 
 LIGHT_CFG = dict(            # light set, tuned against the client reference (match_compare.py region table, Dec 21)
     wall=222, floor=215, world=0.05, bg=90, bounce=0.2, ao=0.004,
-    strip=5.0, streak=2.5, streak_w=0.035, top=3.0, key=24.5, fill=0.0, glow=1.0,
-    refl=0.9, refl_z=0.22, floor_flag=0.0,
+    strip=5.0, streak=2.5, streak_w=0.035, top=3.0, key=27.0, fill=0.0, glow=1.0,
+    refl=1.05, refl_z=0.22, floor_flag=0.0, cap_under=0.6,
     flag_x=0.045, flag_y=0.05, flag_w=0.05, flag_soft=0.0,
 )
 if os.environ.get('VIAL_LIGHT'):
@@ -673,6 +674,7 @@ def rig_light():
         ob.visible_transmission = False
     area('top', (0.22, 0.22), (0.02, -0.06, 0.30), (0, 0, 0.03), c['top'])
     area('key_front', (0.10, 0.20), (0.0, -0.42, 0.06), (0, 0, 0.022), c['key'], linked='label_receivers')   # frontal key on the label only: Lambert falloff, and no hot stripe down the crimp
+    area('cap_under', (0.10, 0.05), (0.0, -0.20, 0.015), (0, 0, 0.046), c['cap_under'], linked='cap_receivers')   # lifts the cap's lower rim
     if c['fill'] > 0:
         area('fill', (0.45, 0.35), (-0.20, -0.40, 0.10), (0, 0, 0.025), c['fill'])
     area('wall_glow', (0.14, 0.10), (0.0, 0.035, 0.012), (0, 0.13, 0.10), c['glow'], spread=120)

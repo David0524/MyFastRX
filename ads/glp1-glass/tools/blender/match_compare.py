@@ -66,3 +66,24 @@ for k in REGIONS:
     d = np.abs(ma[k] - mb[k]).max(); worst = max(worst, d)
     print('%-14s %-16s %-16s %4.0f%s' % (k, tuple(int(v) for v in ma[k]), tuple(int(v) for v in mb[k]), d, '' if d <= 8 else '  <-'))
 print('worst region diff: %.0f levels' % worst)
+
+# ---- print / band uniformity (render and reference): ink mean in left/centre/right thirds of the name; top band at
+# centre vs 1/4 width
+def uniformity(im, label):
+    rgb = np.asarray(on_white(im)).astype(float); h, w = rgb.shape[:2]
+    name = rgb[int(0.535 * h):int(0.62 * h), int(0.08 * w):int(0.92 * w)]
+    ink = name.sum(2) < 330
+    thirds = []
+    for i in range(3):
+        sl = slice(i * name.shape[1] // 3, (i + 1) * name.shape[1] // 3)
+        px = name[:, sl][ink[:, sl]]
+        thirds.append(px.mean(0) if len(px) else np.array([np.nan] * 3))
+    sat = rgb.max(2) - rgb.min(2)
+    rows = [y for y in range(int(0.38 * h), int(0.50 * h)) if sat[y, w // 2] > 60]
+    band = rgb[rows[len(rows) // 4]:rows[3 * len(rows) // 4]] if rows else rgb[:1]
+    bc, bq = band[:, int(0.47 * w):int(0.53 * w)].reshape(-1, 3).mean(0), band[:, int(0.22 * w):int(0.28 * w)].reshape(-1, 3).mean(0)
+    ink_spread = max(np.abs(thirds[i] - thirds[j]).max() for i in range(3) for j in range(3))
+    print('%-9s name ink L/C/R %s  spread %.0f | top band centre %s vs 1/4 %s  diff %.0f' % (
+        label, ' '.join(str(tuple(int(v) for v in t)) for t in thirds), ink_spread,
+        tuple(int(v) for v in bc), tuple(int(v) for v in bq), np.abs(bc - bq).max()))
+uniformity(ref, 'reference'); uniformity(r, 'render')
