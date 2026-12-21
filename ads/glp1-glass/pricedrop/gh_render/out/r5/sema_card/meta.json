@@ -1,0 +1,23 @@
+{
+ "job": "sema_card",
+ "vial": "sema",
+ "world": "end",
+ "rig": "light",
+ "rot_deg": -12,
+ "elev_deg": 9.0,
+ "home": [
+  540,
+  960,
+  560
+ ],
+ "crop": {
+  "x0": 333.0,
+  "y0": 630.0,
+  "w": 414,
+  "h": 660
+ },
+ "vial_mm": 48.59,
+ "frame_h_mm": 57.3362,
+ "samples": 128,
+ "source": "tools/blender/vial.py (lookdev)"
+}
