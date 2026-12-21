@@ -113,8 +113,9 @@ function contrast(meta, bg) {
 
 let lastMeta = null;
 export function renderFrame(fi, opts = {}) {
-  // samples per frame from speed: ~1 sample per 8 px of travel within the shutter, 3 minimum (AA), 32 maximum
-  const mp = motionPx(fi), spp = opts.spp ?? Math.max(opts.sppStill ?? 3, Math.min(opts.sppMax ?? 32, Math.ceil(mp * 0.5 / 8)));
+  // samples per frame from speed: ~1 sample per 2 px of travel within the shutter, 3 minimum (AA), 256 maximum. At 1 per
+  // 8 px (cap 32) the whips/tilts drew thin bright edges (the navy shoulder outline) as a ladder of separate copies.
+  const mp = motionPx(fi), spp = opts.spp ?? Math.max(opts.sppStill ?? 3, Math.min(opts.sppMax ?? 256, Math.ceil(mp * 0.5 / 2)));
   // shutter: 180 degrees centred on the frame; never reach across a cut (clamp to the side of the cut we're on)
   const cutNext = S3.cutAt(fi + 1), cutHere = S3.cutAt(fi);
   acc.fill(0);
