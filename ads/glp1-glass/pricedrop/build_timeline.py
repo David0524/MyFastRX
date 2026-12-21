@@ -264,7 +264,8 @@ BEN_Y = BL['9x16']['vial_cy']; END_Y = EL['9x16']['vial_cy']
 # roll), exactly like moving a locked-off product plate in comp. Only light sweeps and the liquid-level beat are
 # rendered as sequences (see PLATES). Angles per shot: hero -8 deg (label face reads), pair +-10 deg (turned toward
 # each other), end card +-12 deg.
-LOCK = dict(hero=(-8, 4), pair_s=(10, 3), pair_t=(-10, 3), end_s=(-12, 3), end_t=(12, 3))
+LOCK = dict(hero=(-3, 4), pair_s=(3, 3), pair_t=(-3, 3),   # near-frontal like the client reference (yaw +-3 deg; was +-8/10)
+            end_s=(-12, 3), end_t=(12, 3))
 SEMA = [   # client: "GLP-1" must read whole -> the hook is type only; the vial rises into the hero spot on the f38 cut
     dict(f=0, sx=S2['sx'], sy=S2['sy'] + 420, h=HERO['h'] * 0.92, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='hold', vis=0),
     dict(f=38, sx=S2['sx'], sy=S2['sy'] + 420, h=HERO['h'] * 0.92, yaw=LOCK['hero'][0], tilt=LOCK['hero'][1], roll=0, e='outCubic', vis=1, cut=True),

@@ -1,1 +1,1 @@
-{"id": "r3", "shards": 20, "samples": 128, "jobs": "", "only": "", "note": "Video 2 vial plates, client-reference vial (lookdev 7b328c9 / d6da5ee: profile from the client PNG, relit), 2 deg elevation, fill swing 28.7-30.8 mm, all 190 renders"}
+{"id": "r4", "shards": 20, "samples": 128, "jobs": "", "only": "", "note": "Video 2 vial plates, r3 setup (lookdev d6da5ee vial, 2 deg, fill 28.7-30.8 mm) with near-frontal yaw +-3 deg (client: look like the reference), all 190 renders"}
