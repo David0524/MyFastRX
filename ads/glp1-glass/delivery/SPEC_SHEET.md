@@ -19,7 +19,7 @@ In Ads Manager, use **placement asset customization**: put the 9:16 file on Stor
 ## File specs (all videos)
 
 - Container: MP4 (H.264 High, yuv420p, BT.709, faststart), AAC-LC 48 kHz stereo.
-- Frame rate: 24 fps, constant.
+- Frame rate: constant; 24 fps (Video 1), 30 fps (Video 2).
 - Sizes: 1080×1920 (9:16), 1080×1350 (4:5), 1080×1080 (1:1).
 - Loudness: −16 LUFS integrated; true peak no higher than −1.5 dBTP.
 - Every video has burned-in captions, so it works with the sound off. (Video 1: word-timed captions. Video 2: the on-screen type carries the message.)
@@ -27,7 +27,7 @@ In Ads Manager, use **placement asset customization**: put the 9:16 file on Stor
 | Ad | Length | End card hold |
 |---|---|---|
 | Video 1 | 20.4 s | 3.0 s (from 17.4 s) |
-| Video 2 (Gia / Talia) | V2_LENGTHS | V2_HOLD |
+| Video 2 (Gia / Talia) | 18.5 s | 3.5 s (from 15.0 s) |
 
 ## Copy and claims on screen
 
