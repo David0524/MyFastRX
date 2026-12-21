@@ -196,6 +196,33 @@ for tests with `VIAL_LIGHT='{"key": 24}'`.
 - **Cap:** a soft light from below-front, linked to the cap only, lifts its lower rim.
 - Checks (`match_compare.py`) now also print the name's ink uniformity and the top band centre vs ¼.
 
+### Iteration 4 (client: "isn't transparent"): `rig_clear`, clear glass on the real ground
+
+On the navy Tirzepatide hero the glass read milky: the look-pass rig put a bright sweep, and on navy an emissive meniscus
+kicker, in the refraction path, and the 2D ground composited behind the sprite never showed through. `rig_clear(world)`
+puts **only the plate's own ground** behind the vial:
+- **`backdrop()`:** an emissive card with the world's vertical gradient (`WORLD_BG`, taken from
+  `pricedrop/build_timeline.py` WORLDS: light #F2F4F7→#DEE3EA, dark #0A2552→#03132E, end #F7F7F7→#E6EDF7; or
+  explicit `top`/`bot` hex for the sprite's local slice of the frame gradient).
+  - It is invisible to diffuse and shadow rays, so it doesn't relight the approved label.
+  - Its colours are pre-inverted through the Khronos PBR Neutral view at the scene exposure (`render_settings` refreshes
+    them), so the rendered ground equals the plate hex.
+  - With `setup_transparent('vial')` it is hidden from the camera but still refracted, so V2 can keep compositing
+    transparent sprites; or leave it camera-visible to render the plate in-scene.
+- **`reflection_env()`:** a studio HDRI seen only by first-bounce glossy rays (Light Path gate: glossy and transmission
+  depth 0). The crimp (metal) mirrors it and stays silver on any ground; the glass's outer surface gets a faint Fresnel
+  sheen; nothing seen *through* the glass ever sees it.
+- **Dark edges:** black side flags. **Highlights:** strips and streaks reflected by the glass, hidden from transmission
+  rays.
+- **Label, cap, crimp:** the approved setup (label/cap frontal key + cap under-light, linked).
+- **Meniscus kicker:** off (`liquid_lights(..., rig='clear', ...)`).
+
+Check (`tools/blender/clear_test.py`, mean sRGB of clear glass vs the ground beside it, same height):
+- dark, above the label: glass (9,28,62), ground (6,30,68);
+- light, above the label: glass (225,228,231), ground (236,239,243).
+
+The neck shows the grey stopper, and below the label the thick base refracts the colour band; both are physical.
+
 ## Iteration 2 (orchestrator review, Dec 20): liquid, contact, caps, label
 
 | Note | Change |
