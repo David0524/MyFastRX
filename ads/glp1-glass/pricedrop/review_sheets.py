@@ -49,7 +49,9 @@ S.save(os.path.join(HERE, 'out', VO, f'review_{VO}_{R}_phone.jpg'), quality=86)
 crops = []
 for e in TL['type']['elements']:
     if e.get('f_land') is None or e['kind'] in ('disclaimer',): continue
-    f = min(TL['frames'] - 1, e['f_land'] + 3 if e['kind'] != 'sharedCard' else TL['frames'] - 1)
+    # settled pose: the hold midpoint (whip / tilt settles can outlast f_land + 3)
+    hold_end = e['f_out'] if e.get('f_out') is not None else e['f_land'] + 30
+    f = min(TL['frames'] - 1, (e['f_land'] + hold_end) // 2 if e['kind'] != 'sharedCard' else TL['frames'] - 1)
     its = [i for i in META[f]['items'] if i['alpha'] > 0.5 and (i['id'].startswith(e['id']) or (e['kind'] == 'sharedCard'))]
     if f not in img: img.update(frames([f]))
     if not its: continue
