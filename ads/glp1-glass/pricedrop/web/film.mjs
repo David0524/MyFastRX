@@ -21,6 +21,10 @@ export async function init(timeline, ratio, opts = {}) {
     CARDM = await fetch(`/pricedrop/endcard_frames/${R}/meta.json`).then(r => r.ok ? r.json() : null);
     const names = CARDM ? Object.keys(CARDM.frames).concat(['final_bg']) : [];
     await Promise.all(names.map(n => new Promise(res => { const im = new Image(); im.onload = () => { CARDI[n] = im; res(); }; im.onerror = res; im.src = `/pricedrop/endcard_frames/${R}/${n}.png`; })));
+    // force a full decode of every card frame now (a first draw of a not-yet-decoded image is not bit-identical)
+    await Promise.all(Object.values(CARDI).map(im => im.decode().catch(() => 0)));
+    const wc = document.createElement('canvas'); wc.width = F.w; wc.height = F.h; const wg = wc.getContext('2d', {willReadFrequently: true});
+    for (const im of Object.values(CARDI)) { wg.drawImage(im, 0, 0); wg.getImageData(0, 0, 1, 1); }
   }
   T2.setup(TL, R, logo);
   acc = new Float32Array(F.w * F.h * 4);
@@ -46,14 +50,16 @@ function motionPx(f) {
 
 function cardName(f) {   // nearest quarter-frame pose of the build-in, then the complete card
   const q = Math.round((f - CARD.f_in) * CARDM.sub); return q < CARDM.build_frames * CARDM.sub ? 'q' + String(Math.max(0, q)).padStart(4, '0') : 'final'; }
-// the hold is never frozen: a slow 2 % push-in of the whole card (layout unchanged), from the end of the build-in (+0.9 s) to the last frame
-function cardPush(f) { const f0 = CARD.f_in + 27; const p = Math.max(0, Math.min(1, (f - f0) / (TL.frames - 1 - f0))); return 1 + 0.02 * (p * p * (3 - 2 * p) * 0.5 + p * 0.5); }
+// the hold is never frozen: a slow 2 % push-in of the whole card (layout unchanged), starting while the build-in finishes (+0.6 s)
+function cardPush(f) { const f0 = CARD.f_in + 18; const p = Math.max(0, Math.min(1, (f - f0) / (TL.frames - 1 - f0))); return 1 + 0.02 * (p * p * (3 - 2 * p) * 0.5 + p * 0.5); }
 function layer(f, jx, jy, wantMeta) {
   if (CARD && f >= CARD.f_in) {               // end card: the shared component's own frame, nothing of ours on top
     const cam = S3.cameraState(f, R), n = CARDM ? cardName(f) : null;
     cg.setTransform(1, 0, 0, 1, 0, 0); cg.globalAlpha = 1; cg.globalCompositeOperation = 'source-over';
     if (!n || !CARDI[n]) { cg.fillStyle = '#ff00ff'; cg.fillRect(0, 0, F.w, F.h); return {meta: [{id: 'endcard:missing', role: 'error', text: 'missing end card frame', px: 0, color: '#000000', alpha: 1, bbox: [0, 0, 1, 1], settled: false}], bg: null, cam}; }
-    const k = cardPush(f), cx = F.w / 2, cy = F.h / 2;
+    // push anchored at the bottom-centre of the card's disclaimer, so the disclaimer never moves down past its limit
+    const dz = (CARDM.frames.final.find(x => x.id === 'disclaimer:0') || {}).bbox;
+    const k = cardPush(f), cx = F.w / 2, cy = dz ? dz[3] : F.h / 2;
     cg.fillStyle = '#F7F7F7'; cg.fillRect(0, 0, F.w, F.h);
     cg.save(); cg.translate(cx + jx, cy + jy); cg.scale(k, k); cg.translate(-cx, -cy); cg.drawImage(CARDI[n], 0, 0); cg.restore();
     let bg = null;

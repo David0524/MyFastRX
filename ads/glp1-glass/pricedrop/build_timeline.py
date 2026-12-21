@@ -301,6 +301,7 @@ def vial_track(keys, fill_keys, phase=0.0):
     for f in range(EV['tilt'], EV['end']):
         ramp = min(1, (f - EV['tilt']) / 20)
         b['sy'][f] += ramp * 4.0 * math.sin(2 * math.pi * ((f - EV['tilt']) / 90 + phase))
+        b['sx'][f] += ramp * 3.0 * math.sin(2 * math.pi * ((f - EV['tilt']) / 67 + phase + 0.25))   # a sway on another period: never both still
     fl = bake(fill_keys, ['fill'])
     frames = []
     for f in range(N):
@@ -542,7 +543,11 @@ QA = dict(
     endcard_hold_min_frames=90, max_static_run_frames=3, min_contrast_fine=4.5, min_contrast_large=3.0,
     min_px=dict(fine=dict(**{'9x16': 22, '4x5': 21, '1x1': 21}), qualifier=30, label=24, price=90, headline=100, benefit=60, cta=32),
     min_px_reason='client direction 2026-12-20: smaller, less prominent disclaimer (V1 uses 23/22/21 px); qualifiers >= 30 px (>= disclaimer + 5) and always beside the price (FTC proximity); tracked all-caps labels >= 24 px',
-    safe_exceptions={'9x16': {'disclaimer_bottom_max': 1336, 'applies_to': 'shared end card disclaimer (sharedCard)', 'reason': 'client direction 2026-12-20: disclaimer moved to the bottom of the end card; every other element stays inside y <= 1248'}}, phone_width_pt=390,
+    safe_exceptions={'9x16': {'disclaimer_bottom_max': 1336, 'applies_to': 'shared end card disclaimer (sharedCard)', 'reason': 'client direction 2026-12-20: disclaimer moved to the bottom of the end card; every other element stays inside y <= 1248'},
+                     '4x5': {'card_box': [72, 70, 1008, 1290], 'applies_to': 'shared end card (sharedCard) from its cut',
+                             'reason': 'orchestrator decision 2026-12-20: delivery uses per-placement asset customization; 4:5 serves Feed (no UI overlay on the media); V1 ships with the same bounds'},
+                     '1x1': {'card_box': [72, 44, 1008, 1040], 'applies_to': 'shared end card (sharedCard) from its cut',
+                             'reason': 'orchestrator decision 2026-12-20: delivery uses per-placement asset customization; 1:1 serves Feed (no UI overlay on the media); V1 ships with the same bounds'}}, phone_width_pt=390,
     banned=['12-month', '12 month', 'twelve', 'upfront', 'up front', 'monthly equivalent', 'coupon', 'promo code', 'code ',
             'ozempic', 'wegovy', 'mounjaro', 'zepbound', 'generic', 'same active ingredient', 'clinically', 'proven',
             'before/after', 'before and after', 'lbs', 'pounds', 'lose ', 'guarantee', 'no automatic billing', 'fda-registered'],

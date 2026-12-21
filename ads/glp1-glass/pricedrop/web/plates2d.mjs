@@ -21,6 +21,7 @@ export async function init(timeline, canvas, ratio, opts = {}) {
     }
   }
   await Promise.all(loads);
+  await Promise.all(Object.values(IMG).map(im => im.decode().catch(() => 0)));   // decoded before frame 0: bit-identical draws
   return {missing: [...missing]};
 }
 export function missingPlates() { return [...missing]; }
