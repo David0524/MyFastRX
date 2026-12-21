@@ -1,1 +1,1 @@
-{"id": "r8", "shards": 20, "samples": 128, "jobs": "sema_hero,tirz_hero", "only": "", "note": "Video 2: hero plates re-rendered (stills + light sweeps) with the travelling sweep strip hidden from transmission (it hazed the base through the thick glass); everything else = r7"}
+{"id": "r9", "shards": 20, "samples": 128, "jobs": "sema_hero,tirz_hero", "only": "", "note": "Video 2: hero plates (stills + light sweeps): sweep strip hidden from transmission and dimmed 40 -> 25 (clear-glass gate 20 everywhere); everything else = r7"}

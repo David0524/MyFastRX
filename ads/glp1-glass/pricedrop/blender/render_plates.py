@@ -39,7 +39,7 @@ def build(j, fill, sweep_p=None):
         # crimp without washing the paper label.
         e = sweep_p * sweep_p * (3 - 2 * sweep_p); x = -0.07 + 0.14 * e
         ob = V.card('sweep_strip', (0.012, 0.16), (x, -0.16, 0.03), (x * 0.15, 0, 0.026), color=(1, 1, 1, 1),
-                    emission=40.0 * math.sin(math.pi * sweep_p) + 1e-3)
+                    emission=25.0 * math.sin(math.pi * sweep_p) + 1e-3)   # 40 -> 25 (orchestrator, option a): keeps the glass base within 20 levels of the ground while the light passes
         if ob is not None:
             ob.visible_diffuse = False; ob.visible_shadow = False; ob.visible_volume_scatter = False
             ob.visible_transmission = False   # clear glass: a reflected highlight only; seen through the thick base it hazed the glass
