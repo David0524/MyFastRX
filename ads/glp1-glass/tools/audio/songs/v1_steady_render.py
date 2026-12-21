@@ -63,7 +63,8 @@ def render(variant):
                      'c': 18 <= gates['c_music_under_vo_speech_lu'] <= 22 and 18 <= gates['c_music_under_vo_in_gaps_lu'] <= 22,
                      'd': abs(gates['d_mix_lufs'] + 16) <= 0.5 and gates['d_mix_true_peak_dbtp'] <= -1.5}
     r1 = report(master, os.path.join(outd, f'v1_music_master_{tag}.wav'), target_lufs=-16)
-    json.dump({'variant': variant, 'bpm': v1_steady.BPM, 'gates': gates, 'music_master_bands': r1['octave_bands_db_rel_1k']},
+    sfx_note = 'only the phone tap at 16.44 s, ~3 dB under the bed (-23 dB vs her speech loudness); card ticks, check taps and dive swell dropped'
+    json.dump({'variant': variant, 'bpm': v1_steady.BPM, 'gates': gates, 'sfx': sfx_note, 'sfx_cues': json.load(open(v1_sfx.CUES))['cues'], 'music_master_bands': r1['octave_bands_db_rel_1k']},
               open(os.path.join(outd, f'v1_{tag}_qc.json'), 'w'), indent=1, default=float)
     print(tag, json.dumps(gates, default=float)); print('master:', summary(r1))
 

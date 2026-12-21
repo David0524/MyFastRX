@@ -16,6 +16,16 @@
    "d": true
   }
  },
+ "sfx": "only the phone tap at 16.44 s, ~3 dB under the bed (-23 dB vs her speech loudness); card ticks, check taps and dive swell dropped",
+ "sfx_cues": [
+  {
+   "id": "phone_tap",
+   "role": "phone_tap",
+   "at": 16.44,
+   "sync": "transient",
+   "level_db": -23
+  }
+ ],
  "music_master_bands": {
   "63": 7.9,
   "125": 1.0,
