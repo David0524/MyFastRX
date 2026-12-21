@@ -683,6 +683,129 @@ def rig_light():
     if c['floor_flag'] > 0:   # black card flat on the floor in front: darkens the crimp's lower half and the base edge
         ff = card('floor_flag', (0.10, c['floor_flag']), (0.0, -0.016 - c['floor_flag'] / 2, 0.0003), (0.0, -0.016 - c['floor_flag'] / 2, 1.0))
 
+# ------------------------------------------------------------------------------------------------ clear rig (in-scene ground)
+# Video 2 worlds (pricedrop/build_timeline.py WORLDS): the plate ground gradients the vial must show through its glass.
+WORLD_BG = {
+    'light': ('#F2F4F7', '#DEE3EA'),
+    'dark':  ('#0A2552', '#03132E'),
+    'end':   ('#F7F7F7', '#E6EDF7'),
+}
+_BACKDROPS = []
+
+def _hex_lin(h):
+    h = h.lstrip('#'); return srgb(tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)))[:3]
+
+def _pbr_neutral(c):
+    """Khronos PBR Neutral tone mapping (Blender's 'Khronos PBR Neutral' view), linear in -> linear display out."""
+    c = list(c); x = min(c); off = x - 6.25 * x * x if x < 0.08 else 0.04
+    c = [v - off for v in c]; peak = max(c); start = 0.8 - 0.04
+    if peak < start: return c
+    d = 1 - start; new_peak = 1 - d * d / (peak + d - start)
+    c = [v * new_peak / peak for v in c]; g = 1 - 1 / (0.15 * (peak - new_peak) + 1)
+    return [v * (1 - g) + new_peak * g for v in c]
+
+def _scene_lin_for_display(target_lin, exposure):
+    """Scene-linear emission that the Khronos PBR Neutral view (at this exposure) displays as target_lin."""
+    k = 2.0 ** exposure; guess = list(target_lin)
+    for _ in range(200):
+        out = _pbr_neutral([v * k for v in guess])
+        guess = [max(0.0, gv + (t - o) / k) for gv, t, o in zip(guess, target_lin, out)]
+    return guess
+
+def backdrop(world, z_bot=None, z_top=None, dist=0.10, size=0.40, split=None, top=None, bot=None):
+    """The plate's own ground, in the scene: a camera-visible emissive card behind the vial with the world's vertical
+    gradient (top colour at z_top, bottom at z_bot, metres; optional split = fraction of the height that stays the top
+    colour, like the end card). Invisible to diffuse rays (it does not relight the approved label) and to shadows; the
+    glass refracts exactly this, so clear glass shows navy on navy and grey on grey. Colours are pre-inverted through
+    the PBR Neutral view + exposure at render time (render_settings), so the rendered ground equals the plate hex."""
+    top = top or WORLD_BG[world][0]; bot = bot or WORLD_BG[world][1]
+    zc, half = VIAL_H / 2 * MM, VIAL_H * 0.59 * MM          # default: the V2 sprite frame (VIAL_H x 1.18, centred)
+    z_top = z_top if z_top is not None else zc + half
+    z_bot = z_bot if z_bot is not None else zc - half
+    me = bpy.data.meshes.new('backdrop'); w = size
+    me.from_pydata([(-w / 2, 0, -w / 2), (w / 2, 0, -w / 2), (w / 2, 0, w / 2), (-w / 2, 0, w / 2)], [], [(0, 1, 2, 3)])
+    ob = bpy.data.objects.new('backdrop', me); bpy.context.scene.collection.objects.link(ob)
+    ob.location = (0, dist, (z_top + z_bot) / 2)
+    m, nt, out = new_mat('backdrop_mat')
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sep = nt.nodes.new('ShaderNodeSeparateXYZ')
+    link(nt, tc.outputs['Object'], sep.inputs[0])
+    zz = math_node(nt, 'ADD', sep.outputs['Z'], (z_top + z_bot) / 2)          # object z -> world z
+    t = math_node(nt, 'DIVIDE', math_node(nt, 'SUBTRACT', zz, z_bot), (z_top - z_bot), clamp=True)   # 0 bottom .. 1 top
+    if split:   # the top colour holds for the top `split` fraction, then ramps to the bottom colour
+        t = math_node(nt, 'DIVIDE', t, 1.0 - split, clamp=True)
+    mix = nt.nodes.new('ShaderNodeMix'); mix.data_type = 'RGBA'
+    link(nt, t, mix.inputs['Factor'])
+    e = nt.nodes.new('ShaderNodeEmission'); e.inputs['Strength'].default_value = 1.0
+    link(nt, mix.outputs['Result'], e.inputs['Color']); link(nt, e.outputs[0], out.inputs['Surface'])
+    me.materials.append(m)
+    ob.visible_diffuse = False; ob.visible_shadow = False; ob.visible_volume_scatter = False
+    _BACKDROPS.append((mix, _hex_lin(bot), _hex_lin(top)))
+    _update_backdrops(bpy.context.scene.view_settings.exposure)
+    return ob
+
+def _update_backdrops(exposure):
+    for mix, bot, top in _BACKDROPS:
+        mix.inputs['A'].default_value = tuple(_scene_lin_for_display(bot, exposure)) + (1.0,)
+        mix.inputs['B'].default_value = tuple(_scene_lin_for_display(top, exposure)) + (1.0,)
+
+def reflection_env(strength, rot_deg=40):
+    """A studio environment seen ONLY by first-bounce glossy rays (Light Path: glossy ray with transmission depth 0).
+    The crimp (metal) mirrors it, so it reads silver on any ground; the glass's outer surface picks up only a faint
+    Fresnel sheen; nothing seen THROUGH the glass (refraction, inner reflections) ever sees it, so it cannot turn clear
+    glass milky. Diffuse/camera/shadow rays see black."""
+    w = bpy.data.worlds.new('clear_env'); bpy.context.scene.world = w; w.use_nodes = True
+    nt = w.node_tree
+    for n in list(nt.nodes): nt.nodes.remove(n)
+    out = nt.nodes.new('ShaderNodeOutputWorld'); bg = nt.nodes.new('ShaderNodeBackground')
+    hdr = os.path.join(CACHE, 'monochrome_studio_02_2k.exr')
+    if os.path.exists(hdr):
+        tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping')
+        mp.inputs['Rotation'].default_value = (0, 0, math.radians(rot_deg))
+        env = nt.nodes.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(hdr, check_existing=True)
+        link(nt, tc.outputs['Generated'], mp.inputs['Vector']); link(nt, mp.outputs['Vector'], env.inputs['Vector'])
+        link(nt, env.outputs['Color'], bg.inputs['Color'])
+    else:
+        bg.inputs['Color'].default_value = (0.6, 0.6, 0.6, 1)
+    lp = nt.nodes.new('ShaderNodeLightPath')
+    gate = math_node(nt, 'MULTIPLY', lp.outputs['Is Glossy Ray'], math_node(nt, 'LESS_THAN', lp.outputs['Transmission Depth'], 0.5))
+    link(nt, math_node(nt, 'MULTIPLY', gate, strength), bg.inputs['Strength'])
+    link(nt, bg.outputs[0], out.inputs['Surface'])
+    w.cycles_visibility.camera = False; w.cycles_visibility.diffuse = False; w.cycles_visibility.transmission = False
+    return w
+
+def rig_clear(world='light', top=None, bot=None, z_top=None, z_bot=None):
+    """Clear-glass rig for plates rendered WITH their real ground in-scene (client, Dec 21: "isn't transparent").
+    Nothing bright sits behind the vial in the refraction path: the only thing behind it is the plate's own ground
+    (backdrop()), so the glass shows navy on navy and light grey on light grey. Dark edges come from black side flags
+    (out of frame), highlights from narrow strips/streaks that the glass reflects but never refracts. The label key,
+    crimp reflector and cap lights are the approved light-set ones (label/crimp/cap look unchanged on any world).
+    No floor and no sweep: the sprites float on the 2D ground."""
+    c = LIGHT_CFG
+    world_ = world if world in WORLD_BG else ('dark' if world == 'navy' else 'light')
+    backdrop(world_, split=(0.46 if world_ == 'end' and top is None else None), top=top, bot=bot, z_top=z_top, z_bot=z_bot)
+    reflection_env(CLEAR_CFG['env'])
+    cc = CLEAR_CFG
+    for nm, z, hh, k in (('front_reflector', c['refl_z'], 0.20, cc['refl']), ('front_reflector_lo', cc['refl_lo_z'], cc['refl_lo_h'], cc['refl_lo'])):
+        # the low band sits where the crimp skirt's near-horizontal reflection lands (it is what makes the crimp silver)
+        rc = card(nm, (0.8, hh), (0.0, -0.50, z), (0, 0, z), color=(1, 1, 1, 1), emission=k) if k > 0 else None
+        if rc is not None:   # in front of the vial: reflected by the crimp/glass, never refracted
+            rc.visible_diffuse = False; rc.visible_transmission = False
+    for nm, x in (('strip_L', -0.15), ('strip_R', 0.15)):      # rims: reflected by the glass, never refracted
+        ob = area(nm, (0.02, 0.24), (x, 0.10, 0.07), (0, 0, 0.026), c['strip'], linked='glass_receivers')
+        ob.visible_transmission = False
+    for nm, loc, pw in (('streak_L', (-0.13, -0.24, 0.04), c['streak']), ('streak_R', (0.15, -0.22, 0.04), c['streak'] * 0.8)):
+        ob = area(nm, (c['streak_w'], 0.22), loc, (0, 0, 0.026), pw, linked='glass_receivers')
+        ob.visible_transmission = False
+    area('top', (0.22, 0.22), (0.02, -0.06, 0.30), (0, 0, 0.03), c['top'], linked='label_receivers')
+    area('key_front', (0.10, 0.20), (0.0, -0.42, 0.06), (0, 0, 0.022), c['key'], linked='label_receivers')
+    area('cap_under', (0.10, 0.05), (0.0, -0.20, 0.015), (0, 0, 0.046), c['cap_under'], linked='cap_receivers')
+    card('flag_L', (CLEAR_CFG['flag_w'], 0.22), (-CLEAR_CFG['flag_x'], CLEAR_CFG['flag_y'], 0.03), (0, 0, 0.03))
+    card('flag_R', (CLEAR_CFG['flag_w'], 0.22), (CLEAR_CFG['flag_x'], CLEAR_CFG['flag_y'], 0.03), (0, 0, 0.03))
+
+CLEAR_CFG = dict(flag_x=0.045, flag_y=0.05, flag_w=0.05, refl=1.05, refl_lo=0.0, refl_lo_z=0.028, refl_lo_h=0.02, env=0.9)
+if os.environ.get('VIAL_CLEAR'):
+    CLEAR_CFG.update(json.loads(os.environ['VIAL_CLEAR']))
+
 def rig_navy():
     """Dark field on brand navy: strips behind the vial draw bright edge lines, a cool glow on the wall gives depth,
     a restrained front fill keeps the white label clean but not glaring."""
@@ -763,6 +886,7 @@ def render_settings(samples, scale, exposure=0.0, threshold=0.01):
     sc.render.image_settings.file_format = 'PNG'
     sc.render.image_settings.color_depth = '16'
     sc.render.threads_mode = 'AUTO'
+    _update_backdrops(exposure)          # keep an in-scene ground on its plate hex at this exposure
 
 def setup_transparent(mode, roots):
     """RGBA output, straight alpha. The sweep is never seen directly by the camera, but glass/liquid still refract and
@@ -771,10 +895,10 @@ def setup_transparent(mode, roots):
     sc.render.film_transparent = True
     sc.cycles.film_transparent_glass = False
     sc.render.image_settings.color_mode = 'RGBA'
-    sw = bpy.data.objects['sweep']
+    sw = bpy.data.objects.get('sweep') or bpy.data.objects.get('backdrop')   # light/navy rigs: sweep; clear rig: backdrop
     vial_objs = [o for r in roots for o in r.children]
     if mode == 'vial':
-        sw.visible_camera = False
+        sw.visible_camera = False      # the camera sees transparency; the glass still refracts/reflects it
     elif mode == 'both':
         sw.is_shadow_catcher = True
 
@@ -815,6 +939,7 @@ def render_shadow_pass(path, roots):
         os.remove(t)
 
 def reset():
+    _BACKDROPS.clear()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     _MATS.clear()
 
@@ -845,7 +970,7 @@ def liquid_lights(cam, fill, rig, vials):
     p.z = zf + 0.6 * MM + d * math.tan(elev)
     # an emissive strip, not a lamp: the path is liquid reflection -> glass -> strip, and light linking would credit
     # it to the glass. Seen only by glossy/transmission rays; the cap hides it on the direct line of sight.
-    k = float(os.environ.get('VIAL_KICK', 0.0 if rig == 'light' else 5.0))   # light set: off (client reference shows a quiet line)
+    k = float(os.environ.get('VIAL_KICK', 0.0 if rig in ('light', 'clear') else 5.0))   # light/clear: off (nothing bright behind the glass)   # light set: off (client reference shows a quiet line)
     kc = card('meniscus_kicker', (0.30, 0.016), tuple(p), (cx, 0, zf), color=(1, 1, 1, 1), emission=k) if k > 0 else None
     if kc is not None:
         kc.visible_diffuse = False; kc.visible_volume_scatter = False
