@@ -314,12 +314,14 @@ def vial_track(keys, fill_keys, phase=0.0):
 # liquid level (fraction of the body): steady, except "same price at ANY dose" where both levels move while the price holds
 # client: "I don't see the liquid" -> a big, obvious move (about a quarter of the body each way) while SAME PRICE holds
 FILL_N = 40   # the liquid swing, frames (shared Cycles sequence 'fill_000'..'fill_039')
-# Liquid level in mm above the vial base (vial.py --fill > 1 = mm). Client-reference vial (lookdev 7b328c9, profile
-# revolved from the client PNG): the label covers 6.26-28.23 mm and the inner shoulder starts at 31.0 mm, so the level only
-# reads in that window: rest 30.17 (lookdev default), swing 28.7 <-> 30.8; a fine level line tracks it in 2D.
-FILL_REST, FILL_LO, FILL_HI = 30.17, 28.7, 30.8
+# Liquid level in mm above the vial base (vial.py --fill > 1 = mm). Client-reference vial (lookdev 24f0dc9): the label
+# covers 6.26-28.23 mm and the inner shoulder starts at 31.0 mm. Rest = lookdev default 28.53 (label top + 0.3: a thin quiet
+# meniscus at the label edge, as the client PNG and the end card). Below rest the level would hide behind the label, so
+# "any dose" is two staggered rises to 30.8 (Semaglutide, then Tirzepatide); a fine level line tracks it in 2D.
+FILL_REST, FILL_HI = 28.53, 30.8
 def fill_curve(k, vial):   # level (mm) at local frame k of the swing (0..FILL_N-1)
-    seg = [(0, FILL_REST), (13, FILL_LO if vial == 'sema' else FILL_HI), (26, FILL_HI if vial == 'sema' else FILL_LO), (39, FILL_REST)]
+    seg = [(0, FILL_REST), (13, FILL_HI), (26, FILL_REST), (39, FILL_REST)] if vial == 'sema' else \
+          [(0, FILL_REST), (13, FILL_REST), (26, FILL_HI), (39, FILL_REST)]
     for (k0, v0), (k1, v1) in zip(seg, seg[1:]):
         if k0 <= k <= k1: return round(v0 + (v1 - v0) * EASE['inOutSine']((k - k0) / (k1 - k0)), 4)
     return FILL_REST
