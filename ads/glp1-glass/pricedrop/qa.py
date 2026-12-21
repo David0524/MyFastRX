@@ -75,6 +75,20 @@ worst = max(runs, key=lambda r: r[1]) if runs else (None, 1)
 check(f'no static run > {Q["max_static_run_frames"]} frames', worst[1] <= Q['max_static_run_frames'],
       f'longest identical-looking run: {worst[1]} frames from f{worst[0]}' if runs else 'every frame differs from the last')
 
+# disclaimer legibility on the decoded pixels: inside the fine-print band (until the shared end card, which carries its
+# own), the ground around the glyphs must stay uniform. Moving type passes BEHIND the band (feathered keep-out on the
+# type layer); a crossing glyph shows up as ground spread far above grain (clean frames ~1, a crossing 25-57).
+_TLD = [e for e in TL['type']['elements'] if e['kind'] == 'disclaimer'][0]['layout'][R]
+_card = next((e['f_in'] for e in TL['type']['elements'] if e['kind'] == 'sharedCard'), Q['frames'])
+_y0, _y1 = int(_TLD['y_top']) - 6, int(_TLD['y_bottom']) + 6; _x0, _x1 = int(F['safe']['x0']), int(F['safe']['x1'])
+_raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', mp4, '-vf', f'crop={_x1 - _x0}:{_y1 - _y0}:{_x0}:{_y0},format=gray', '-f', 'rawvideo', '-'], capture_output=True).stdout
+_B = np.frombuffer(_raw, np.uint8).reshape(-1, _y1 - _y0, _x1 - _x0).astype(np.float32)[:_card]
+_ref = _B[5]; _g = np.abs(_ref - np.median(_ref, 1, keepdims=True)) > 12
+from numpy.lib.stride_tricks import sliding_window_view as _sw
+_ground = ~_sw(np.pad(_g, 3), (7, 7)).any((2, 3))
+_s = np.array([b[_ground].std() for b in _B]); _bad = [int(i) for i in np.nonzero(_s > 10)[0]]
+check('disclaimer never crossed by type (pixel band)', not _bad, f'max ground spread {_s.max():.1f} (limit 10) at f{int(_s.argmax())}' + (f'; frames {_bad[:8]}' if _bad else ''))
+
 # ---------------------------------------------------------------- 3. per-frame text metadata
 meta = {int(k): m for k, m in json.load(open(os.path.join(D, 'meta.json'))).items()}
 check('metadata for every frame', len(meta) == Q['frames'], f'{len(meta)} records')

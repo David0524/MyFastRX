@@ -83,22 +83,42 @@ export function draw(g, f, cam, vialScreen, wantMeta, ground) {
   META = wantMeta ? [] : null;
   const W = worldAt(f), F = TL.formats[R];
   const camStill = Math.abs(cam.sx) < 0.5 && Math.abs(cam.sy) < 0.5 && Math.abs(cam.roll) < 0.01;
-  g.save();
+  const card = TL.type.elements.find(e => e.kind === 'sharedCard'), ownDisc = !card || f < card.f_in;
+  // the moving type is drawn on its own layer; while our disclaimer is on screen, a feathered keep-out band over it is
+  // cut from that layer, so whips / drops / rises pass BEHIND the fine print and it stays legible on every frame
+  const tg = ownDisc ? typeLayer(g) : g;
+  tg.save();
   // the type layer rides the camera: lens shift (whips/tilts) and roll; the disclaimer does not
-  g.translate(F.w / 2, F.h / 2); g.rotate(cam.roll * Math.PI / 180); g.translate(-F.w / 2, -F.h / 2);
-  g.translate(-cam.sx, -cam.sy);
+  tg.translate(F.w / 2, F.h / 2); tg.rotate(cam.roll * Math.PI / 180); tg.translate(-F.w / 2, -F.h / 2);
+  tg.translate(-cam.sx, -cam.sy);
   for (const el of TL.type.elements) {
     if (el.kind === 'disclaimer' || el.kind === 'sharedCard') continue;
     if (f < el.f_in - 0.001) continue;
     if (el.f_gone != null && f >= el.f_gone) continue;
-    g.save();
-    ({glp: drawGlp, word: drawWord, priceBlock: drawPriceBlock, benefit: drawBenefit})[el.kind](g, el, f, W, cam, camStill, vialScreen);
-    g.restore();
+    tg.save();
+    ({glp: drawGlp, word: drawWord, priceBlock: drawPriceBlock, benefit: drawBenefit})[el.kind](tg, el, f, W, cam, camStill, vialScreen);
+    tg.restore();
   }
-  g.restore();
-  const card = TL.type.elements.find(e => e.kind === 'sharedCard');
-  if (!card || f < card.f_in) drawDisclaimer(g, f, W);   // the shared end card carries its own disclaimer
+  tg.restore();
+  if (ownDisc) {
+    const L = TL.type.elements.find(e => e.kind === 'disclaimer').layout[R], y0 = L.y_top - 14, y1 = L.y_bottom + 10, fe = 22;
+    const m = tg.createLinearGradient(0, y0 - fe, 0, y1 + fe);
+    m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(fe / (y1 - y0 + 2 * fe), 'rgba(0,0,0,1)');
+    m.addColorStop(1 - fe / (y1 - y0 + 2 * fe), 'rgba(0,0,0,1)'); m.addColorStop(1, 'rgba(0,0,0,0)');
+    tg.save(); tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'destination-out'; tg.fillStyle = m;
+    tg.fillRect(0, y0 - fe, F.w, y1 - y0 + 2 * fe); tg.restore();
+    const tr = g.getTransform(); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(tg.canvas, 0, 0); g.restore(); g.setTransform(tr);
+    drawDisclaimer(g, f, W);   // the shared end card carries its own disclaimer
+  }
   const out = META; META = null; return out;
+}
+
+let TLC = null;
+function typeLayer(g) {   // a cleared full-frame layer with the caller's current transform (sub-pixel jitter)
+  const F = TL.formats[R];
+  if (!TLC) { TLC = document.createElement('canvas'); TLC.width = F.w; TLC.height = F.h; }
+  const t = TLC.getContext('2d'); t.setTransform(1, 0, 0, 1, 0, 0); t.globalAlpha = 1; t.globalCompositeOperation = 'source-over';
+  t.clearRect(0, 0, F.w, F.h); t.setTransform(g.getTransform()); return t;
 }
 
 function headlineExit(el, f, idx) {   // lines keep falling, bottom line first, half a frame apart; t² like gravity
