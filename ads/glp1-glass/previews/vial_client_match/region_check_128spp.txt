@@ -1,0 +1,36 @@
+RENDER sema_match 128spp scale 1.0: 804.6s
+silhouette mismatch 0.94% of the reference area (cap 0.20%, crimp 0.09%, neck+shoulder 0.16%, body/label 0.16%, heel 0.32%); aspect ref 0.483 render 0.488
+region         reference        render           max|d|
+cap            (224, 224, 228)  (236, 236, 239)    13  <-
+crimp_upper    (140, 140, 142)  (159, 160, 163)    22  <-
+crimp_lower    (144, 144, 145)  (165, 167, 171)    26  <-
+neck_glass     (132, 134, 138)  (130, 132, 136)     2
+shoulder_edge  (178, 180, 184)  (189, 190, 192)    11  <-
+body_edge_L    (143, 142, 145)  (134, 133, 137)     9  <-
+label_centre   (222, 221, 226)  (218, 218, 223)     4
+label_edge_L   (142, 142, 144)  (141, 141, 145)     1
+label_edge_R   (146, 145, 148)  (148, 148, 152)     5
+body_below     (206, 206, 208)  (196, 200, 204)     9  <-
+base           (201, 203, 207)  (191, 194, 195)    11  <-
+worst region diff: 26 levels
+reference name ink L/C/R (21, 38, 67) (19, 36, 67) (23, 41, 69)  spread 5 | top band centre (2, 75, 132) vs 1/4 (4, 119, 201)  diff 68
+render    name ink L/C/R (7, 29, 58) (3, 29, 61) (6, 29, 58)  spread 4 | top band centre (0, 93, 164) vs 1/4 (0, 86, 154)  diff 10
+RENDER tirz_match 128spp scale 1.0: 826.5s
+silhouette mismatch 0.94% of the reference area (cap 0.20%, crimp 0.09%, neck+shoulder 0.16%, body/label 0.16%, heel 0.32%); aspect ref 0.483 render 0.488
+region         reference        render           max|d|
+cap            (224, 224, 228)  (236, 236, 239)    13  <-
+crimp_upper    (140, 140, 142)  (159, 160, 163)    22  <-
+crimp_lower    (144, 144, 145)  (166, 167, 171)    26  <-
+neck_glass     (132, 134, 138)  (130, 133, 136)     2
+shoulder_edge  (178, 180, 184)  (189, 190, 192)    11  <-
+body_edge_L    (143, 142, 145)  (134, 133, 137)     9  <-
+label_centre   (222, 221, 226)  (218, 218, 223)     4
+label_edge_L   (142, 142, 144)  (141, 141, 145)     1
+label_edge_R   (146, 145, 148)  (148, 148, 152)     5
+body_below     (206, 206, 208)  (196, 201, 202)     9  <-
+base           (201, 203, 207)  (191, 194, 195)    11  <-
+worst region diff: 26 levels
+reference name ink L/C/R (21, 38, 67) (19, 36, 67) (22, 40, 69)  spread 4 | top band centre (1, 97, 94) vs 1/4 (1, 151, 144)  diff 54
+render    name ink L/C/R (6, 29, 58) (3, 30, 62) (6, 29, 58)  spread 4 | top band centre (0, 120, 117) vs 1/4 (0, 113, 109)  diff 8
+
+[exited with code 0]
