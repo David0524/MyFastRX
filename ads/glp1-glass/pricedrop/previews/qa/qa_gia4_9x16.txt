@@ -7,22 +7,23 @@ PASS  faststart (moov before mdat): moov atom first
 PASS  audio is the real mix: ../audio/v2_final/gia/v2_mix_preview.wav; waveform correlation 0.9997
 PASS  loudness -16 LUFS +-0.3 (ebur128): -15.9 LUFS integrated
 PASS  true peak <= -1.5 dBTP (ebur128): -2.8 dBTP
-PASS  no black frames: min mean luma 22.0
+PASS  no black frames: min mean luma 21.1
 PASS  no one-frame flashes: []
-PASS  no static run > 3 frames: longest identical-looking run: 3 frames from f23
-PASS  disclaimer never crossed by type (pixel band): max ground spread 7.5 (limit 10) at f38
+PASS  no static run > 3 frames: every frame differs from the last
+PASS  disclaimer never crossed by type (pixel band): max ground spread 7.3 (limit 10) at f38
 PASS  metadata for every frame: 555 records
 PASS  every vial pixel is a Cycles render (no missing plates / end-card frames / WIP stand-ins): all sprites and end-card frames present
 PASS  settled text inside the safe zone: safe box x 65-1015, y 269-1248; documented end-card exception: {'disclaimer_bottom_max': 1336, 'applies_to': 'shared end card disclaimer (sharedCard)', 'reason': 'client direction 
-PASS  minimum type sizes (phone scale): benefit 80px = 28.9pt, cta 35px = 12.7pt, fine 25px = 9.0pt, headline 190px = 68.6pt, label 25px = 9.0pt, logo 44px = 15.8pt, price 106px = 38.3pt, price-part 78px = 28.2pt, qualif
+PASS  minimum type sizes (phone scale): benefit 80px = 28.9pt, cta 35px = 12.7pt, fine 25px = 9.0pt, headline 191px = 69.0pt, label 25px = 9.0pt, logo 44px = 15.8pt, price 106px = 38.3pt, price-part 78px = 28.2pt, qualif
 PASS  text contrast (WCAG, pixels under each run): fine print, qualifiers and labels >= 4.5:1; large type >= 3:1 | minimum by role: benefit 3.7, cta 4.4, fine 7.0, headline 13.9, label 5.5, logo 15.4, price 5.3, qualifier 8.0
 PASS  exact disclaimer on every frame: "MyFastRx does not manufacture medications. Product appearance and labeling may vary. Compounded medications are not FDA-approved. Prescription required. Results may vary."
 PASS  price always with "Starting at" + "Select multi-month plans" adjacent: checked on every frame a price is visible
 PASS  first price readable by f45 (1.5 s): $58/mo settled at f45 (1.50 s)
 PASS  end card complete hold >= 3 s: 105 frames = 3.50 s from f450
+PASS  clear glass shows the background (static vials): 41 static frames sampled; worst 19 levels (f196 tirz below: glass [24, 37, 68] vs ground [5, 26, 63])
 PASS  both vials shown more than once: {"sema": ["S2", "S4", "S5"], "tirz": ["S3", "S4", "S5"]}
 PASS  banned copy absent (on-screen + VO + labels): 36 strings scanned
 PASS  hits on the 120 BPM grid (beat or 8th): 7 hits checked
 PASS  no chimes / bells / tonal SFX (client): kinds used: ['impact', 'paper', 'riser', 'stamp', 'whoosh']
 PASS  every vial sprite is a full-quality Cycles render (lookdev vial.py, >= 128 spp): 6 jobs, 190 renders at >= 128 spp
-PASS  determinism (same frame twice -> identical hash): {"0": ["fa59050a016c804d", "fa59050a016c804d"], "200": ["aadbf2903ff3c028", "aadbf2903ff3c028"], "450": ["d072f7074b0a5c99", "d072f7074b0a5c99"]}
+PASS  determinism (same frame twice -> identical hash): {"0": ["36c4683a875888d9", "36c4683a875888d9"], "200": ["8acd4c35508804d3", "8acd4c35508804d3"], "450": ["51d6ea60be12f18c", "51d6ea60be12f18c"]}
