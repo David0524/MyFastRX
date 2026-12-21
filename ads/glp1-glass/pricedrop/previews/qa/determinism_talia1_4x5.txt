@@ -1,7 +1,7 @@
-4x5 still f0 spp 7 0.2s 156ee7ab9ba03d4e
-4x5 still f200 spp 3 0.2s 243b8251467b846b
-4x5 still f450 spp 7 0.3s cae9f52e3b2b7902
-4x5 still f0 spp 7 0.3s 156ee7ab9ba03d4e
-4x5 still f200 spp 3 0.2s 243b8251467b846b
-4x5 still f450 spp 7 0.3s cae9f52e3b2b7902
-determinism PASS {"0":["156ee7ab9ba03d4e","156ee7ab9ba03d4e"],"200":["243b8251467b846b","243b8251467b846b"],"450":["cae9f52e3b2b7902","cae9f52e3b2b7902"]}
+4x5 still f0 spp 25 0.9s 3ae24e7b48da8480
+4x5 still f200 spp 3 0.3s d3f0937db0a7b65c
+4x5 still f450 spp 25 0.8s e8acb24a22a90b59
+4x5 still f0 spp 25 0.8s 3ae24e7b48da8480
+4x5 still f200 spp 3 0.3s d3f0937db0a7b65c
+4x5 still f450 spp 25 0.7s e8acb24a22a90b59
+determinism PASS {"0":["3ae24e7b48da8480","3ae24e7b48da8480"],"200":["d3f0937db0a7b65c","d3f0937db0a7b65c"],"450":["e8acb24a22a90b59","e8acb24a22a90b59"]}
