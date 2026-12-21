@@ -114,10 +114,7 @@ The client rejected our earlier look and supplied the approved references: `asse
 (reference left, render right; shots `sema_match` / `tirz_match`, `--transparent vial`, 64 spp, camera 3° up).
 
 - **Measured, not eyeballed** (`tools/blender/measure_rows.py`, 697 px body = 24 mm):
-  - Cap Ø22.2 mm, rounded top edge, overhanging a Ø20.5 crimp with ~4.7 mm of visible skirt.
-  - Neck Ø16.0, shoulder from 32 mm, 49 mm overall.
-  - The reference is 3.5 % stouter than ISO 10R, so the whole vial gets `VIAL_XY_SCALE = 1.035`.
-  - The renders' width profile and band rows land within ~1 % of the reference height; W/H is 0.485 vs 0.483.
+  - First pass (superseded by 3b below): parametric radii plus a 1.035 XY scale.
 - **Materials:**
   - Cap: white matte (#ECECEE).
   - Crimp: darker satin aluminium.
@@ -135,6 +132,28 @@ The client rejected our earlier look and supplied the approved references: `asse
 - **Meniscus kicker:** off on the light set (the reference's liquid line is quiet), kept on navy.
 - **Earlier label rules superseded by the client's reference:** "Compounded", "For subcutaneous injection" and the
   teal/blue caps are gone. Still true: no dose, no maker, no MyFastRx mark.
+
+### Iteration 3b (orchestrator review): silhouette-exact
+
+- **Outer glass profile = the reference's silhouette.** `tools/blender/ref_profile.py` reads the alpha of
+  `vial_sema.png`, takes the half-width per row from summed alpha (sub-pixel accurate), smooths it over 7 rows and scales
+  it so the bare-glass body is 24.0 mm. It writes `ref_profile.json`, which `vial.py` revolves. Only the heel (R2) and the
+  crown hidden under the crimp stay parametric. Cap/crimp radii, crimp and cap heights, label edges and the fill line
+  all come from the same measurement. `VIAL_XY_SCALE` is back to 1.0.
+- **Validation by silhouette overlay**, not row statistics: `match_compare.py` writes `*_diff.png` (red = reference
+  only, blue = render only) and the XOR area as a % of the reference silhouette, broken down by region. The old vial
+  scored 2.31% (too-full shoulder, short heel). The new one scores **1.01%** (cap 0.21, crimp 0.10, neck+shoulder 0.18,
+  body/label 0.13, heel 0.39).
+- **Match shots use a 200 mm lens:** the reference is a long-lens shot, and 100 mm at close range stretched the top
+  and bottom ellipses.
+- **Bands:** the reference really does have a thick top band (57 px ≈ 1.97 mm) and a thin bottom band (23 px ≈ 0.80
+  mm), sampled at three columns in both PNGs. The label reproduces both.
+- **Light set relit for the reference:**
+  - a narrow frontal key, so the label falls off cylindrically (greyer edges);
+  - the wide wrap fills reduced;
+  - two narrow front strips for crisp vertical glass streaks;
+  - paper #E8E8E6.
+- **Cap:** subsurface removed (its red-weighted radius drew a rim line under the lip).
 
 ## Iteration 2 (orchestrator review, Dec 20): liquid, contact, caps, label
 
